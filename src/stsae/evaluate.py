@@ -1,0 +1,109 @@
+"""``python -m stsae.evaluate`` -- core metrics + motif taxonomy for finished runs.
+
+Reads and writes only the frozen ``results/<run_id>/`` schema (PLAN.md 6.1), so
+it works identically against real runs and the committed dummy directory.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import traceback
+from pathlib import Path
+
+import torch
+
+from .data.activations import CachedShardLoader
+from .eval.core import dictionary_stability, evaluate, load_run, write_metrics
+from .eval.motifs import taxonomy
+
+
+def _runs(results_root: Path, only: list[str] | None) -> list[Path]:
+    dirs = [p for p in sorted(results_root.iterdir()) if (p / "dictionary.safetensors").exists()]
+    if only:
+        wanted = set(only)
+        dirs = [p for p in dirs if p.name in wanted]
+    return dirs
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="stsae.evaluate")
+    ap.add_argument("--results", required=True)
+    ap.add_argument("--acts", default=None, help="activation cache root; omit for motifs-only")
+    ap.add_argument("--model", default="EleutherAI/pythia-160m")
+    ap.add_argument("--layer", type=int, default=8)
+    ap.add_argument("--n-batches", type=int, default=64)
+    ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--runs", nargs="*", default=None)
+    ap.add_argument("--skip-downstream", action="store_true")
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = ap.parse_args()
+
+    results_root = Path(args.results)
+    by_family: dict[tuple, list[tuple[int, torch.Tensor]]] = {}
+
+    for run_dir in _runs(results_root, args.runs):
+        try:
+            model, cfg = load_run(run_dir, device=args.device)
+        except Exception:
+            print(f"[skip] {run_dir.name}\n{traceback.format_exc()}")
+            continue
+
+        metrics: dict = {}
+        if args.acts:
+            loader = CachedShardLoader(
+                args.acts, batch_size=args.batch_size, device=args.device,
+                dtype=torch.float32, seed=1234,
+            )
+            metrics.update(evaluate(model, loader, n_batches=args.n_batches))
+        metrics.update(taxonomy(model.kernels()))
+
+        if args.acts and not args.skip_downstream:
+            metrics.update(_downstream(args, model))
+
+        write_metrics(run_dir, metrics)
+        print(f"[ok] {run_dir.name}: {json.dumps(metrics)}")
+
+        key = (cfg["arm"], cfg["model"].get("kernel_width", 1), cfg["model"]["n_atoms"], cfg["model"]["k"])
+        by_family.setdefault(key, []).append((cfg.get("seed", 0), model.kernels().cpu()))
+
+    # Cross-seed dictionary stability, once per (arm, K, M, k) family.
+    for key, entries in by_family.items():
+        if len(entries) < 2:
+            continue
+        entries.sort()
+        sims = [
+            dictionary_stability(a, b)
+            for i, (_, a) in enumerate(entries)
+            for j, (_, b) in enumerate(entries)
+            if i != j
+        ]
+        stability = sum(sims) / len(sims)
+        for run_dir in _runs(results_root, args.runs):
+            cfg_key = json.loads((run_dir / "metrics.json").read_text())
+            if (cfg_key.get("arm"), cfg_key.get("kernel_width"), cfg_key.get("n_atoms"), cfg_key.get("k")) == key:
+                write_metrics(run_dir, {"cross_seed_stability": stability})
+        print(f"[stability] {key}: {stability:.4f}")
+
+
+def _downstream(args, model) -> dict:
+    """Loss recovered / KL under reconstruction-patching. Needs the LM."""
+    from transformers import AutoModelForCausalLM
+
+    from .data.activations import CacheMeta
+    from .data.windows import stream_windows
+    from .eval.core import loss_recovered
+
+    try:
+        lm = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.float32).to(args.device).eval()
+        meta = CacheMeta.load(Path(args.acts))
+        windows = [torch.from_numpy(w).long() for _, w in zip(range(8), stream_windows(args.model, seed=999))]
+        ids = torch.stack(windows).to(args.device)
+        return loss_recovered(lm, ids, args.layer, model, scale=meta.scale)
+    except Exception:
+        print(f"[warn] downstream metrics failed:\n{traceback.format_exc()}")
+        return {}
+
+
+if __name__ == "__main__":
+    main()

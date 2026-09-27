@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Single shared Unity environment. Everyone sources this; nobody hand-rolls
+# their own (PLAN.md 6.3). `source env.sh` from the repo root.
+
+# --- edit these two once, on day 1 -------------------------------------------
+export STSAE_PI="${STSAE_PI:-pi_CHANGEME}"
+export STSAE_ROOT="${STSAE_ROOT:-/work/${STSAE_PI}/stsae}"
+# -----------------------------------------------------------------------------
+
+export STSAE_ACTS="${STSAE_ROOT}/acts/pythia160m-L8-150M"
+export STSAE_RESULTS="${STSAE_ROOT}/results"
+export STSAE_CKPT_ROOT="${STSAE_ROOT}/ckpt"
+export STSAE_LOGS="${STSAE_ROOT}/logs"
+export STSAE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+mkdir -p "$STSAE_ACTS" "$STSAE_RESULTS" "$STSAE_CKPT_ROOT" "$STSAE_LOGS"
+chmod -R g+rwX "$STSAE_ROOT" 2>/dev/null || true   # B and C read this directly
+
+module purge
+module load cuda/12.4 2>/dev/null || module load cuda 2>/dev/null || true
+
+# uv-managed venv, shared on /work so three people get one environment.
+export UV_PROJECT_ENVIRONMENT="${STSAE_ROOT}/venv"
+if [ ! -d "$UV_PROJECT_ENVIRONMENT" ]; then
+  echo "[env.sh] creating shared venv at $UV_PROJECT_ENVIRONMENT"
+  (cd "$STSAE_REPO" && uv sync --extra cluster --extra eval)
+fi
+source "${UV_PROJECT_ENVIRONMENT}/bin/activate"
+export PYTHONPATH="${STSAE_REPO}/src:${PYTHONPATH}"
+
+# Compute nodes have no outbound internet.
+export WANDB_MODE=offline
+export WANDB_DIR="${STSAE_ROOT}/wandb"
+export HF_HOME="${STSAE_ROOT}/hf"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-0}"
+export TOKENIZERS_PARALLELISM=false
+
+echo "[env.sh] STSAE_ROOT=$STSAE_ROOT  python=$(python -V 2>&1)"

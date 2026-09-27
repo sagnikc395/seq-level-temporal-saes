@@ -1,0 +1,15 @@
+arm: batchtopk
+seed: 0
+window_len: 256
+model:
+  kernel_width: 1
+  n_atoms: 512
+  k: 20
+  causal: true
+train:
+  total_tokens: 150000000
+  lr: 0.0003
+  batch_size: 16
+data:
+  kind: cached
+  root: DUMMY

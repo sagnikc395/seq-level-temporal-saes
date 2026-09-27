@@ -1,0 +1,18 @@
+{
+  "run_id": "dummy-batchtopk-K1-M512-k20-s0",
+  "arm": "batchtopk",
+  "kernel_width": 1,
+  "n_atoms": 512,
+  "k": 20,
+  "seed": 0,
+  "fve": 0.0,
+  "cos_sim": 0.0,
+  "trace_l0": 20.0,
+  "effective_l0": 20.0,
+  "frac_alive": 0.0,
+  "smoothness": 0.0,
+  "loss_recovered": 0.0,
+  "kl": 0.0,
+  "git_sha": "dummy",
+  "DUMMY": true
+}

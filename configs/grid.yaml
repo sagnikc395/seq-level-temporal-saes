@@ -1,0 +1,56 @@
+# SLURM array index -> config row.  The index is the contract between this file
+# and every job already in the queue: APPEND ONLY, never reorder (PLAN.md 4.2).
+#
+#   python -c "from stsae.train.config import expand_grid; import yaml,sys; \
+#     print(len(expand_grid(yaml.safe_load(open('configs/grid.yaml')))))"
+
+blocks:
+  # 0-5 : token-local baselines (K=1 by definition)
+  - name: baselines
+    base:
+      model: {kernel_width: 1, n_atoms: feature_matched, k: 20}
+    sweep:
+      arm: [batchtopk, tsae]
+      seed: [0, 1, 2]
+
+  # 6-17 : headline causal Conv-SAE, param-matched, effective-L0-matched
+  - name: conv_headline
+    base:
+      arm: conv
+      model: {n_atoms: param_matched, k: matched, causal: true}
+    sweep:
+      model.kernel_width: [1, 2, 4, 8]
+      seed: [0, 1, 2]
+
+  # 18-32 : k-sweep for the FVE-vs-effective-L0 Pareto curve
+  - name: conv_pareto
+    base:
+      arm: conv
+      seed: 0
+      tag: pareto          # keeps k=10 here from colliding with the headline run_id
+      model: {n_atoms: param_matched, causal: true}
+    sweep:
+      model.kernel_width: [2, 4, 8]
+      model.k: [1, 2, 5, 10, 20]
+
+  # 33-34 : feature-matched ablation (M = 16384 regardless of K)
+  - name: conv_feature_matched
+    base:
+      arm: conv
+      seed: 0
+      tag: featmatch
+      model: {n_atoms: feature_matched, k: matched, causal: true}
+    sweep:
+      model.kernel_width: [4, 8]
+
+  # 35-36 : tied-weights ablation
+  - name: conv_tied
+    base:
+      arm: conv
+      seed: 0
+      tag: tied
+      model: {n_atoms: param_matched, k: matched, tied: true}
+    sweep:
+      model.kernel_width: [4, 8]
+
+runs: []   # M2: non-causal arm goes here, appended after M1 freezes.

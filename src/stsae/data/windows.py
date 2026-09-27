@@ -1,0 +1,54 @@
+"""Pile -> contiguous ``L``-token windows.
+
+Convolution needs contiguous sequences, so the unit of everything downstream is
+a *window*, never a token.  Windows are packed end-to-end from the token stream
+with a document separator, and never span a shard boundary.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import numpy as np
+
+DEFAULT_DATASET = "monology/pile-uncopyrighted"
+
+
+def pack_windows(token_ids: Iterator[list[int]], window_len: int, eos_id: int) -> Iterator[np.ndarray]:
+    """Concatenate documents (EOS-separated) and emit full windows only."""
+    buf: list[int] = []
+    for doc in token_ids:
+        buf.extend(doc)
+        buf.append(eos_id)
+        while len(buf) >= window_len:
+            yield np.asarray(buf[:window_len], dtype=np.int32)
+            buf = buf[window_len:]
+
+
+def stream_windows(
+    model_name: str,
+    window_len: int = 256,
+    max_windows: int | None = None,
+    dataset: str = DEFAULT_DATASET,
+    split: str = "train",
+    text_key: str = "text",
+    seed: int = 0,
+):
+    """Yield ``[window_len]`` int32 arrays of token ids from a streaming dataset."""
+    from datasets import load_dataset  # cluster-only dependency
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(model_name)
+    eos_id = tok.eos_token_id if tok.eos_token_id is not None else 0
+    ds = load_dataset(dataset, split=split, streaming=True).shuffle(seed=seed, buffer_size=10_000)
+
+    def docs() -> Iterator[list[int]]:
+        for row in ds:
+            text = row.get(text_key)
+            if text:
+                yield tok(text, add_special_tokens=False)["input_ids"]
+
+    for i, window in enumerate(pack_windows(docs(), window_len, eos_id)):
+        if max_windows is not None and i >= max_windows:
+            return
+        yield window
