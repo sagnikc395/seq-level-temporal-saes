@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from .core import _resolve_block
+from ..eval.core import _resolve_block
 
 ARMS = ("trajectory", "static_tau0", "random_kernel", "time_averaged", "shuffled_tau")
 

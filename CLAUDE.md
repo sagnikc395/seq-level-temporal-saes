@@ -1,0 +1,178 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A research codebase (CS690S, 3-person team) for **multi-position representations
+in language models**: measuring whether a behavior's information is spread over
+several token positions, steering it with a different direction per position,
+and discovering the same structure without labels with a causal 1D Conv-SAE.
+
+`proposal/690SProjectProposal.pdf` is the submitted proposal. `PLAN.md` is the
+authoritative design document — section numbers in code comments
+(`PLAN.md 3.3`, …) point back into it, and it is the place to check before
+changing a design decision. `TICKETS.md` maps every open piece of work to a
+GitHub issue and an owner. `README.md` is the runbook.
+
+Three stages, three hypotheses:
+
+- **Stage 1 / H1** (`measure/`) — the information gap
+  `Δ_K(y) = A(window) − max_τ A(single)`, always reported against a matched
+  control probe (best single position + K−1 positions from an unrelated
+  document). Plus the unlabelled versions: lag lift `C_ij(τ)`, the
+  context-correction replication, and the epiplexity go/no-go for Stage 3.
+- **Stage 2 / H2, H3** (`steer/`) — eight steering arms at one norm budget;
+  `R_τ = cos(x_steer − x_clean, w_τ)` after first-slice-only injection.
+- **Stage 3 / H4** (`models/`, `data/`, `train/`, `eval/`) — the causal
+  Conv-SAE whose kernels are K-step motifs, vs a matched BatchTopK SAE.
+
+## Commands
+
+Laptop/CI (no GPU, no cluster account):
+
+```bash
+uv sync --extra dev
+uv run python scripts/make_fixture.py --synthetic   # build tests/fixtures/tiny_acts.npz
+uv run pytest -q
+uv run pytest tests/test_k1_identity.py             # one file
+uv run pytest tests/test_causality.py::test_noncausal_encoder_does_see_the_future
+uv run python analysis/make_tables.py --stage 3 --results results --out /tmp/tables
+```
+
+Training / eval entry points (all sbatch scripts are thin wrappers over these):
+
+```bash
+python -m stsae.train --config configs/base.yaml [--grid configs/grid.yaml --index N] \
+  --results "$STSAE_RESULTS" --set data.root=... train.max_steps=100
+python -m stsae.cache_acts --out "$STSAE_ACTS" --n-tasks 8 --task-id 0
+python -m stsae.evaluate --results "$STSAE_RESULTS" --acts "$STSAE_ACTS"
+```
+
+Cluster (Unity/SLURM): `source env.sh` first — it is the single shared
+environment (module loads, shared uv venv on `/work`, `WANDB_MODE=offline`, the
+`STSAE_*` path variables). Then
+`sbatch scripts/slurm/{00_cache_acts,90_smoke,10_train,20_eval_core}.sbatch`.
+There is no linter or formatter configured.
+
+## The three standing gates
+
+Before trusting any number (`README.md`, `PLAN.md 8`):
+
+- `pytest tests/test_causality.py` — a causal encoder cannot see the future. It
+  *defines* the architecture; the non-causal counter-test guards against it
+  passing for the wrong reason. Both the BatchTopK and the threshold inference
+  path are covered.
+- `pytest tests/test_k1_identity.py` — a `K=1` ConvSAE is bit-comparably a
+  BatchTopK SAE **on positions `G`, at the fixed scale `c`**. This is why
+  `models/sae.py` is an independent dense implementation rather than a wrapper
+  around `ConvSAE`: a shared code path would make the gate vacuous. Keep them
+  independent.
+- `sbatch scripts/slurm/90_smoke.sbatch` — FVE > 0.5 on 1M tokens before the
+  grid burns GPU-hours.
+
+Per-ticket gates add a known-answer case and a must-fail case on top. A gate is
+never weakened to pass; a failing gate keeps its issue open with the failure
+recorded.
+
+## Architecture
+
+Data flow: Pile → contiguous windows (`data/windows.py`) → activation shards on
+cluster scratch (`cache_acts.py` / `data/activations.py`) → training
+(`train/loop.py`) → `results/<run_id>/` → `evaluate.py` →
+`analysis/make_tables.py` → LaTeX. Stages 1 and 2 read the same activation
+shards plus `data/behaviors/*.jsonl`.
+
+Four things determine most of the code:
+
+**Windows, not tokens.** Convolution needs contiguous sequences, so shuffling
+happens at the *window* level everywhere (`CachedShardLoader`). Any change that
+shuffles tokens breaks the premise — except the deliberate `shuffle_tokens`
+flag, which shuffles *within* a window and exists only for the epiplexity
+comparison. `build_loader(cfg)` dispatches on `cfg.data.kind`: `cached`
+(cluster) | `onthefly` (fallback) | `tensor` (laptop, over the fixture).
+
+**Positions are `x_s = c·h_{s+1}` and metrics live on `G`.** Position 0 is the
+attention sink and is dropped, so SAE index `s` is original position `p = s+1`.
+Every model at every `K ≤ K_max`, including `K=1`, trains and evaluates on
+`G = {s : 14 ≤ s ≤ 254}` (`B = 2·K_max − 2 = 14`, `|G| = 241`). Burn-in
+positions still go through the encoder and compete in sparsity selection, and
+are excluded from the loss and from every metric. One `burn_in_mask` helper —
+never a second copy (`PLAN.md 3.3`).
+
+**Three sparsity numbers, all measured.** `trace_l0` = active traces per
+position (≈ `k`); `effective_l0` = `(m, τ)` pairs writing to an output position
+(≈ `k·K`); and the mean write count `n_s` over `G`, which must land within ±10%
+of the baseline's 20 or the run aborts. Arms are matched on *effective* L0, and
+all three appear in every table. Never report or assume one in place of another
+(`models/sparsity.py`, `PLAN.md 3.3`).
+
+**Accounting rules live in config resolution.** `train/config.py:resolve_derived`
+turns the sentinel strings in `configs/base.yaml` into numbers, so a grid row
+only names `K`: `n_atoms: param_matched` → `16384 // K`, `feature_matched` →
+`16384`, `k: matched` → `round(20 / K)`.
+
+Three arms share one `SAEOutput` and one `[B, M, L]` activation convention
+(`models/__init__.py:ARMS` → `build_model`, which silently drops config keys an
+arm doesn't use, so one flat YAML block configures all of them):
+`batchtopk` (baseline), `tsae` (reimplemented T-SAE, a `BatchTopKSAE` subclass
+adding a temporal contrastive term — see the caveat in its docstring), `conv`
+(`ConvSAE`, the contribution). In `ConvSAE`, encoder padding is left-only
+(`pad_left = K-1`) while the decoder crop offset is 0, because a motif is
+written *forward* from its firing position. Training-time BatchTopK selects
+across a whole batch and is therefore **not** causal; inference uses one global
+threshold `θ` and is.
+
+## Conventions that will bite
+
+- **`configs/grid.yaml` is append-only.** The row index is the SLURM array id
+  and the contract with jobs already queued. Never reorder or delete rows
+  mid-sprint; `runs: []` at the bottom is where new rows go.
+- **`results/<run_id>/` is a frozen schema** (`config.yaml`, flat
+  `metrics.json`, `dictionary.safetensors` with `W_enc [M,d,K]` / `W_dec [M,K,d]`
+  / `threshold`, `ckpt/step_*.pt` last two only). `analysis/make_tables.py` and
+  `eval/core.py:load_run` read only this. Changing it breaks both plus the
+  committed `results/dummy-*/` dirs that laptop development builds against.
+  Stage CSVs under `results/stage{1,2,3}/` are frozen the same way
+  (`results/SCHEMA.md`).
+- **`data/behaviors/*.jsonl` is the Stage 1 → Stage 2 contract**
+  (`data/behaviors.py`): `{text, token_ids, span, label, behavior, doc_id}`.
+  Generated files are gitignored; `example_handwritten.jsonl` is committed so
+  both stages can work before any pipeline exists.
+- **Every steering arm is norm-matched at the registry boundary**
+  (`steer/arms.py`). A win that could be explained by injection magnitude is
+  not a result.
+- Resume is the default path, not a flag. The grid runs on `gpu-preempt` with
+  `--requeue`; checkpoint dirs are keyed by array job id so a requeue resumes.
+  Use `--no-resume` only deliberately.
+- Decoder kernels are kept at unit Frobenius norm; the gradient is projected
+  orthogonal to each kernel first (`project_decoder_grad_`) so Adam doesn't
+  spend its budget on a norm that is immediately discarded. Both calls bracket
+  `opt.step()` in the loop — keep that ordering.
+- Compute nodes have no outbound internet: wandb is offline, synced later from
+  a login node via `scripts/sync_wandb.sh`.
+- Do a dry run before any grid submit:
+  `sbatch --array=0-1 --export=ALL,STSAE_MAX_STEPS=100 scripts/slurm/10_train.sbatch`.
+
+## Ownership and what is missing
+
+Split by stage, so the three owners touch disjoint directories (`PLAN.md 6`):
+
+| Owner | Stage | Owns |
+|---|---|---|
+| **Deepesh** (`deepeshparpani`) | 1 — measurement, H1 | `measure/`, the behavior datasets, `results/stage1/` |
+| **Harish** (`Sykarius`) | 2 — intervention, H2/H3 | `steer/`, the judge harness, `results/stage2/` |
+| **Sagnik** (`sagnikc395`) | 3 — discovery, H4 | `models/`, `data/`, `train/`, `eval/`, `configs/`, `scripts/`, `results/stage3/` |
+
+`measure/` and `steer/` are **stubs** that raise `NotImplementedError("#N")`
+with the issue number; the module docstring states the contract. `TICKETS.md`
+is the index. Implemented today: the shared SAE stack (`models/`), the data and
+training path (`data/`, `train/`), Stage 3 metrics (`eval/core.py`,
+`eval/motifs.py`), the clamping mechanism with all five control arms
+(`steer/clamping.py`, no generation harness or judge around it yet), and
+`analysis/make_tables.py`.
+
+`eval/motifs.py:taxonomy` is the early-warning system for the project's main
+risk: if >90% of Conv kernels classify as `onset`, the temporal capacity is
+unused and the premise is in trouble. Run it on the *first* checkpoint of a new
+configuration, not the last.

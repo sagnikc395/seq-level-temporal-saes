@@ -6,3 +6,8 @@ results/*
 !results/dummy-*/
 paper/tables/
 *.out
+.pytest_cache/
+paper/*.pdf
+data/behaviors/*.jsonl
+!data/behaviors/example_handwritten.jsonl
+results/stage*/completions/

@@ -7,7 +7,7 @@ import sys
 
 import torch
 
-from stsae.eval.clamping import ARMS, build_trajectory
+from stsae.steer.clamping import ARMS, build_trajectory
 from stsae.eval.motifs import classify, effective_duration, energy_profile, participation_ratio, taxonomy
 
 

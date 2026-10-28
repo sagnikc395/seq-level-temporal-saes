@@ -1,50 +1,48 @@
-# Sequence-Level Temporal Sparse Coding (1D Conv-SAEs)
+# Beyond Single-Position Interventions
 
-Dictionary atoms that are *temporal motifs* -- K-step trajectories through the
-residual stream -- instead of single vectors. See `PLAN.md` for the full plan;
-this README is the runbook.
+Measuring, steering, and discovering **multi-position** representations in
+language models. Deepesh Parpani · Harish Srinivasan · Sagnik Chatterjee
+(CS690S).
 
-## Laptop (no GPU, no Unity account)
+Most activation interventions change the model at one token position; many
+behaviors play out over several. We measure whether the information is really
+spread out (**Stage 1**), steer with a different direction per position
+(**Stage 2**), and look for the same structure without labels using a causal
+1D Conv-SAE (**Stage 3**).
+
+- `proposal/690SProjectProposal.pdf` — the submitted proposal
+- `PLAN.md` — the design document code comments point at
+- `TICKETS.md` — who owns what, and the issue for each piece
+- this file — the runbook
+
+## Laptop (no GPU, no cluster account)
 
 ```bash
 uv sync --extra dev
-uv run python scripts/make_fixture.py --synthetic   # until A commits real activations
+uv run python scripts/make_fixture.py --synthetic   # tests/fixtures/tiny_acts.npz
 uv run pytest -q
 ```
 
-Everything in `eval/` and `analysis/` develops against `tests/fixtures/tiny_acts.npz`
-and the committed `results/dummy-*/` dirs. Nothing here blocks on a cluster run.
+Everything develops against `tests/fixtures/tiny_acts.npz` and the committed
+`results/dummy-*/` runs. No ticket in `TICKETS.md` blocks on a cluster run or
+on another person.
 
-## Unity
+## Cluster (Unity / SLURM)
 
 ```bash
-# once: edit STSAE_PI in env.sh, then
-source env.sh
+source env.sh                                       # modules, shared venv, STSAE_* paths
 
-# 1. activation cache (~230 GB, 8-way array, ~4h)  -- check /work quota first
-sbatch scripts/slurm/00_cache_acts.sbatch
+sbatch scripts/slurm/00_cache_acts.sbatch           # activation cache (check /work quota first)
+sbatch scripts/slurm/90_smoke.sbatch                # 1M tokens, M=256 -- FVE must exceed 0.5
+sbatch --array=0-1 --export=ALL,STSAE_MAX_STEPS=100 scripts/slurm/10_train.sbatch   # dry run
+sbatch scripts/slurm/10_train.sbatch                # the grid (gpu-preempt, requeue-safe)
+sbatch scripts/slurm/20_eval_core.sbatch            # eval every finished run
 
-# 2. smoke run: 1M tokens, M=256, ~10 min. FVE must exceed 0.5.
-sbatch scripts/slurm/90_smoke.sbatch
-
-# 3. DRY RUN the grid before the grid
-sbatch --array=0-1 --export=ALL,STSAE_MAX_STEPS=100 scripts/slurm/10_train.sbatch
-
-# 4. the grid (37 rows, 8 concurrent, gpu-preempt, requeue-safe)
-sbatch scripts/slurm/10_train.sbatch
-
-# 5. eval every finished run
-sbatch scripts/slurm/20_eval_core.sbatch
-
-# 6. tables + Pareto CSV
-python analysis/make_tables.py --results "$STSAE_RESULTS" --out paper/tables
-
-# from a LOGIN node only (compute nodes have no outbound internet):
-scripts/sync_wandb.sh
+python analysis/make_tables.py --stage 3 --results "$STSAE_RESULTS" --out paper/tables
+scripts/sync_wandb.sh                               # LOGIN node only -- compute nodes have no internet
 ```
 
-Any sbatch job reproduces interactively -- they are all thin wrappers over
-`python -m stsae.train --config ...`:
+Every sbatch script is a thin wrapper, so anything reproduces interactively:
 
 ```bash
 srun --partition=gpu-preempt --gres=gpu:1 --mem=64G --cpus-per-task=8 --pty bash
@@ -53,39 +51,54 @@ python -m stsae.train --config configs/base.yaml --grid configs/grid.yaml --inde
   --results "$STSAE_RESULTS" --set "data.root=$STSAE_ACTS"
 ```
 
-## The three gates
+## The three standing gates
 
 | Gate | Command |
 |---|---|
-| Causal masking (defines the architecture) | `pytest tests/test_causality.py` |
-| **K=1 reduces exactly to BatchTopK** (1.3) | `pytest tests/test_k1_identity.py` |
-| Smoke run FVE > 0.5 | `sbatch scripts/slurm/90_smoke.sbatch` |
+| A causal encoder cannot see the future (defines the architecture) | `pytest tests/test_causality.py` |
+| K=1 reduces exactly to BatchTopK, on positions `G` | `pytest tests/test_k1_identity.py` |
+| Smoke run FVE > 0.5 before the grid | `sbatch scripts/slurm/90_smoke.sbatch` |
 
-## Sparsity accounting
+Every ticket has its own gate on top of these, with a known-answer case and a
+must-fail case (PLAN.md 8).
 
-`configs/base.yaml` resolves the matching rules from PLAN.md 1.1--1.2, so a grid
-row only names `K`:
+## Accounting, in one place
 
-- `model.n_atoms: param_matched` -> `16384 // K` (equal parameter count)
-- `model.n_atoms: feature_matched` -> `16384` (the labelled ablation)
-- `model.k: matched` -> `round(20 / K)` (equal **effective** per-token L0)
+`configs/base.yaml` holds the matching rules, resolved by
+`train/config.py:resolve_derived`, so a grid row only names `K`:
 
-Both L0s are measured, never assumed, and both appear in every table.
+- `model.n_atoms: param_matched` → `16384 // K` (equal parameter count)
+- `model.n_atoms: feature_matched` → `16384` (labelled ablation)
+- `model.k: matched` → `round(20 / K)` (equal effective per-token L0)
 
-## Results schema (frozen -- `analysis/make_tables.py` reads only this)
+Three numbers are **measured, never assumed**, and all three appear in every
+table: `trace_l0` (active traces per position), `effective_l0` (`(m, τ)` pairs
+writing to an output position), and the mean write count `n_s` over `G`, which
+must land within ±10% of 20.
+
+## Positions
+
+`x_s = c · h_{s+1}`: position 0 is the attention sink and is dropped, so SAE
+index `s` is original position `p = s+1`, `N = 255`. Every model at every
+`K ≤ K_max`, **including K=1**, is trained and evaluated on
+
+```
+G = { s : 14 ≤ s ≤ 254 }        (B = 2·K_max − 2 = 14, |G| = 241)
+```
+
+Burn-in positions still go through the encoder and compete in sparsity
+selection; they are out of every metric and out of the loss.
+
+## Results schema (frozen)
 
 ```
 results/<run_id>/
-  config.yaml             # the fully-resolved config
+  config.yaml             # fully-resolved config
   metrics.json            # flat {metric: value}, includes seed + git_sha
   dictionary.safetensors  # W_enc [M,d,K], W_dec [M,K,d], b_enc, b_dec, threshold
   ckpt/step_*.pt          # last two only; resume is the default path
+
+results/stage1/*.csv  results/stage2/*.csv  results/stage3/*.csv   # see results/SCHEMA.md
 ```
 
-## Not yet implemented
-
-Owned by B and C, and not on A's critical path: `eval/probing.py` (k-sparse
-probing, MMLU/spaCy labels), `eval/autointerp.py` (SAEBench explain+judge),
-`eval/steering.py` (Bhalla protocol), and the `30_probe` / `40_autointerp` /
-`50_clamp` sbatch scripts. `eval/clamping.py` has the mechanism and all five
-control arms; it needs the generation harness and the judge around it.
+`analysis/make_tables.py` and `eval/core.py:load_run` read only this.
