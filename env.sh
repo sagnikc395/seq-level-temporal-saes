@@ -13,6 +13,18 @@ export STSAE_CKPT_ROOT="${STSAE_ROOT}/ckpt"
 export STSAE_LOGS="${STSAE_ROOT}/logs"
 export STSAE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Slurm-facing knobs. scripts/slurm/_ladder.sh reads these; everything there is
+# `${VAR:-default}`, so overriding one for a single submit never needs an edit:
+#   STSAE_PARTITION=gpu bash scripts/slurm/train_grid.sh headline
+# Check these against the cluster once on day 1:
+#   sinfo -o "%20P %10l %N" | sort -u            # partitions
+#   sinfo -o "%20N %40f"    | sort -u            # constraint/feature names
+#   sacctmgr show assoc user=$USER format=account,partition
+export STSAE_ACCOUNT="${STSAE_ACCOUNT:-$STSAE_PI}"
+export STSAE_PARTITION="${STSAE_PARTITION:-gpu-preempt}"
+export STSAE_CONSTRAINT="${STSAE_CONSTRAINT:-a100|vram40}"
+export STSAE_THROTTLE="${STSAE_THROTTLE:-8}"
+
 mkdir -p "$STSAE_ACTS" "$STSAE_RESULTS" "$STSAE_CKPT_ROOT" "$STSAE_LOGS"
 chmod -R g+rwX "$STSAE_ROOT" 2>/dev/null || true   # B and C read this directly
 

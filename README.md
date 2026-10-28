@@ -29,20 +29,99 @@ on another person.
 
 ## Cluster (Unity / SLURM)
 
+`source env.sh` first — it is the single shared environment (modules, the uv
+venv on `/work`, `WANDB_MODE=offline`, the `STSAE_*` paths, and the slurm knobs
+below). Then pick one of three levels.
+
+### 1. The whole thing as one dependency chain
+
 ```bash
-source env.sh                                       # modules, shared venv, STSAE_* paths
-
-sbatch scripts/slurm/00_cache_acts.sbatch           # activation cache (check /work quota first)
-sbatch scripts/slurm/90_smoke.sbatch                # 1M tokens, M=256 -- FVE must exceed 0.5
-sbatch --array=0-1 --export=ALL,STSAE_MAX_STEPS=100 scripts/slurm/10_train.sbatch   # dry run
-sbatch scripts/slurm/10_train.sbatch                # the grid (gpu-preempt, requeue-safe)
-sbatch scripts/slurm/20_eval_core.sbatch            # eval every finished run
-
-python analysis/make_tables.py --stage 3 --results "$STSAE_RESULTS" --out paper/tables
-scripts/sync_wandb.sh                               # LOGIN node only -- compute nodes have no internet
+source env.sh
+bash scripts/slurm/pipeline.sh --dry-run    # same chain, 100-step grid
+bash scripts/slurm/pipeline.sh              # cache -> check -> smoke -> grid -> eval -> tables
+bash scripts/slurm/pipeline.sh --from smoke # cache already built and checked
 ```
 
-Every sbatch script is a thin wrapper, so anything reproduces interactively:
+Each stage waits on the one before it. The smoke job exits non-zero when
+FVE ≤ 0.5, and the grid depends on it with `afterok`, so a bad smoke run stops
+the chain instead of costing ~90 A100-hours.
+
+### 2. The grid on its own
+
+```bash
+bash scripts/slurm/train_grid.sh --dry-run   # 2 rows, 100 steps, no wandb — ALWAYS FIRST
+bash scripts/slurm/train_grid.sh headline    # the K sweep (rows 6–17)
+bash scripts/slurm/train_grid.sh             # everything not already done
+bash scripts/slurm/train_grid.sh baselines 33-36
+```
+
+Selectors are block names from `configs/grid.yaml` (`baselines`, `headline`,
+`pareto`, `featmatch`, `tied`), bare indices, or `lo-hi` ranges, mixed freely.
+
+The launcher runs `preflight.sh`, drops rows that already finished, sizes each
+row from `_ladder.sh` (so one 96 GB row doesn't size all 37), passes `--account`
+and a log directory that exists, and submits one array per size class.
+
+| Option | Effect |
+|---|---|
+| `FORCE=1` | also resubmit finished rows |
+| `PRINT_ONLY=1` | show the `sbatch` commands, submit nothing |
+| `NO_PREFLIGHT=1` | skip the preflight checks |
+| `DEPEND=<jobid>` | start only after that job succeeds |
+| `CHAIN_EVAL=1` | queue eval + tables afterwards |
+| `STSAE_PARTITION=gpu` | not `gpu-preempt` (no requeue, longer queue wait) |
+| `STSAE_THROTTLE=4` | max concurrent array tasks (default 8) |
+| `STSAE_MEM` / `STSAE_TIME` | override the ladder for this submit |
+| `STSAE_CONSTRAINT='vram80'` | GPU feature constraint |
+
+### 3. Individual jobs
+
+```bash
+mkdir -p logs/cache logs/train logs/eval logs/misc   # slurm needs -o dirs to exist AT SUBMIT
+
+sbatch scripts/slurm/uv_sync.sbatch        # build the shared venv off the login node
+sbatch scripts/slurm/00_cache_acts.sbatch  # 8-task array, ~230 GB (check the /work quota)
+sbatch scripts/slurm/05_check_acts.sbatch  # verify the cache -> $STSAE_RESULTS/ACTS_CHECK.md
+sbatch scripts/slurm/90_smoke.sbatch       # 1M tokens, FVE must exceed 0.5
+sbatch --array=12 scripts/slurm/10_train.sbatch
+sbatch scripts/slurm/20_eval_core.sbatch
+sbatch scripts/slurm/30_tables.sbatch
+sbatch scripts/slurm/run.sbatch -m stsae.evaluate --results "$STSAE_RESULTS" --acts "$STSAE_ACTS"
+
+scripts/sync_wandb.sh                      # LOGIN node only — compute nodes have no internet
+```
+
+**If you submit a `.sbatch` by hand, `mkdir -p` its log directory first.** slurm
+needs the `-o` directory to exist at submission time; otherwise the output
+lands in `slurm-<jobid>.out` in the repo root and you get 37 stray files with
+no idea which row failed. The launchers do this for you.
+
+### Watching it
+
+```bash
+python scripts/slurm/gridinfo.py                    # every row + state + progress
+python scripts/slurm/gridinfo.py --select headline
+python scripts/slurm/gridinfo.py --select all --todo --indices   # "0-5,18,20-22"
+squeue -u $USER
+scancel --name=stsae-train
+```
+
+`gridinfo.py` is the one place that maps a grid index to a run: it reads
+`metrics.json` for finished rows, `squeue` for live ones, and the last JSON
+line the training loop printed for in-flight progress.
+
+### Day-1 cluster facts to check once
+
+The partition and constraint defaults in `env.sh` / `_ladder.sh` are guesses.
+Confirm them before the first real submit and override in `env.sh` if wrong:
+
+```bash
+sinfo -o "%20P %10l %N" | sort -u                       # partitions
+sinfo -o "%20N %40f"    | sort -u                       # constraint/feature names
+sacctmgr show assoc user=$USER format=account,partition # your billing account
+```
+
+Everything still reproduces interactively — every sbatch file is a thin wrapper:
 
 ```bash
 srun --partition=gpu-preempt --gres=gpu:1 --mem=64G --cpus-per-task=8 --pty bash

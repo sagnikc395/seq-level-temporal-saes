@@ -51,8 +51,19 @@ python -m stsae.evaluate --results "$STSAE_RESULTS" --acts "$STSAE_ACTS"
 
 Cluster (Unity/SLURM): `source env.sh` first — it is the single shared
 environment (module loads, shared uv venv on `/work`, `WANDB_MODE=offline`, the
-`STSAE_*` path variables). Then
-`sbatch scripts/slurm/{00_cache_acts,90_smoke,10_train,20_eval_core}.sbatch`.
+`STSAE_*` path variables, the slurm knobs). Then, from a **login node**:
+
+```bash
+bash scripts/slurm/pipeline.sh --dry-run    # whole chain, 100-step grid
+bash scripts/slurm/pipeline.sh              # cache -> check -> smoke -> grid -> eval -> tables
+bash scripts/slurm/train_grid.sh headline   # just part of the grid
+python scripts/slurm/gridinfo.py            # every row + state + progress
+```
+
+The `.sbatch` files still submit directly, but `mkdir -p` their log dir first:
+slurm needs the `-o` directory to exist at submission or output lands in the
+repo root. `scripts/slurm/_ladder.sh` holds partitions, constraints and per-row
+sizing; `preflight.sh` is the fatal/warn check the launcher runs first.
 There is no linter or formatter configured.
 
 ## The three standing gates

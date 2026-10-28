@@ -11,3 +11,5 @@ paper/*.pdf
 data/behaviors/*.jsonl
 !data/behaviors/example_handwritten.jsonl
 results/stage*/completions/
+logs/
+paper/tables/
