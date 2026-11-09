@@ -9,6 +9,12 @@ needs it, what is in the repo today, how to build it, and exactly how to make
 the gate pass.** Section 5 is the part that is not yet in any issue — the holes
 I found reading the proposal against the code, written as proposed new tickets.
 
+Agents: this repo ships the ponytail rules to everyone (`.claude/skills/`,
+`.agents/rules/`), so an agent session here is already in lazy senior dev mode —
+smallest complete change, reuse before addition, a `shortcut: <limit>, <when to
+upgrade>` comment on every deliberate corner cut. Run `/ponytail-review` on your
+branch before a PR into `main`. It may not cut a control (§1); see `CLAUDE.md`.
+
 Read §1–§2 once. Then read only your own section in §3/§4, plus §5.
 
 ---

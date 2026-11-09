@@ -176,6 +176,25 @@ epiplexity number.
 Not worth trying: anything that needs a direction, a probe, or a reconstruction
 — those all start from activations.
 
+## Agent review (ponytail)
+
+This repo ships the [ponytail](https://github.com/DietrichGebert/ponytail) rules
+to every contributor, vendored and pinned: `.claude/skills/` for Claude Code,
+`.agents/rules/ponytail.md` for agents that read a rules file (Cursor, Copilot,
+Codex, …). Nothing to install.
+
+| Command | What it does |
+|---|---|
+| `/ponytail [lite\|full\|ultra\|off]` | set how hard the lazy rules push; `full` is the default and is already on |
+| `/ponytail-review` | review the branch before a PR into `main`; takes `uncommitted`, `staged`, `branch` or a PR link |
+| `/ponytail-audit` | the same pass over a whole directory — your own stage, end of sprint |
+| `/ponytail-debt` | collect every `shortcut: <limit>, <when to upgrade>` comment into a ledger |
+
+The merge rule: `/ponytail-review` on the branch, every *Must fix* resolved or
+answered, before it goes into `main`. Not a replacement for the three gates
+below — a cheap pass that catches the bloat the gates do not look at. What
+ponytail is **not** allowed to cut is a control; see `CLAUDE.md` for why.
+
 ## The three standing gates
 
 | Gate | Command |
