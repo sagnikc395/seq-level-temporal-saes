@@ -86,6 +86,39 @@ Per-ticket gates add a known-answer case and a must-fail case on top. A gate is
 never weakened to pass; a failing gate keeps its issue open with the failure
 recorded.
 
+## How agents work here (ponytail)
+
+`.claude/skills/ponytail*` and `.agents/rules/ponytail.md` are vendored from
+[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) and are
+**on by default for every agent session in this repo**
+(`.claude/skills/UPSTREAM.ponytail.md` has the pin and the update command).
+Research code rots by accretion: a wrapper per experiment, a config flag per
+seed, a near-copy of a loader. The rules say the opposite — the smallest change
+that fully solves the task, reuse before addition, deletion before abstraction,
+no option nobody asked for.
+
+Three things follow, and they are not optional:
+
+- **Write lazy, finish completely.** Lazy is about the *solution*, never the
+  change: the callers, the tests and the fixtures your change breaks are part
+  of it. New non-trivial logic leaves one small test — which here means a
+  known-answer case and a must-fail case, same as every ticket gate.
+- **A deliberate shortcut gets a comment**, in exactly this form:
+  `shortcut: <the limit>, <when to upgrade>`. `/ponytail-debt` collects them
+  into a ledger, so a deferral cannot quietly become permanent. A marked
+  shortcut is a decision, not a review finding.
+- **Review before merging into `main`.** Run `/ponytail-review` on the branch
+  (or `/ponytail-review <PR link>`) and resolve or answer every *Must fix*.
+  `/ponytail-audit` is the same pass over a whole directory — run it on your own
+  stage directory at the end of a sprint, not on someone else's.
+
+The one thing the rules must never trade away here is a **control**. Dropping a
+baseline, a matched control probe, or a norm match is not simplification: it is
+the thing that makes a number unfalsifiable (`CONTRIBUTOR_TASKS.md` §1). Drop a
+behavior, a layer or a seed instead. Likewise the three standing gates above,
+and `models/sae.py` staying an independent implementation of `ConvSAE` at
+`K=1` — that duplication is the gate, so merging the two is not a lean win.
+
 ## Architecture
 
 Data flow: Pile → contiguous windows (`data/windows.py`) → activation shards on
