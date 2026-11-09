@@ -149,29 +149,29 @@ Each owner writes their own stage from the CSVs; no hand-typed numbers.
 
 #36 needs nothing and is the thing to pick up while a grid is queued.
 
-## Proposed — found reading the proposal against the code, not yet filed
+## Found reading the proposal against the code
 
-Holes that no issue above covers. Written in ticket form in
-`CONTRIBUTOR_TASKS.md` §5 (goal, deliverable, gate); file them as issues when
-the owner picks one up. Numbering continues from #39 so the two lists stay
-aligned.
+Holes that no issue above covers, found reading the proposal against the code.
+Filed as issues; `CONTRIBUTOR_TASKS.md` §5 is the long form of each. The batch
+starts at #41 because #40 is a pull request — GitHub shares one number space
+between issues and PRs.
 
 | # | Ticket | Owner | Why it matters |
 |---|---|---|---|
-| #40 | One position-index contract (`p` / `s` / `G`) shared by all three stages | Sagnik | An off-by-one across stages produces a plausible wrong number no existing gate catches |
-| #41 | CI: run the three standing gates on every PR | Sagnik | There is no `.github/`; the whole process is "a gate command passes" |
-| #42 | `CHANGELOG.md`, one line per merged PR | all | PLAN.md 6 promises it; impossible to reconstruct later |
-| #43 | Multiple-comparison policy (inside #5) | Sagnik | Only #14 mentions FDR; Stage 1 is behaviors × layers × K × probe families |
-| #44 | Pin dataset and model provenance in the manifest (inside #3) | Sagnik | "The Pile" and HF revisions move; Δ_K and FVE are not comparable across a silent change |
-| #45 | Agree the K used by Stage 1, Stage 2 and Stage 3 | all | Grid omits K=6; arm 7 and arm 3 must compare the same window length |
-| #46 | State what the epiplexity go/no-go actually gates | Deepesh + Sagnik | It gates the 150M grid, not the architecture tickets — say so before it fires |
-| #47 | Decide and provision the judge | Harish | Compute nodes have no outbound internet; an API judge cannot run inside a job |
-| #48 | A synthetic behavior generator for Stage 2 | Harish | #18 needs ≥100 positives; the example file has 20, so Stage 2 is blocked without it |
-| #49 | How the prompting arm enters the AUC table (inside #19/#21) | Harish | Arm 8 has no α; AxBench's headline finding must be visible in every figure |
-| #50 | Document total-vs-per-slice norm matching for arms 4 and 5 (inside #19) | Harish | At the same total α, arm 4 is not "arm 3 with slices zeroed" |
-| #51 | Resolve "delete ablations" vs "grid.yaml is append-only" (inside #4) | Sagnik | #4 and CLAUDE.md currently contradict each other |
-| #52 | Compute budget sheet before the grid | Sagnik | 37 rows × 150M tokens, ~230 GB of activations; decide the cut order first |
-| #53 | Back up `results/` off scratch | Sagnik | Only `results/dummy-*/` is in git; scratch is purged |
+| [#41](https://github.com/sagnikc395/seq-level-temporal-saes/issues/41) | One position-index contract (`p` / `s` / `G`) shared by all three stages | Sagnik | An off-by-one across stages produces a plausible wrong number no existing gate catches |
+| [#42](https://github.com/sagnikc395/seq-level-temporal-saes/issues/42) | CI: run the three standing gates on every PR | Sagnik | There is no `.github/`; the whole process is "a gate command passes" |
+| [#43](https://github.com/sagnikc395/seq-level-temporal-saes/issues/43) | `CHANGELOG.md`, one line per merged PR | all | PLAN.md 6 promises it; impossible to reconstruct later |
+| [#44](https://github.com/sagnikc395/seq-level-temporal-saes/issues/44) | Multiple-comparison policy (inside #5) | Sagnik | Only #14 mentions FDR; Stage 1 is behaviors × layers × K × probe families |
+| [#45](https://github.com/sagnikc395/seq-level-temporal-saes/issues/45) | Pin dataset and model provenance in the manifest (inside #3) | Sagnik | "The Pile" and HF revisions move; Δ_K and FVE are not comparable across a silent change |
+| [#46](https://github.com/sagnikc395/seq-level-temporal-saes/issues/46) | Agree the K used by Stage 1, Stage 2 and Stage 3 | all | Grid omits K=6; arm 7 and arm 3 must compare the same window length |
+| [#47](https://github.com/sagnikc395/seq-level-temporal-saes/issues/47) | State what the epiplexity go/no-go actually gates | Deepesh + Sagnik | It gates the 150M grid, not the architecture tickets — say so before it fires |
+| [#48](https://github.com/sagnikc395/seq-level-temporal-saes/issues/48) | Decide and provision the judge | Harish | Compute nodes have no outbound internet; an API judge cannot run inside a job |
+| [#49](https://github.com/sagnikc395/seq-level-temporal-saes/issues/49) | A synthetic behavior generator for Stage 2 | Harish | #18 needs ≥100 positives; the example file has 20, so Stage 2 is blocked without it |
+| [#50](https://github.com/sagnikc395/seq-level-temporal-saes/issues/50) | How the prompting arm enters the AUC table (inside #19/#21) | Harish | Arm 8 has no α; AxBench's headline finding must be visible in every figure |
+| [#51](https://github.com/sagnikc395/seq-level-temporal-saes/issues/51) | Document total-vs-per-slice norm matching for arms 4 and 5 (inside #19) | Harish | At the same total α, arm 4 is not "arm 3 with slices zeroed" |
+| [#52](https://github.com/sagnikc395/seq-level-temporal-saes/issues/52) | Resolve "delete ablations" vs "grid.yaml is append-only" (inside #4) | Sagnik | #4 and CLAUDE.md currently contradict each other |
+| [#53](https://github.com/sagnikc395/seq-level-temporal-saes/issues/53) | Compute budget sheet before the grid | Sagnik | 37 rows × 150M tokens, ~230 GB of activations; decide the cut order first |
+| [#54](https://github.com/sagnikc395/seq-level-temporal-saes/issues/54) | Back up `results/` off scratch | Sagnik | Only `results/dummy-*/` is in git; scratch is purged |
 
 ## Load
 

@@ -404,7 +404,7 @@ noise; windows with a planted K=8 motif → natural order's area is larger.
 Must-fail: the driver **refuses to report a difference** if the two runs differ
 in token count, step count or lr schedule.
 
-**Trap (also a scheduling problem — see #46).** This gate nominally blocks
+**Trap (also a scheduling problem — see #47).** This gate nominally blocks
 Stage 3, but Stage 3's correctness tickets (#25–#29, #33) are not waiting on it
 and should not. Agree explicitly that the go/no-go gates **the 150M grid
 (#30/#34)**, not the architecture work.
@@ -477,7 +477,7 @@ unfalsifiable in both directions.
 100 positives **raises** instead of returning a noisy direction; all-positive
 labels raises.
 
-**Trap, and a real scheduling problem (see #48).** The 100-positive minimum
+**Trap, and a real scheduling problem (see #49).** The 100-positive minimum
 cannot be met by `example_handwritten.jsonl` (20 records). To stay off Deepesh's
 critical path you need your **own synthetic behavior generator** emitting the
 frozen schema — a few hundred records where positives are negatives plus a
@@ -500,7 +500,7 @@ reconstruct arm 3's support exactly**. Must-fail: unknown arm name raises; arm 7
 with a dictionary whose K ≠ the requested window raises instead of broadcasting.
 
 **Two design holes to resolve in this ticket and write into `PREREGISTRATION.md`
-(see #49, #50):**
+(see #50, #51):**
 1. **Arm 8 (prompting) has no α.** It cannot have a success–coherence *curve* in
    the same sense. Decide now: plot it as a horizontal reference line across the
    α axis, or as a single point reported in the caption. Either is defensible;
@@ -531,7 +531,7 @@ success / clear failure / fluent / gibberish) scores in the designed **ordering*
 empty completion is **rejected**, not scored; an unparseable judge response is
 retried then recorded as an error, **never silently 0**.
 
-**Trap, and an infrastructure problem (see #47).** Compute nodes have no
+**Trap, and an infrastructure problem (see #48).** Compute nodes have no
 outbound internet (CLAUDE.md). An API judge cannot run inside a training job.
 Decide early: a local judge model on the GPU node (deterministic, free, weaker)
 or an API judge run from a login node as a separate batch step (stronger, costs
@@ -628,7 +628,7 @@ window raises.
 
 **Trap, cross-stage.** The K that Stage 1 finds best for a behavior, the K of the
 exported Conv-SAE run, and the K of the injection window must be the same number
-or the comparison is incoherent. Agree it with Sagnik in writing (see #45).
+or the comparison is incoherent. Agree it with Sagnik in writing (see #46).
 Selecting the top kernel out of thousands on a held-out split is itself a
 multiple-comparison procedure — report the number of candidates.
 
@@ -748,7 +748,7 @@ file's comment claims.
    breaks everything if any are. Resolve explicitly: if the grid has never been
    submitted, do a one-time reset and record it at the top of the file with a date;
    otherwise append a replacement block and mark the old rows dead. Do not do it
-   silently either way (see #51).
+   silently either way (see #52).
 
 ---
 
@@ -875,7 +875,7 @@ per shard, the command line), and `env.sh` with the real `/work` path.
 fixture's within 5% — print both. Must-fail: a truncated shard is caught by the
 manifest hash, not by a confusing loader error.
 
-**Trap (see #44).** "The Pile" is not a single stable artifact any more. Pin the
+**Trap (see #45).** "The Pile" is not a single stable artifact any more. Pin the
 exact dataset repo, revision and split in the manifest, and pin the model
 revision too — Δ_K and FVE are not comparable across a silent data or weights
 change. Also size it before you run: 150M tokens × 768 dims × 2 bytes ≈ 230 GB in
@@ -896,7 +896,7 @@ produces **no** results directory; and **deliberately kill and requeue one job**
 and show the log resuming from the last checkpoint with a matching loss.
 
 **Trap.** Do not start this before #26 and #27 land — a grid trained with the old
-`K−1` masking is a grid you will throw away. Also budget it first (see #52): the
+`K−1` masking is a grid you will throw away. Also budget it first (see #53): the
 current grid is 37 rows; at 150M tokens each on `gpu-preempt` that is a number
 you should compute before you submit, not discover.
 
@@ -978,7 +978,7 @@ metric, and a reader can tell pass from fail without asking us. Must-fail: any
 threshold that cannot be evaluated from a `results/stage*/\*.csv` column is
 rewritten or dropped.
 
-**Must also cover (currently unassigned anywhere — see #43):** the multiple-
+**Must also cover (currently unassigned anywhere — see #44):** the multiple-
 comparison policy. Stage 1 alone is behaviors × layers × K × probe families;
 Stage 2 is arms × α × behaviors; #24 selects one kernel from thousands. Name one
 primary (behavior, layer, K) per hypothesis and put everything else under FDR as
@@ -1015,9 +1015,10 @@ is the one that is easy to forget and the one a reviewer will find.
 
 Each of these is a real hole I hit reading the proposal against the code. They
 are written in ticket form so they can be filed as-is. Numbering continues from
-#39; owner is a suggestion.
+#39 — note the batch is filed as #41-#54, because GitHub shares one number
+space with pull requests and #40 is a PR. Owner is a suggestion.
 
-### #40 — One position-index contract, shared by all three stages *(Sagnik, blocking-ish)*
+### #41 — One position-index contract, shared by all three stages *(Sagnik, blocking-ish)*
 **Problem.** Three indices (`p`, `s`, `G`) live in three people's heads and three
 codebases, and #25's `index_to_position` only covers Stage 3's reporting path.
 Stage 1 records spans in `p`, Stage 2 injects at `p`, Stage 3 computes at `s` and
@@ -1028,7 +1029,7 @@ and `tests/test_positions.py` taking one fixture window through all three stages
 conventions and asserting they agree. **Gate:** must-fail — a span at `p=3`
 (inside burn-in) is rejected by the Stage 1/2 filters with a named error.
 
-### #41 — CI: run the three standing gates on every PR *(Sagnik)*
+### #42 — CI: run the three standing gates on every PR *(Sagnik)*
 **Problem.** There is no `.github/`. The entire ticket system is "a gate command
 passes", and nothing re-runs the gate after the PR merges. With three people on
 three branches touching one shared `models/` stack, the K=1 identity gate will
@@ -1037,26 +1038,26 @@ break silently. **Deliverable:** a workflow running `uv sync --extra dev`,
 CSVs; required for merge into `main`. **Gate:** must-fail — a PR that deliberately
 perturbs a decoder kernel is red.
 
-### #42 — Changelog, one line per merged PR *(all three)*
+### #43 — Changelog, one line per merged PR *(all three)*
 PLAN.md 6 promises "one line per merged PR in the changelog so the methods
 section writes itself." There is no changelog. Cheap now, impossible to
 reconstruct later. **Deliverable:** `CHANGELOG.md` + a line in the PR template.
 
-### #43 — Multiple-comparison policy *(Sagnik, inside #5)*
+### #44 — Multiple-comparison policy *(Sagnik, inside #5)*
 Only #14 mentions FDR. Stage 1 is behaviors × layers × K × probe families; Stage 2
 is arms × α; #24 picks one kernel from thousands on a held-out split. **Deliverable:**
 a section of `PREREGISTRATION.md` naming one primary comparison per hypothesis and
 an FDR procedure for the rest, plus the candidate count reported wherever a
 selection happened.
 
-### #44 — Pin the data and weights provenance *(Sagnik, inside #3)*
+### #45 — Pin the data and weights provenance *(Sagnik, inside #3)*
 "The Pile" is no longer one stable artifact, and HF model revisions move.
 **Deliverable:** dataset repo + revision + split and model revision recorded in the
 cache `manifest.json` and in `metrics.json`; a loader assertion that the run's
 recorded revision matches the cache's. **Gate:** must-fail — a cache built from a
 different revision than the config names is refused.
 
-### #45 — Agree the K used by Stage 1, Stage 2 and Stage 3 *(all three)*
+### #46 — Agree the K used by Stage 1, Stage 2 and Stage 3 *(all three)*
 Stage 1 sweeps K ∈ {2,4,6,8} for probes; the training grid currently has
 {1,2,4,8} and omits 6; Stage 2's injection window and arm 7's kernel K must match
 each other and the behavior. **Deliverable:** one table in `PREREGISTRATION.md`
@@ -1065,14 +1066,14 @@ rule for choosing it (e.g. "the K maximising control-adjusted Δ on the validati
 split"). Without it, H4's comparison of arm 7 against arm 3 may silently compare
 different window lengths.
 
-### #46 — State what the epiplexity go/no-go actually gates *(Deepesh + Sagnik)*
+### #47 — State what the epiplexity go/no-go actually gates *(Deepesh + Sagnik)*
 #16 says a near-zero difference means "do not run Stage 3", but Stage 3's
 architecture tickets are correctly being built in parallel. **Deliverable:** one
 paragraph in `PREREGISTRATION.md`: the go/no-go gates the **150M-token grid
 (#30) and the Gemma stretch (#34)**, not #25–#29, #32 or #33. Also state what
 happens on a borderline value.
 
-### #47 — Decide and provision the judge *(Harish)*
+### #48 — Decide and provision the judge *(Harish)*
 Compute nodes have no outbound internet. An API judge cannot run inside a job; a
 local judge needs a GPU slot and model weights on scratch. Either way there is a
 cost or a quota. **Deliverable:** the decision written down, the weights or the
@@ -1080,34 +1081,34 @@ API budget provisioned, and the completions/judging steps split into two SLURM
 steps so judging can run where it can actually run. **Gate:** one live scored
 batch end to end, logged.
 
-### #48 — A synthetic behavior generator for Stage 2 *(Harish)*
+### #49 — A synthetic behavior generator for Stage 2 *(Harish)*
 #18 requires ≥100 positives; `example_handwritten.jsonl` will have 20. Without a
 synthetic generator, Stage 2 is blocked on Stage 1 — which the whole design says
 it must not be. **Deliverable:** `steer/_synth.py` emitting the frozen schema with
 positives = negatives + a planted `[K,d]` offset. It doubles as the known-answer
 case for #18, #19 and #22.
 
-### #49 — Decide how the prompting arm enters the AUC table *(Harish, inside #19/#21)*
+### #50 — Decide how the prompting arm enters the AUC table *(Harish, inside #19/#21)*
 Arm 8 has no α, so it has no success–coherence curve in the same sense. AxBench's
 headline finding is that prompting beats representation steering, so it must be
 visible in every figure. **Deliverable:** the convention (reference line vs single
 point) fixed in `PREREGISTRATION.md` before any grading.
 
-### #50 — Document the total-vs-per-slice norm matching for arms 4 and 5 *(Harish, inside #19)*
+### #51 — Document the total-vs-per-slice norm matching for arms 4 and 5 *(Harish, inside #19)*
 At the same **total** α, arm 4 (slice 0 only) puts K× the magnitude into that slice
 that arm 3 does. Defensible as "same budget", but it means arm 4 is not "arm 3 with
 slices zeroed", and H3's interpretation depends on which you meant.
 **Deliverable:** the choice stated in the method section, plus a secondary row at
 matched per-slice norm if cheap.
 
-### #51 — Resolve "delete ablations" vs "grid.yaml is append-only" *(Sagnik, inside #4)*
+### #52 — Resolve "delete ablations" vs "grid.yaml is append-only" *(Sagnik, inside #4)*
 #4 says delete rows the proposal does not claim; CLAUDE.md and PLAN.md say the row
 index is the contract with queued jobs. **Deliverable:** a one-line policy at the
 top of `grid.yaml` — either a dated one-time reset (valid only if nothing is
 queued) or a dead-row marking convention — and a test asserting the row count the
 comment claims.
 
-### #52 — Compute budget sheet before the grid *(Sagnik)*
+### #53 — Compute budget sheet before the grid *(Sagnik)*
 37 grid rows × 150M tokens on a preemptible partition, plus two 50M epiplexity
 runs, plus two activation caches (~230 GB for the 150M one in fp16 at d=768),
 plus Stage 2 generation and judging. **Deliverable:** a short `COMPUTE.md` with
@@ -1115,7 +1116,7 @@ GPU-hours and storage per stage, measured from the smoke run's tokens/sec, and t
 cut order if it overruns (Gemma → feature-matched/tied ablations → seeds 1,2 →
 K values). Decide the cut order *before* you are out of hours.
 
-### #53 — Back up `results/` off scratch *(Sagnik)*
+### #54 — Back up `results/` off scratch *(Sagnik)*
 Only `results/dummy-*/` is in git; real runs land on `/work` scratch, which on
 most clusters is purged. The paper's reproducibility claim (PLAN.md 8) depends on
 those directories existing in March. **Deliverable:** a sync step in
@@ -1139,7 +1140,7 @@ Everything else develops against a stand-in that is already in the repo:
 | activations | `tests/fixtures/tiny_acts.npz` | #3 |
 | a trained token-level SAE | `results/dummy-batchtopk-K1-M512-k20-s0/` | #30 |
 | a Conv-SAE dictionary | `results/dummy-conv-K4-M128-k5-s0/` | #30, #33 |
-| behavior records | `example_handwritten.jsonl` (#2), `_synth.py` (#48) | #7–#10 |
+| behavior records | `example_handwritten.jsonl` (#2), `_synth.py` (#49) | #7–#10 |
 | stage CSVs | the committed example CSVs (#6) | each stage's run |
 
 When you finish a ticket, the PR quotes the gate command **and its output**. When
