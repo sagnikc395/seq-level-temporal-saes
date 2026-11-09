@@ -12,7 +12,8 @@ spread out (**Stage 1**), steer with a different direction per position
 
 - `proposal/690SProjectProposal.pdf` — the submitted proposal
 - `PLAN.md` — the design document code comments point at
-- `TICKETS.md` — who owns what, and the issue for each piece
+- `TICKETS.md` — who owns what, the issue for each piece, and the
+  `Needs` / `Blocks` graph that says what has to land first
 - this file — the runbook
 
 ## Laptop (no GPU, no cluster account)
@@ -129,6 +130,49 @@ source env.sh
 python -m stsae.train --config configs/base.yaml --grid configs/grid.yaml --index 6 \
   --results "$STSAE_RESULTS" --set "data.root=$STSAE_ACTS"
 ```
+
+## Tinker credits — what they can and cannot buy here
+
+[Tinker](https://tinker-docs.thinkingmachines.ai/) is a *training and sampling*
+API over hosted open-weight models: `forward_backward` (cross-entropy /
+importance-sampling / PPO), a gradient-free `forward`, `optim_step`, `sample`,
+`save_state`, with LoRA as the only tuning path. Both `forward` and `sample`
+return per-token logprobs (`prompt_logprobs` for the prompt side).
+
+**It does not expose hidden states, and it has no hooks.** That rules out the
+spine of this project, so none of the following moves off Unity:
+
+- `cache_acts.py` / `data/activations.py` need the residual stream of
+  `EleutherAI/pythia-160m` at a chosen layer. No activations, no shards.
+- Stage 3 trains *our* architecture (`models/conv_sae.py`), not a LoRA on
+  someone's hosted model.
+- Stage 2 injection (`steer/inject.py`) adds `w_τ` into the residual stream
+  mid-generation. No hooks, no steering.
+
+What credits *are* worth spending on is everything the project measures in
+**sampled tokens** rather than GPU-hours:
+
+| Use | Where | Why Tinker |
+|---|---|---|
+| Behavior dataset generation | `data/behaviors/*.jsonl`, Stage 1 | `sample` a strong instruct model for pos/neg documents across the 3–4 behaviors plus the AxBench negative control. Unblocks Deepesh with no cluster account and no cache — `data/behaviors/` holds only its `README.md` today. |
+| Judge harness | `steer/judge.py`, `results/stage2/` | AxBench-style success + fluency grading is pure sampling. A pinned open-weight judge is nameable and re-runnable, which is exactly what PLAN.md 219 asks for ("report judge identity"). |
+| Second judge for agreement | same | Cheap enough to grade every arm twice on different model families and report the correlation instead of trusting one grader. |
+| Fine-tuned judge | same | LoRA on a few hundred hand-labelled items, `save_state` for a frozen judge checkpoint, so the per-ticket known-answer gate stays reproducible across the semester. |
+| Steering arm 8 (prompting) | `steer/arms.py` | The prompting baseline is generation-only — no injection — so it can run entirely on Tinker while the other seven arms wait on the cluster. |
+| Multi-token build-up sanity check | `measure/` scratch | `prompt_logprobs` over a behavior span, on a model much larger than Pythia-160m, shows whether the behavior has per-token build-up at all before any probe is fit. |
+
+**Epiplexity: a companion, not a substitute.** The go/no-go in PLAN.md 3.1 is
+area-under-loss-curve for Conv-SAEs on residual windows, ordered vs
+`shuffle_tokens`. Tinker can run the same *shape* of experiment on a hosted LM
+(`forward_backward` + `optim_step` with `cross_entropy`, intact vs shuffled
+windows, compare the two loss-curve areas) without booking a GPU. It answers
+"does token order carry structure a bounded learner can extract", which is the
+underlying question — but it is a different learner on different inputs, so it
+is a supporting measurement. Do not write it into `results/stage1/` as the
+epiplexity number.
+
+Not worth trying: anything that needs a direction, a probe, or a reconstruction
+— those all start from activations.
 
 ## The three standing gates
 
