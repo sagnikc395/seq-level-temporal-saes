@@ -304,7 +304,7 @@ more sparsity"). It prints a loud warning if any loaded run is a dummy.
 
 | File | What it does |
 |---|---|
-| `make_fixture.py` | Builds `tests/fixtures/tiny_acts.npz`, the Day-1 interface: 64 windows × 256 tokens × 768 dims, fp16, committed to git. `--synthetic` plants 32 random `K=4` motifs into noise with no heavy dependencies, so the fixture exists on a laptop and the eval code has a non-degenerate signal; the default path runs real Pythia-160M layer-8 activations. |
+| `make_fixture.py` | Builds `tests/fixtures/tiny_acts.npz`, the Day-1 interface: 64 windows × 256 tokens × `d` dims of fp16 `acts`, plus the `token_ids` that produced them, a per-token `doc_id` (so Stage 1 can split probes document-disjoint), and `version` / `model` / `layer` / `eos_id` / `seed`. `--synthetic` plants 32 random `K=4` motifs into noise and packs random EOS-separated documents, with no heavy dependencies, so the fixture exists on a laptop and the eval code has a non-degenerate signal; the default path runs real Pythia-160M layer-8 activations. Read it with `data.activations.load_fixture`, which **raises** on a pre-`token_ids` fixture. |
 | `make_dummy_results.py` | Writes hand-made, schema-valid `results/dummy-*/` directories (one batchtopk, one conv) so analysis code can be written before any run finishes. Their `metrics.json` carries `"DUMMY": true`, which `make_tables.py` warns on. |
 | `sync_wandb.sh` | `wandb sync --sync-all`, **login node only** — compute nodes have no outbound internet. |
 | `slurm/uv_sync.sbatch` | Build the shared `/work` venv as a batch job. torch is a ~2.5 GB download and three people doing it interactively on the same login node is how you get a talking-to from RC. |
@@ -339,7 +339,8 @@ submission time, and per-row resources — have to be passed at submit time.
 
 | File | What it covers |
 |---|---|
-| `conftest.py` | The `tiny_acts` session fixture (skips if the `.npz` isn't built) and a per-test seed. |
+| `conftest.py` | The `tiny_batch` session fixture (`acts`, `token_ids`, `doc_id` and provenance; skips only if the `.npz` isn't built at all), `tiny_acts` as its activations, and a per-test seed. |
+| `test_fixture.py` | The fixture contract: shapes line up, the recorded seed and ids regenerate the recorded `acts`, `doc_id` matches the EOS boundaries, and a fixture missing `token_ids` raises instead of skipping. |
 | `test_causality.py` | **Standing gate.** Perturbing the future leaves past pre-activations bit-identical, for `K ∈ {1,2,4,8}`; the non-causal counter-test asserts the opposite, so the gate can't pass for the wrong reason; and a trace at `t` writes only to outputs `t … t+K−1`. |
 | `test_k1_identity.py` | **Standing gate.** Two independent implementations with copied weights: identical forward pass, identical 20-step training trajectory under the same optimizer, and matching FVE / effective-L0 / alive-fraction end to end on the fixture. |
 | `test_conv_reference.py` | The conv encoder and decoder against explicit double-loop references, and `effective_l0` against brute force. |
