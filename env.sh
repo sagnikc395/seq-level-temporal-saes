@@ -7,7 +7,9 @@ export STSAE_PI="${STSAE_PI:-pi_CHANGEME}"
 export STSAE_ROOT="${STSAE_ROOT:-/work/${STSAE_PI}/stsae}"
 # -----------------------------------------------------------------------------
 
-export STSAE_ACTS="${STSAE_ROOT}/acts/pythia160m-L8-150M"
+export STSAE_ACTS_ROOT="${STSAE_ROOT}/acts"
+export STSAE_ACTS="${STSAE_ACTS_ROOT}/pythia160m-L8-150M"       # Stage 3 grid (#30)
+export STSAE_ACTS_50M="${STSAE_ACTS_ROOT}/pythia160m-L8-50M"    # Stage 1 epiplexity go/no-go (#16)
 export STSAE_RESULTS="${STSAE_ROOT}/results"
 export STSAE_CKPT_ROOT="${STSAE_ROOT}/ckpt"
 export STSAE_LOGS="${STSAE_ROOT}/logs"
@@ -25,7 +27,7 @@ export STSAE_PARTITION="${STSAE_PARTITION:-gpu-preempt}"
 export STSAE_CONSTRAINT="${STSAE_CONSTRAINT:-a100|vram40}"
 export STSAE_THROTTLE="${STSAE_THROTTLE:-8}"
 
-mkdir -p "$STSAE_ACTS" "$STSAE_RESULTS" "$STSAE_CKPT_ROOT" "$STSAE_LOGS"
+mkdir -p "$STSAE_ACTS" "$STSAE_ACTS_50M" "$STSAE_RESULTS" "$STSAE_CKPT_ROOT" "$STSAE_LOGS"
 chmod -R g+rwX "$STSAE_ROOT" 2>/dev/null || true   # B and C read this directly
 
 module purge

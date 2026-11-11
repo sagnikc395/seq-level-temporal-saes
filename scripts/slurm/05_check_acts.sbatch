@@ -3,20 +3,29 @@
 #SBATCH --partition=cpu
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --time=01:00:00
+#SBATCH --time=03:00:00
 #SBATCH --output=logs/cache/%x-%j.out
 #
 # Verify the activation cache before ~90 A100-hours read from it.
 #   mkdir -p logs/cache && sbatch scripts/slurm/05_check_acts.sbatch
+#   STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/05_check_acts.sbatch   # the 50M cache
 #
-# Writes $STSAE_RESULTS/ACTS_CHECK.md; scripts/slurm/preflight.sh reads it.
-# CPU only -- this is safetensors I/O, not compute.
+# 1. manifest.json (size + sha256 per shard, provenance, command line), then the
+#    #3 gate: every shard matches the manifest, mean norm vs the fixture.
+# 2. a sampled scan for NaN / wrong layer -> $STSAE_RESULTS/ACTS_CHECK.md,
+#    which scripts/slurm/preflight.sh reads.
+# CPU only -- this is safetensors I/O and hashing, not compute.
 set -euo pipefail
 source "${SLURM_SUBMIT_DIR}/env.sh"
 cd "$STSAE_REPO"
-echo "node=$(hostname) acts=$STSAE_ACTS"
+TOKENS=${STSAE_CACHE_TOKENS:-150000000}
+ACTS="$STSAE_ACTS_ROOT/pythia160m-L8-$((TOKENS / 1000000))M"
+echo "node=$(hostname) acts=$ACTS"
 
-python - "$STSAE_ACTS" "$STSAE_RESULTS" <<'PY'
+python -m stsae.data.activations --manifest "$ACTS"
+python -m stsae.data.activations --verify "$ACTS"
+
+python - "$ACTS" "$STSAE_RESULTS" <<'PY'
 import json, os, sys
 from pathlib import Path
 

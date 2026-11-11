@@ -84,7 +84,10 @@ mkdir -p logs/cache logs/train logs/eval logs/misc   # slurm needs -o dirs to ex
 
 sbatch scripts/slurm/uv_sync.sbatch        # build the shared venv off the login node
 sbatch scripts/slurm/00_cache_acts.sbatch  # 8-task array, ~230 GB (check the /work quota)
-sbatch scripts/slurm/05_check_acts.sbatch  # verify the cache -> $STSAE_RESULTS/ACTS_CHECK.md
+sbatch scripts/slurm/05_check_acts.sbatch  # manifest.json + the #3 gate + $STSAE_RESULTS/ACTS_CHECK.md
+STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/00_cache_acts.sbatch   # the 50M cache (Stage 1 go/no-go)
+STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/05_check_acts.sbatch
+python -m stsae.data.activations --verify "$STSAE_ACTS"   # the #3 gate by hand (manifest hashes, norm vs fixture)
 sbatch scripts/slurm/90_smoke.sbatch       # 1M tokens, FVE must exceed 0.5
 sbatch --array=12 scripts/slurm/10_train.sbatch
 sbatch scripts/slurm/20_eval_core.sbatch

@@ -7,16 +7,23 @@ the paper (PLAN.md 4.1).
 
 Layout on disk::
 
-    <root>/meta.json                 # window_len, d_model, n_windows, scale, ...
+    <root>/meta.json                 # window_len, d_model, n_windows, scale, provenance
     <root>/shard_00000.safetensors   # {"acts": bf16 [n_windows, L, d]}
+    <root>/manifest.json             # meta + {shard: {bytes, sha256}}, written by --manifest
+
+``python -m stsae.data.activations --manifest ROOT`` hashes a finished cache;
+``--verify ROOT`` is the #3 gate (shards vs manifest, mean norm vs the fixture).
 """
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import math
 import random
-from dataclasses import asdict, dataclass
+import sys
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterator
 
@@ -35,6 +42,14 @@ class CacheMeta:
     n_shards: int
     dtype: str = "bfloat16"
     scale: float = 1.0  # multiply activations by this so E||x||_2 = sqrt(d)
+    # Provenance (#3, #45): resolved commit shas, never a moving branch name --
+    # "The Pile" and HF model revisions move, and FVE is not comparable across that.
+    n_tokens: int = 0
+    model_revision: str = ""
+    dataset: str = ""
+    dataset_revision: str = ""
+    split: str = ""
+    command: list[str] = field(default_factory=list)
 
     def save(self, root: Path) -> None:
         (root / "meta.json").write_text(json.dumps(asdict(self), indent=2))
@@ -63,15 +78,20 @@ def cache_activations(
     device: str = "cuda",
     shard_range: tuple[int, int] | None = None,
     seed: int = 0,
+    model_revision: str = "main",
+    dataset_revision: str = "main",
 ) -> CacheMeta:
     """Run the LM over Pile windows and write residual-stream shards.
 
     ``shard_range`` lets a SLURM array split the work; each task writes a
-    disjoint set of shard files and only task 0 writes ``meta.json``.
+    disjoint set of shard files and only task 0 writes ``meta.json``.  The two
+    revisions are resolved to commit shas up front and both loading and the
+    manifest use the sha, so what is recorded is what ran.
     """
+    from huggingface_hub import HfApi
     from transformers import AutoModelForCausalLM
 
-    from .windows import stream_windows
+    from .windows import DEFAULT_DATASET, stream_windows
 
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
@@ -80,10 +100,15 @@ def cache_activations(
     n_shards = math.ceil(n_windows / windows_per_shard)
     lo, hi = shard_range if shard_range is not None else (0, n_shards)
 
-    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=torch.bfloat16).to(device).eval()
+    api = HfApi()
+    model_sha = api.model_info(model_name, revision=model_revision).sha
+    dataset_sha = api.dataset_info(DEFAULT_DATASET, revision=dataset_revision).sha
+
+    model = AutoModelForCausalLM.from_pretrained(model_name, revision=model_sha, torch_dtype=torch.bfloat16).to(device).eval()
     d_model = model.config.hidden_size
 
-    stream = stream_windows(model_name, window_len=window_len, max_windows=n_windows, seed=seed)
+    stream = stream_windows(model_name, window_len=window_len, max_windows=n_windows, seed=seed,
+                            model_revision=model_sha, dataset_revision=dataset_sha)
 
     sq_sum, n_vec = 0.0, 0
     buf: list[torch.Tensor] = []
@@ -131,11 +156,109 @@ def cache_activations(
         n_windows=n_windows,
         n_shards=n_shards,
         scale=math.sqrt(d_model) / mean_norm if mean_norm > 0 else 1.0,
+        n_tokens=n_windows * window_len,
+        model_revision=model_sha,
+        dataset=DEFAULT_DATASET,
+        dataset_revision=dataset_sha,
+        split="train",
+        command=list(sys.argv),
     )
     if lo == 0:
         meta.save(root)
     print(f"wrote {written} shards to {root} (shards {lo}..{min(hi, n_shards) - 1})")
     return meta
+
+
+# ------------------------------------------------------------ manifest / verify
+
+MANIFEST = "manifest.json"
+_FIXTURE = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "tiny_acts.npz"
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 24), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_manifest(root: str | Path) -> dict:
+    """``meta.json`` plus size and sha256 of every shard -> ``manifest.json``.
+
+    Run once after every array task has finished; an incomplete cache is refused.
+    """
+    root = Path(root)
+    meta = CacheMeta.load(root)
+    missing = [shard_path(root, i).name for i in range(meta.n_shards) if not shard_path(root, i).exists()]
+    if missing:
+        raise FileNotFoundError(f"{root}: {len(missing)}/{meta.n_shards} shards missing, e.g. {missing[:3]}")
+    shards = {p.name: {"bytes": p.stat().st_size, "sha256": _sha256(p)}
+              for p in sorted(root.glob("shard_*.safetensors"))}
+    manifest = {**asdict(meta), "shards": shards}
+    (root / MANIFEST).write_text(json.dumps(manifest, indent=2))
+    print(f"wrote {root / MANIFEST}: {len(shards)} shards, {sum(v['bytes'] for v in shards.values()) / 1e9:.1f} GB")
+    return manifest
+
+
+def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int = 0) -> None:
+    """The #3 gate.  Every shard must match its manifest size and sha256 -- a
+    truncated shard fails here, by name, before any loader touches it -- and a
+    random shard's mean activation norm is printed next to the fixture's and
+    must agree within 5% when the fixture is the same model and layer.
+    """
+    root = Path(root)
+    manifest = json.loads((root / MANIFEST).read_text())
+    problems = []
+    for name, want in manifest["shards"].items():
+        p = root / name
+        if not p.exists():
+            problems.append(f"{name}: missing")
+        elif p.stat().st_size != want["bytes"]:
+            problems.append(f"{name}: {p.stat().st_size} bytes, manifest says {want['bytes']} (truncated or rewritten)")
+        elif (got := _sha256(p)) != want["sha256"]:
+            problems.append(f"{name}: sha256 {got[:12]}... != manifest {want['sha256'][:12]}...")
+    extra = sorted(p.name for p in root.glob("shard_*.safetensors") if p.name not in manifest["shards"])
+    if extra:
+        problems.append(f"{len(extra)} shard(s) not in the manifest, e.g. {extra[:3]}")
+    if problems:
+        raise ValueError(f"{root}: cache does not match {MANIFEST}:\n  " + "\n  ".join(problems))
+    print(f"ok    {len(manifest['shards'])} shards match {MANIFEST} "
+          f"({manifest['model_name']}@{manifest['model_revision'][:8]} L{manifest['layer']}, "
+          f"{manifest['dataset']}@{manifest['dataset_revision'][:8]})")
+
+    name = random.Random(seed).choice(sorted(manifest["shards"]))
+    cache_norm = float(load_file(str(root / name))["acts"].float().norm(dim=-1).mean())
+    print(f"mean ||x|| over all positions:  cache {name} {cache_norm:.3f}", end="")
+    if fixture is None:
+        print("   (no fixture given; norm comparison skipped)")
+        return
+    fx = load_fixture(fixture)
+    fx_norm = float(fx["acts"].norm(dim=-1).mean())
+    print(f"   fixture {fx_norm:.3f} ({fx['model']} L{fx['layer']})")
+    if (fx["model"], fx["layer"]) != (manifest["model_name"], manifest["layer"]):
+        print("skip  norm comparison needs a fixture from the same model and layer "
+              "-- regenerate it with `python scripts/make_fixture.py` (real activations)")
+        return
+    rel = abs(cache_norm - fx_norm) / fx_norm
+    if rel > 0.05:
+        raise ValueError(f"{name}: mean norm {cache_norm:.3f} is {rel:.1%} off the fixture's {fx_norm:.3f} (> 5%)")
+    print(f"ok    mean norm within {rel:.1%} of the fixture")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="stsae.data.activations")
+    ap.add_argument("root")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--manifest", action="store_true", help="hash every shard into manifest.json (after all cache tasks finish)")
+    g.add_argument("--verify", action="store_true", help="the #3 gate: shards vs manifest, mean norm vs the fixture")
+    ap.add_argument("--fixture", default=str(_FIXTURE))
+    ap.add_argument("--seed", type=int, default=0, help="which shard the norm check samples")
+    args = ap.parse_args()
+    if args.manifest:
+        build_manifest(args.root)
+    else:
+        verify_cache(args.root, fixture=args.fixture if Path(args.fixture).exists() else None, seed=args.seed)
 
 
 # ---------------------------------------------------------------------- read
@@ -309,3 +432,7 @@ def build_loader(cfg: dict, device: str, seed: int = 0):
         acts = torch.load(dcfg.pop("path"), map_location="cpu")
         return TensorLoader(acts, seed=seed, device=device, dtype=dtype, **dcfg)
     raise ValueError(f"unknown data kind {kind!r}")
+
+
+if __name__ == "__main__":
+    main()
