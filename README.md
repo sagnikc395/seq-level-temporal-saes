@@ -14,6 +14,8 @@ spread out (**Stage 1**), steer with a different direction per position
 - `PLAN.md` — the design document code comments point at
 - `TICKETS.md` — who owns what, the issue for each piece, and the
   `Needs` / `Blocks` graph that says what has to land first
+- `PREREGISTRATION.md` — the thresholds and decision rules for H1–H4,
+  frozen before the numbers land, with an amendment log
 - `CONTRIBUTOR_TASKS.md` — per-person working guide: for every issue, what is
   actually being asked, why the paper needs it, and how to make the gate pass
 - this file — the runbook
