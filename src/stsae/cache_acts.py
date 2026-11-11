@@ -1,7 +1,8 @@
 """``python -m stsae.cache_acts`` -- build the shared activation cache.
 
 Cache once, read from ~40 training runs.  Splitting across a SLURM array is a
-matter of handing each task a disjoint shard range.
+matter of handing each task a disjoint shard range.  With the same seed and
+shard size, a 50M-token cache is shard-for-shard the prefix of the 150M one.
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ def main() -> None:
     ap.add_argument("--task-id", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--model-revision", default="main", help="resolved to a commit sha and pinned in meta.json (#45)")
+    ap.add_argument("--dataset-revision", default="main")
     args = ap.parse_args()
 
     n_windows = args.tokens // args.window_len
@@ -49,6 +52,8 @@ def main() -> None:
         # Each task re-streams the corpus from the same seed, so shard i holds
         # the same windows no matter which task writes it.
         seed=args.seed,
+        model_revision=args.model_revision,
+        dataset_revision=args.dataset_revision,
     )
 
 

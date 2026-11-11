@@ -8,11 +8,17 @@
 #SBATCH --requeue
 #SBATCH --array=0-7
 #SBATCH --output=logs/cache/%x-%A_%a.out
-# Activation cache: 150M tokens of Pythia-160m layer 8, bf16, ~230 GB.
+# Activation cache: Pythia-160m layer 8, bf16. 150M tokens (~230 GB, Stage 3)
+# by default; STSAE_CACHE_TOKENS picks the 50M one (~77 GB, Stage 1 go/no-go).
 # Each array task writes a disjoint range of shards (PLAN.md 4.1).
 #
 #   mkdir -p logs/cache && sbatch scripts/slurm/00_cache_acts.sbatch
+#   STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/00_cache_acts.sbatch   # -> $STSAE_ACTS_50M
 #   bash scripts/slurm/pipeline.sh          # this, then check / smoke / grid / eval
+#
+# Then 05_check_acts.sbatch (same STSAE_CACHE_TOKENS) writes manifest.json and
+# runs the #3 gate. Same seed + shard size => the 50M cache is shard-for-shard
+# the prefix of the 150M one.
 #
 # CHECK THE /work QUOTA FIRST. Only task 0 writes meta.json, so a task-0 failure
 # leaves a cache every later job rejects: 05_check_acts.sbatch catches that.
@@ -23,11 +29,13 @@ source "${SLURM_SUBMIT_DIR}/env.sh"
 cd "$STSAE_REPO"
 
 N_TASKS=${SLURM_ARRAY_TASK_COUNT:-8}
+TOKENS=${STSAE_CACHE_TOKENS:-150000000}
+OUT="$STSAE_ACTS_ROOT/pythia160m-L8-$((TOKENS / 1000000))M"
 python -m stsae.cache_acts \
   --model EleutherAI/pythia-160m \
   --layer 8 \
-  --tokens 150000000 \
+  --tokens "$TOKENS" \
   --window-len 256 \
-  --out "$STSAE_ACTS" \
+  --out "$OUT" \
   --n-tasks "$N_TASKS" \
   --task-id "${SLURM_ARRAY_TASK_ID:-0}"
