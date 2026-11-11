@@ -1,9 +1,13 @@
 # Beyond Single-Position Interventions
 
 Measuring, steering, and discovering **multi-position** representations in
-language models. Deepesh Parpani · Harish Srinivasan · Sagnik Chatterjee
+language models. 
+
+## Authors 
+Deepesh Parpani · Harish Srinivasan · Sagnik Chatterjee
 (CS690S).
 
+## About 
 Most activation interventions change the model at one token position; many
 behaviors play out over several. We measure whether the information is really
 spread out (**Stage 1**), steer with a different direction per position
