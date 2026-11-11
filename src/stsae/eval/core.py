@@ -106,8 +106,6 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
     recon = model.decode(model.encode(x)) / scale
 
     def patched_ce(replacement: Tensor) -> tuple[float, Tensor]:
-        handle_out = {}
-
         def hook(_mod, _inp, out):
             h = out[0] if isinstance(out, tuple) else out
             new = replacement.to(h.dtype)
@@ -119,7 +117,6 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
             res = lm(ids, labels=ids)
         finally:
             h.remove()
-        handle_out["logits"] = res.logits
         return float(res.loss), res.logits
 
     ce_recon, logits_recon = patched_ce(recon.to(hidden.dtype))

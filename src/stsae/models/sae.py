@@ -28,7 +28,6 @@ class BatchTopKSAEConfig:
     normalize_decoder: bool = True
     kernel_width: int = 1  # always 1; kept so eval code can stay architecture-agnostic
     causal: bool = True
-    tied: bool = False
 
 
 class BatchTopKSAE(nn.Module):

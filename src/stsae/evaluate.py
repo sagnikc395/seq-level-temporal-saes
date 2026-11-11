@@ -40,7 +40,7 @@ def main() -> None:
     args = ap.parse_args()
 
     results_root = Path(args.results)
-    by_family: dict[tuple, list[tuple[int, torch.Tensor]]] = {}
+    by_family: dict[tuple, list[tuple[int, Path, torch.Tensor]]] = {}
 
     for run_dir in _runs(results_root, args.runs):
         try:
@@ -65,24 +65,23 @@ def main() -> None:
         print(f"[ok] {run_dir.name}: {json.dumps(metrics)}")
 
         key = (cfg["arm"], cfg["model"].get("kernel_width", 1), cfg["model"]["n_atoms"], cfg["model"]["k"])
-        by_family.setdefault(key, []).append((cfg.get("seed", 0), model.kernels().cpu()))
+        by_family.setdefault(key, []).append((cfg.get("seed", 0), run_dir, model.kernels().cpu()))
 
-    # Cross-seed dictionary stability, once per (arm, K, M, k) family.
+    # Cross-seed dictionary stability, once per (arm, K, M, k) family.  Averaged
+    # over ordered pairs: dictionary_stability is asymmetric.
     for key, entries in by_family.items():
         if len(entries) < 2:
             continue
-        entries.sort()
+        entries.sort(key=lambda e: e[0])
         sims = [
             dictionary_stability(a, b)
-            for i, (_, a) in enumerate(entries)
-            for j, (_, b) in enumerate(entries)
+            for i, (_, _, a) in enumerate(entries)
+            for j, (_, _, b) in enumerate(entries)
             if i != j
         ]
         stability = sum(sims) / len(sims)
-        for run_dir in _runs(results_root, args.runs):
-            cfg_key = json.loads((run_dir / "metrics.json").read_text())
-            if (cfg_key.get("arm"), cfg_key.get("kernel_width"), cfg_key.get("n_atoms"), cfg_key.get("k")) == key:
-                write_metrics(run_dir, {"cross_seed_stability": stability})
+        for _, run_dir, _ in entries:
+            write_metrics(run_dir, {"cross_seed_stability": stability})
         print(f"[stability] {key}: {stability:.4f}")
 
 

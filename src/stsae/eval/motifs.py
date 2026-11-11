@@ -83,11 +83,9 @@ def classify(profile: Tensor, flat_tol: float = 0.15, n_sign_changes: int = 2) -
     return labels
 
 
-def taxonomy(kernels: Tensor, alive_mask: Tensor | None = None) -> dict:
+def taxonomy(kernels: Tensor) -> dict:
     """Full motif report for one dictionary.  Flat keys, so it drops straight
     into ``metrics.json``."""
-    if alive_mask is not None:
-        kernels = kernels[alive_mask.bool()]
     profile = energy_profile(kernels)
     labels = classify(profile)
     counts = Counter(labels)

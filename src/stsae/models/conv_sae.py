@@ -29,21 +29,11 @@ class ConvSAEConfig:
     kernel_width: int = 4  # K
     k: int = 5  # traces kept per position (trace-L0)
     causal: bool = True
-    tied: bool = False
     k_aux: int = 512
     auxk_coeff: float = 1.0 / 32.0
     dead_after_tokens: int = 10_000_000
     threshold_beta: float = 0.999  # EMA for the eval-time threshold
     normalize_decoder: bool = True
-
-    @property
-    def n_params_dict(self) -> int:
-        return 2 * self.n_atoms * self.kernel_width * self.d_model
-
-    @staticmethod
-    def param_matched_atoms(budget_atoms: int, kernel_width: int) -> int:
-        """M = 16384 / K keeps 2*M*K*d equal to a 16384-atom BatchTopK SAE."""
-        return budget_atoms // kernel_width
 
 
 @dataclass
@@ -98,18 +88,13 @@ class ConvSAE(nn.Module):
             self.W_dec.copy_(w)
             self.W_enc.copy_(w.flip(-1) if self.cfg.causal else w.clone())
 
-    @property
-    def enc_weight(self) -> Tensor:
-        """Tied weights reuse the decoder kernels, time-reversed (ablation only)."""
-        return self.W_dec.flip(-1) if self.cfg.tied else self.W_enc
-
     # ------------------------------------------------------------- encode
 
     def encode_pre(self, x: Tensor) -> Tensor:
         """``x`` is ``[B, L, d]``; returns pre-activations ``[B, M, L]``."""
         xc = (x - self.b_dec).transpose(1, 2)  # [B, d, L]
         xc = F.pad(xc, (self.pad_left, self.pad_right))
-        return F.conv1d(xc, self.enc_weight) + self.b_enc[None, :, None]
+        return F.conv1d(xc, self.W_enc) + self.b_enc[None, :, None]
 
     def encode(self, x: Tensor, use_threshold: bool | None = None) -> Tensor:
         pre = self.encode_pre(x)

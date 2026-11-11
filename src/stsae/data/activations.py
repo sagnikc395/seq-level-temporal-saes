@@ -275,7 +275,6 @@ class CachedShardLoader:
         seed: int = 0,
         device: str = "cuda",
         dtype: torch.dtype = torch.bfloat16,
-        shard_filter=None,
         scale: float | None = None,
         drop_sink: bool = False,
     ):
@@ -289,8 +288,6 @@ class CachedShardLoader:
         self.dtype = dtype
         self.rng = random.Random(seed)
         self.shards = sorted(self.root.glob("shard_*.safetensors"))
-        if shard_filter is not None:
-            self.shards = [s for s in self.shards if shard_filter(s)]
         if not self.shards:
             raise FileNotFoundError(f"no shards under {self.root}")
 
