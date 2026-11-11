@@ -4,9 +4,12 @@ One short note per paper we rely on: the claim, the method, the setup, the numbe
 
 | Paper | Note | Read | Not read |
 |---|---|---|---|
-| Temporal SAEs (Bhalla et al., arXiv 2511.05541 v2) | [tsae_bhalla2025.md](tsae_bhalla2025.md) | method, setup, Tables 1 and 2, steering, limitations | last appendices |
-| Persistent SAEs (Luo et al., arXiv 2607.17117) | [persistent_saes_luo2026.md](persistent_saes_luo2026.md) | method, setup, results, Appendices B and D | Appendices E to H |
+| Temporal SAEs (Bhalla et al., arXiv 2511.05541 v2; PDF: `../2511.05541v2.pdf`) | [tsae_bhalla2025.md](tsae_bhalla2025.md) | method, setup, Tables 1 and 2, steering, limitations | last appendices |
+| Persistent SAEs (Luo et al., arXiv 2607.17117; PDF: `../2607.17117.pdf`) | [persistent_saes_luo2026.md](persistent_saes_luo2026.md) | method, setup, results, Appendices B and D | Appendices E to H |
 | Our idea note (`../CORE_IDEA.pdf`) | [core_idea.md](core_idea.md) | all | none |
+
+## PDFs
+PDFs live in `papers/`, named by arXiv id. `2607.17117.pdf` was downloaded from `arxiv.org/pdf/2607.17117` on 2026-11-11 (1.4 MB, no version suffix, so it is whatever arXiv served that day; note the version when you check numbers).
 
 ## How these were made, and how far to trust the numbers
 The notes were written from the arXiv HTML text of each paper, passed through an automated summarizer, not from the PDF pages. **Nothing was checked against the PDF pages**, so treat every number as unverified. Some tables were also garbled in extraction. Rule: any number that goes into the paper or into a baseline target must be checked against the PDF first, and the note updated.
