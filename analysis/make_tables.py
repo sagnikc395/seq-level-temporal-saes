@@ -2,11 +2,17 @@
 and from nothing else (PLAN.md 6.1, 10).
 
     python analysis/make_tables.py --results $STSAE_RESULTS --out paper/tables
+    python analysis/make_tables.py --stage 1 --results results --out paper/tables
+
+Without ``--stage`` it aggregates ``results/<run_id>/metrics.json`` (the Stage 3
+run tables).  With ``--stage N`` it reads only ``results/stageN/*.csv``, whose
+columns are frozen in ``results/SCHEMA.md`` (#6).
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -105,11 +111,157 @@ def pareto_csv(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+# --- stage CSVs (#6) ---------------------------------------------------------
+# The frozen column sets, documented in results/SCHEMA.md and required to cover
+# PREREGISTRATION.md section 8.  "num" columns must parse as floats (an empty
+# cell is allowed and prints as "--"); everything else is free text.
+NUM, TXT = "num", "txt"
+
+SCHEMA: dict[str, dict[str, dict[str, str]]] = {
+    "stage1/gap.csv": {
+        "required": {
+            "behavior": TXT, "layer": NUM, "K": NUM, "G": NUM, "S": NUM, "D_L8": NUM,
+            "select_best_single": NUM, "ci_lo": NUM, "ci_hi": NUM, "raw_p": NUM,
+            "holm_p": NUM, "n_bootstrap": NUM, "verdict": TXT, "git_sha": TXT,
+        },
+        "optional": {"seed": NUM, "n_tests": NUM},
+    },
+    "stage1/epiplexity.csv": {
+        "required": {
+            "area_natural": NUM, "area_shuffled": NUM, "delta_e": NUM, "rho": NUM,
+            "ci_lo": NUM, "ci_hi": NUM, "seed": NUM, "decision": TXT,
+        },
+        "optional": {"git_sha": TXT},
+    },
+    "stage2/arms.csv": {
+        "required": {
+            "arm": NUM, "behavior": TXT, "K": NUM, "alpha": NUM, "success": NUM,
+            "fluency": NUM, "auc": NUM, "ci_lo": NUM, "ci_hi": NUM, "n_bootstrap": NUM,
+            "n_tests": NUM, "n_candidates": NUM, "judge_id": TXT, "seed": NUM,
+            "git_sha": TXT,
+        },
+        "optional": {},
+    },
+    "stage2/regeneration.csv": {
+        "required": {
+            "tau": NUM, "R_tau": NUM, "ci_lo": NUM, "ci_hi": NUM, "null_lo": NUM,
+            "null_hi": NUM, "behavior": TXT, "seed": NUM,
+        },
+        "optional": {"git_sha": TXT},
+    },
+    "stage3/core.csv": {
+        "required": {
+            "run_id": TXT, "arm": TXT, "kernel_width": NUM, "n_atoms": NUM, "k": NUM,
+            "seed": NUM, "fve": NUM, "loss_recovered": NUM, "frac_alive": NUM,
+            "trace_l0": NUM, "effective_l0": NUM, "measured_writes_mean": NUM,
+            "motif_frac_onset": NUM, "ci_lo": NUM, "ci_hi": NUM, "git_sha": TXT,
+        },
+        "optional": {},
+    },
+}
+
+STAGE_FILES = {
+    1: ["stage1/gap.csv", "stage1/epiplexity.csv"],
+    2: ["stage2/arms.csv", "stage2/regeneration.csv"],
+    3: ["stage3/core.csv"],
+}
+
+
+def read_stage_csv(results: Path, rel: str) -> list[dict[str, str]]:
+    """Read and validate one stage CSV.  Rejects a missing required column or an
+    unknown extra column, naming it (the #6 must-fail)."""
+    spec = SCHEMA[rel]
+    path = results / rel
+    if not path.exists():
+        raise SystemExit(f"{rel}: not found under {results} (see results/SCHEMA.md)")
+    with path.open(newline="") as fh:
+        reader = csv.DictReader(fh)
+        header = reader.fieldnames or []
+        rows = [dict(r) for r in reader]
+
+    missing = [c for c in spec["required"] if c not in header]
+    unknown = [c for c in header if c not in spec["required"] and c not in spec["optional"]]
+    if missing:
+        raise SystemExit(f"{rel}: missing required column(s): {', '.join(missing)}")
+    if unknown:
+        raise SystemExit(f"{rel}: unknown column(s): {', '.join(unknown)}")
+    if len(set(header)) != len(header):
+        raise SystemExit(f"{rel}: duplicate column(s): {', '.join(sorted({c for c in header if header.count(c) > 1}))}")
+
+    types = {**spec["required"], **spec["optional"]}
+    for i, row in enumerate(rows, start=2):
+        for col, kind in types.items():
+            cell = (row.get(col) or "").strip()
+            if kind == NUM and cell:
+                try:
+                    float(cell)
+                except ValueError:
+                    raise SystemExit(f"{rel}:{i}: column {col} is not a number: {cell!r}") from None
+    if not rows:
+        raise SystemExit(f"{rel}: header only, no data rows -- an empty table is not a result")
+    return rows
+
+
+# A cell is free text (`judge_id`, `verdict`, `run_id`), so escape LaTeX's
+# specials.  An unescaped `&` would add a column and break the build.
+TEX_ESCAPES = {"\\": "\\textbackslash{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#",
+               "_": "\\_", "{": "\\{", "}": "\\}", "~": "\\textasciitilde{}",
+               "^": "\\textasciicircum{}"}
+
+
+def _tex(cell: str | None) -> str:
+    """A cell, verbatim up to LaTeX escaping.  Numbers contain no special
+    character, so a LaTeX number is always the CSV number (the #6 known-answer
+    gate)."""
+    cell = (cell or "").strip()
+    return "".join(TEX_ESCAPES.get(ch, ch) for ch in cell) if cell else "--"
+
+
+def table_stage_csv(rel: str, rows: list[dict[str, str]]) -> str:
+    """One tabular per stage CSV: every frozen column, cells copied verbatim."""
+    spec = SCHEMA[rel]
+    cols = list(spec["required"])
+    align = "".join("r" if spec["required"][c] == NUM else "l" for c in cols)
+    lines = [
+        f"% generated by analysis/make_tables.py from {rel} -- do not edit",
+        "\\begin{tabular}{" + align + "}",
+        "\\toprule",
+        " & ".join(f"\\texttt{{{_tex(c)}}}" for c in cols) + " \\\\",
+        "\\midrule",
+    ]
+    lines += [" & ".join(_tex(r.get(c)) for c in cols) + " \\\\" for r in rows]
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    return "\n".join(lines)
+
+
+def stage_tables(results: Path, stage: int) -> dict[str, str]:
+    """``{output filename: LaTeX}`` for one stage, read only from its CSVs."""
+    out = {}
+    for rel in STAGE_FILES[stage]:
+        rows = read_stage_csv(results, rel)
+        if any((r.get("git_sha") or "").strip() == "example" for r in rows):
+            print(f"WARNING: {rel} holds example rows -- do not put these numbers in the paper")
+        out[rel.replace("/", "_").removesuffix(".csv") + ".tex"] = table_stage_csv(rel, rows)
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True)
     ap.add_argument("--out", default="paper/tables")
+    ap.add_argument("--stage", type=int, choices=sorted(STAGE_FILES),
+                    help="emit this stage's tables from results/stage<N>/*.csv "
+                         "instead of the Stage 3 run tables from results/<run_id>/metrics.json")
     args = ap.parse_args()
+    out = Path(args.out)
+
+    if args.stage is not None:
+        tables = stage_tables(Path(args.results), args.stage)
+        out.mkdir(parents=True, exist_ok=True)
+        for name, tex in tables.items():
+            (out / name).write_text(tex + "\n")
+        print(f"wrote {', '.join(f'{out}/{n}' for n in tables)}")
+        return
 
     rows = load(Path(args.results))
     if not rows:
@@ -117,7 +269,6 @@ def main() -> None:
     if any(r.get("DUMMY") for r in rows):
         print("WARNING: dummy runs present -- do not put these numbers in the paper")
 
-    out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "table1_core.tex").write_text(table_core(rows) + "\n")
     (out / "table2_motifs.tex").write_text(table_motifs(rows) + "\n")

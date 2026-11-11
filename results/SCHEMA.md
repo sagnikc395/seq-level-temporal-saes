@@ -1,0 +1,124 @@
+# Stage CSV schemas (frozen)
+
+Each stage writes its own CSVs under `results/stage{1,2,3}/`, and
+`analysis/make_tables.py --stage {1,2,3}` is the only thing that turns them into
+the paper's tables. The column sets below are **frozen** in the same sense as
+`results/<run_id>/` (`README.md`, `CLAUDE.md`): three people write table and
+figure code in parallel against them, so adding, renaming or dropping a column
+is a change to a shared contract, not a local edit.
+
+The columns are the ones every threshold in `PREREGISTRATION.md` §8 reads from —
+that document is the source of the meanings below, and `tests/test_tables.py`
+fails if this file, the code, and §8 disagree.
+
+`analysis/make_tables.py:SCHEMA` is the machine-readable copy. A CSV with a
+missing required column, an unknown extra column, a duplicate column, or a
+non-numeric cell in a `num` column is **rejected with the column named** — a
+typo in a header must not become a silently empty table cell.
+
+Conventions, all five files:
+
+- **One row is one measurement**, not one aggregate: `(behavior, layer, K)` for
+  Stage 1, `(arm, behavior, K, alpha)` for Stage 2, one `run_id` for Stage 3.
+  Aggregation over seeds happens in the table code, never in the CSV.
+- **`num` columns parse as floats.** An empty cell is allowed and means *not
+  applicable* (`n_candidates` outside the selected arm, `motif_frac_onset`
+  outside `conv`); it prints as `--`. It never means zero.
+- **`ci_lo`/`ci_hi` are the 95% bounds on that row's headline statistic** — `G`
+  for `gap.csv`, `rho` for `epiplexity.csv`, `auc` for `arms.csv`, `R_tau` for
+  `regeneration.csv`, `fve` for `core.csv`.
+- **`git_sha` is required wherever a number could reach the paper.** The committed
+  example rows carry `git_sha: example`, and `make_tables.py` warns on them the
+  way it warns on `results/dummy-*/`.
+- Example CSVs live at these exact paths so `--stage N` works on a fresh
+  checkout with no runs; a real run overwrites them.
+
+## `results/stage1/gap.csv`
+
+| Column | Type | Required | Meaning | Ticket |
+|---|---|---|---|---|
+| `behavior` | txt | yes | one of entities, structural, langswitch | #12 |
+| `layer` | num | yes | 8 for the headline, 0 for the sanity probes | #12 |
+| `K` | num | yes | probe window length | #12 |
+| `G` | num | yes | control-adjusted gap, the H1 primary | #12 |
+| `S` | num | yes | untied − tied window probe (ordered-ness) | #12 |
+| `D_L8` | num | yes | layer-8 raw gap | #12 |
+| `select_best_single` | num | yes | best single-position AUROC, for the ceiling/floor exclusions | #12 |
+| `ci_lo` | num | yes | 2.5% bootstrap bound | #12 |
+| `ci_hi` | num | yes | 97.5% bootstrap bound | #12 |
+| `raw_p` | num | yes | uncorrected bootstrap p | #12 |
+| `holm_p` | num | yes | Holm-corrected p within the confirmatory family | #12 |
+| `n_bootstrap` | num | yes | bootstrap replicates, ≥ 10000 | #12 |
+| `verdict` | txt | yes | supported / not supported / inconclusive / excluded | #12 |
+| `git_sha` | txt | yes | provenance | #6 |
+| `seed` | num | no | probe/bootstrap seed | #6 |
+| `n_tests` | num | no | family size used for the Holm/BH correction | #6 |
+
+## `results/stage1/epiplexity.csv`
+
+| Column | Type | Required | Meaning | Ticket |
+|---|---|---|---|---|
+| `area_natural` | num | yes | area under the loss curve above final loss, natural order | #16 |
+| `area_shuffled` | num | yes | the same, token order shuffled within the window | #16 |
+| `delta_e` | num | yes | `area_natural − area_shuffled` | #16 |
+| `rho` | num | yes | `delta_e / area_shuffled`, the go/no-go statistic | #16 |
+| `ci_lo` | num | yes | 95% lower bound on `rho` over seed pairs | #16 |
+| `ci_hi` | num | yes | 95% upper bound on `rho` | #16 |
+| `seed` | num | yes | the seed shared by the pair | #16 |
+| `decision` | txt | yes | go / no-go / borderline | #16 |
+| `git_sha` | txt | no | provenance | #6 |
+
+## `results/stage2/arms.csv`
+
+| Column | Type | Required | Meaning | Ticket |
+|---|---|---|---|---|
+| `arm` | num | yes | 1–8, as numbered in `PLAN.md` 3.2 | #21 |
+| `behavior` | txt | yes | behavior the arm was graded on | #21 |
+| `K` | num | yes | injection window length | #21 |
+| `alpha` | num | yes | total injection norm for this point | #21 |
+| `success` | num | yes | judge concept-success score at this α | #21 |
+| `fluency` | num | yes | judge fluency score at this α | #21 |
+| `auc` | num | yes | area under this arm's success–coherence curve | #21 |
+| `ci_lo` | num | yes | 95% lower bound on `auc` | #21 |
+| `ci_hi` | num | yes | 95% upper bound on `auc` | #21 |
+| `n_bootstrap` | num | yes | bootstrap replicates | #21 |
+| `n_tests` | num | yes | family size used for the BH correction | #21 |
+| `n_candidates` | num | yes | candidates a selected arm chose from (arm 7) | #24 |
+| `judge_id` | txt | yes | judge model and revision | #20 |
+| `seed` | num | yes | judge/generation seed | #21 |
+| `git_sha` | txt | yes | provenance | #6 |
+
+## `results/stage2/regeneration.csv`
+
+| Column | Type | Required | Meaning | Ticket |
+|---|---|---|---|---|
+| `tau` | num | yes | lag from the injection site | #22 |
+| `R_tau` | num | yes | `cos(x_steer − x_clean, w_tau)` | #22 |
+| `ci_lo` | num | yes | 95% lower bound on `R_tau` | #22 |
+| `ci_hi` | num | yes | 95% upper bound on `R_tau` | #22 |
+| `null_lo` | num | yes | shuffled-direction null, lower edge | #22 |
+| `null_hi` | num | yes | shuffled-direction null, upper edge | #22 |
+| `behavior` | txt | yes | behavior | #22 |
+| `seed` | num | yes | seed | #22 |
+| `git_sha` | txt | no | provenance | #6 |
+
+## `results/stage3/core.csv`
+
+| Column | Type | Required | Meaning | Ticket |
+|---|---|---|---|---|
+| `run_id` | txt | yes | the `results/<run_id>/` this row came from | #31 |
+| `arm` | txt | yes | batchtopk / tsae / conv | #31 |
+| `kernel_width` | num | yes | K | #31 |
+| `n_atoms` | num | yes | dictionary size M | #31 |
+| `k` | num | yes | per-position sparsity target | #31 |
+| `seed` | num | yes | training seed | #31 |
+| `fve` | num | yes | fraction of variance explained on G | #31 |
+| `loss_recovered` | num | yes | cross-entropy loss recovered | #31 |
+| `frac_alive` | num | yes | fraction of live features | #31 |
+| `trace_l0` | num | yes | active traces per position | #31 |
+| `effective_l0` | num | yes | (m, τ) pairs writing to an output position | #31 |
+| `measured_writes_mean` | num | yes | measured mean of `n_s` over G; must be 20 ± 10% | #27 |
+| `motif_frac_onset` | num | yes | fraction of kernels classified `onset` | #32 |
+| `ci_lo` | num | yes | 95% lower bound over seeds | #31 |
+| `ci_hi` | num | yes | 95% upper bound over seeds | #31 |
+| `git_sha` | txt | yes | provenance | #31 |

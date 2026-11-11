@@ -247,7 +247,14 @@ results/<run_id>/
   dictionary.safetensors  # W_enc [M,d,K], W_dec [M,K,d], b_enc, b_dec, threshold
   ckpt/step_*.pt          # last two only; resume is the default path
 
-results/stage1/*.csv  results/stage2/*.csv  results/stage3/*.csv   # see results/SCHEMA.md
+results/stage1/{gap,epiplexity}.csv                      # frozen columns: results/SCHEMA.md
+results/stage2/{arms,regeneration}.csv
+results/stage3/core.csv
 ```
 
 `analysis/make_tables.py` and `eval/core.py:load_run` read only this.
+`make_tables.py --stage {1,2,3}` emits one LaTeX tabular per stage CSV, with
+every cell copied verbatim, and rejects a CSV whose header does not match
+`results/SCHEMA.md` — naming the column. A tiny example CSV is committed at each
+of those paths, so table code runs on a fresh checkout with no runs (its rows
+carry `git_sha: example` and are warned about like `results/dummy-*/`).

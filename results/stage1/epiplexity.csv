@@ -1,0 +1,3 @@
+area_natural,area_shuffled,delta_e,rho,ci_lo,ci_hi,seed,decision,git_sha
+1.4200,1.2500,0.1700,0.1360,0.1050,0.1680,0,go,example
+1.3900,1.2600,0.1300,0.1030,0.0710,0.1350,1,go,example
