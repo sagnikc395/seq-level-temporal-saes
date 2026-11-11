@@ -52,3 +52,14 @@ def stream_windows(
         if max_windows is not None and i >= max_windows:
             return
         yield window
+
+
+def doc_ids(token_ids: np.ndarray, eos_id: int) -> np.ndarray:
+    """Document index per token over the whole packed stream (windows in order).
+
+    An EOS terminates the document it belongs to, so the index is the number of
+    EOS tokens *strictly before* the position.  Stage 1 splits probes by this to
+    keep train and test document-disjoint (CONTRIBUTOR_TASKS.md #11).
+    """
+    is_eos = (token_ids.reshape(-1) == eos_id).astype(np.int32)
+    return (np.cumsum(is_eos) - is_eos).reshape(token_ids.shape).astype(np.int32)

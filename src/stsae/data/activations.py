@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterator
 
+import numpy as np
 import torch
 from safetensors.torch import load_file, save_file
 
@@ -239,6 +240,36 @@ class OnTheFlyLoader:
                 hs = self.model(ids, output_hidden_states=True).hidden_states[self.layer]
                 batch = []
                 yield hs.to(self.dtype) * self.scale
+
+
+FIXTURE_KEYS = ("acts", "token_ids", "doc_id")
+
+
+def load_fixture(path: str | Path) -> dict:
+    """Read ``tests/fixtures/tiny_acts.npz``: ``acts [W,L,d]`` float32, and the
+    ``token_ids [W,L]`` / ``doc_id [W,L]`` that produced them (#1).
+
+    A fixture without the token keys is a broken Stage 1 / Stage 2 contract, so
+    this raises instead of letting a caller skip past it.
+    """
+    z = np.load(path)
+    missing = [k for k in FIXTURE_KEYS if k not in z.files]
+    if missing:
+        raise KeyError(
+            f"{path}: fixture is missing {missing} (version "
+            f"{int(z['version']) if 'version' in z.files else 1}, need >= 2); "
+            "regenerate it with `python scripts/make_fixture.py --synthetic`"
+        )
+    return {
+        "acts": torch.from_numpy(z["acts"].astype(np.float32)),
+        "token_ids": torch.from_numpy(z["token_ids"].astype(np.int64)),
+        "doc_id": torch.from_numpy(z["doc_id"].astype(np.int64)),
+        "version": int(z["version"]),
+        "model": str(z["model"]),
+        "layer": int(z["layer"]),
+        "eos_id": int(z["eos_id"]),
+        "seed": int(z["seed"]),
+    }
 
 
 class TensorLoader:
