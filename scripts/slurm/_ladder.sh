@@ -32,14 +32,14 @@ STSAE_CONSTRAINT="${STSAE_CONSTRAINT:-a100|vram40}"
 STSAE_ACCOUNT="${STSAE_ACCOUNT:-${STSAE_PI:-}}"
 
 # Max concurrent array tasks. Low enough to stay a good citizen on a shared
-# allocation, high enough that the 37-row grid finishes in a day.
+# allocation, high enough that the 36-row grid finishes in a day.
 STSAE_THROTTLE="${STSAE_THROTTLE:-8}"
 
 # --------------------------------------------------------------------- logging
 #
 # slurm needs the -o directory to EXIST AT SUBMISSION TIME. If it does not, the
 # output silently lands in ./slurm-<jobid>.out in the repo root instead, which
-# is how you end up with 37 stray files and no idea which row failed. Every
+# is how you end up with 36 stray files and no idea which row failed. Every
 # launcher mkdir -p's its log dir before calling sbatch.
 
 STSAE_LOGS="${STSAE_LOGS:-logs}"
@@ -60,8 +60,8 @@ log_dir() {  # log_dir <stage> -> echoes the dir, having created it
 #   time  ~ total_tokens (150M everywhere) and the K=1..8 conv kernel; the
 #          activation shard read off /work dominates early steps.
 #   mem   ~ shuffle_buffer (4096 windows x 256 x 768 bf16 ~ 1.6 GB) + the
-#          dictionary. param_matched keeps 2*M*K*d constant, so only the
-#          feature-matched rows (M=16384 at K=8) are genuinely bigger.
+#          dictionary. Every conv row is param_matched, which keeps 2*M*K*d
+#          constant, so the baselines (M=16384 at K=1) set the ceiling.
 #
 # size_for <arm> <K> <M> <block> -> sets MEM / TIME / GRES
 
@@ -71,8 +71,8 @@ size_for() {
   TIME=08:00:00
   GRES="${STSAE_GRES:-gpu:1}"
 
-  # The feature-matched ablation keeps M=16384 at K=8: 8x the dictionary of
-  # every other conv row, and the only place memory is a real question.
+  # A row with a dictionary bigger than the param-matched budget allows (an
+  # appended M=16384 row at K>1) is the only place memory is a real question.
   if [[ "$n_atoms" -gt 8192 && "$kw" -gt 1 ]]; then
     MEM=96G
     TIME=12:00:00

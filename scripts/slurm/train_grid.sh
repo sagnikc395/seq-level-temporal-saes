@@ -3,12 +3,12 @@
 #
 #   source env.sh
 #   bash scripts/slurm/train_grid.sh --dry-run        # 100 steps, 2 rows, no wandb  <- ALWAYS FIRST
-#   bash scripts/slurm/train_grid.sh headline         # the K sweep (rows 6-17)
+#   bash scripts/slurm/train_grid.sh headline         # the K sweep (rows 6-20)
 #   bash scripts/slurm/train_grid.sh                  # everything not already done
-#   bash scripts/slurm/train_grid.sh baselines 33-36  # blocks, indices and ranges mix freely
+#   bash scripts/slurm/train_grid.sh baselines 21-35  # blocks, indices and ranges mix freely
 #
 # Selectors are block names from configs/grid.yaml (baselines, headline,
-# pareto, featmatch, tied), bare indices, or `lo-hi` ranges.
+# pareto), bare indices, or `lo-hi` ranges.
 # `python scripts/slurm/gridinfo.py` lists them with their current state.
 #
 # Options (environment):
@@ -25,10 +25,10 @@
 # WHY A LAUNCHER AND NOT JUST `sbatch --array=...`:
 #   - #SBATCH directives cannot expand variables, so --account (Unity bills a PI
 #     group) and the log directory have to be passed at submit time.
-#   - slurm needs the -o directory to exist AT SUBMISSION, or 37 tasks write
+#   - slurm needs the -o directory to exist AT SUBMISSION, or 36 tasks write
 #     slurm-<id>.out into the repo root.
 #   - rows differ in size; this submits one array per size class instead of
-#     sizing all 37 for the largest.
+#     sizing all 36 for the largest.
 #   - resubmitting a finished row wastes an A100 for eight hours.
 set -euo pipefail
 

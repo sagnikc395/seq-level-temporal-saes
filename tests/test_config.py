@@ -1,0 +1,90 @@
+"""Gate for #4: the accounting sentinels resolve, and an unknown one raises.
+
+Known answer: K=4 with ``n_atoms: param_matched, k: matched`` is M=4096, k=5.
+Must fail: a misspelled sentinel raises instead of reaching the model, and the
+grid is exactly the 36 rows its header comment claims, in the documented order.
+"""
+
+from __future__ import annotations
+
+import pytest
+import yaml
+
+from stsae.train.config import expand_grid, load_config, resolve_derived
+
+ACCOUNTING = {"budget_atoms": 16384, "effective_l0_target": 20, "k_max": 8, "burn_in": 14}
+
+
+def _cfg(**model) -> dict:
+    return {"accounting": dict(ACCOUNTING), "model": model}
+
+
+def test_param_and_l0_matching_known_answer():
+    cfg = resolve_derived(_cfg(kernel_width=4, n_atoms="param_matched", k="matched"))
+    assert cfg["model"]["n_atoms"] == 4096
+    assert cfg["model"]["k"] == 5
+
+
+@pytest.mark.parametrize(
+    "kw,n_atoms,k",
+    [(1, 16384, 20), (2, 8192, 10), (4, 4096, 5), (6, 2730, 3), (8, 2048, 2)],
+)
+def test_every_K_in_the_sweep_resolves(kw, n_atoms, k):
+    cfg = resolve_derived(_cfg(kernel_width=kw, n_atoms="param_matched", k="matched"))
+    assert (cfg["model"]["n_atoms"], cfg["model"]["k"]) == (n_atoms, k)
+
+
+def test_feature_matched_ignores_K():
+    cfg = resolve_derived(_cfg(kernel_width=8, n_atoms="feature_matched", k=20))
+    assert cfg["model"]["n_atoms"] == 16384
+    assert cfg["model"]["k"] == 20
+
+
+def test_unknown_sentinel_raises():
+    with pytest.raises(ValueError, match="unknown model.n_atoms sentinel"):
+        resolve_derived(_cfg(kernel_width=4, n_atoms="typo_matched", k="matched"))
+    with pytest.raises(ValueError, match="unknown model.k sentinel"):
+        resolve_derived(_cfg(kernel_width=4, n_atoms="param_matched", k="matchd"))
+
+
+def test_burn_in_must_follow_k_max():
+    bad = _cfg(kernel_width=4, n_atoms="param_matched", k="matched")
+    bad["accounting"]["burn_in"] = 12
+    with pytest.raises(ValueError, match="contradicts k_max"):
+        resolve_derived(bad)
+
+
+def test_K_above_k_max_raises():
+    with pytest.raises(ValueError, match="exceeds accounting.k_max"):
+        resolve_derived(_cfg(kernel_width=16, n_atoms="param_matched", k="matched"))
+
+
+# ------------------------------------------------------------------- the grid
+
+EXPECTED_BLOCKS = [("baselines", 6), ("conv_headline", 15), ("conv_pareto", 15)]
+
+
+def test_grid_is_the_shape_its_comment_claims():
+    rows = expand_grid(yaml.safe_load(open("configs/grid.yaml")))
+    assert len(rows) == sum(n for _, n in EXPECTED_BLOCKS) == 36
+    counts = [(name, sum(r.get("_block") == name for r in rows)) for name, _ in EXPECTED_BLOCKS]
+    assert counts == EXPECTED_BLOCKS
+    # Cut at #4: the proposal claims neither ablation.
+    assert not any(r.get("_block", "").startswith(("conv_feature_matched", "conv_tied")) for r in rows)
+
+
+def test_base_config_is_in_scope():
+    cfg = load_config("configs/base.yaml")
+    assert cfg["accounting"] == ACCOUNTING
+    assert cfg["data"]["drop_sink"] is True
+    assert cfg["data"]["scale_c"] is None
+    assert "CHANGEME" not in yaml.safe_dump(cfg)
+
+
+def test_headline_block_covers_the_proposals_K_set():
+    ks = {
+        load_config("configs/base.yaml", "configs/grid.yaml", i)["model"]["kernel_width"]
+        for i in range(36)
+        if load_config("configs/base.yaml", "configs/grid.yaml", i).get("_block") == "conv_headline"
+    }
+    assert ks == {1, 2, 4, 6, 8}
