@@ -53,16 +53,16 @@ the chain instead of costing ~90 A100-hours.
 
 ```bash
 bash scripts/slurm/train_grid.sh --dry-run   # 2 rows, 100 steps, no wandb — ALWAYS FIRST
-bash scripts/slurm/train_grid.sh headline    # the K sweep (rows 6–17)
+bash scripts/slurm/train_grid.sh headline    # the K sweep (rows 6–20)
 bash scripts/slurm/train_grid.sh             # everything not already done
-bash scripts/slurm/train_grid.sh baselines 33-36
+bash scripts/slurm/train_grid.sh baselines 21-35
 ```
 
 Selectors are block names from `configs/grid.yaml` (`baselines`, `headline`,
-`pareto`, `featmatch`, `tied`), bare indices, or `lo-hi` ranges, mixed freely.
+`pareto`), bare indices, or `lo-hi` ranges, mixed freely.
 
 The launcher runs `preflight.sh`, drops rows that already finished, sizes each
-row from `_ladder.sh` (so one 96 GB row doesn't size all 37), passes `--account`
+row from `_ladder.sh` (so one 96 GB row doesn't size all 36), passes `--account`
 and a log directory that exists, and submits one array per size class.
 
 | Option | Effect |
@@ -99,7 +99,7 @@ scripts/sync_wandb.sh                      # LOGIN node only — compute nodes h
 
 **If you submit a `.sbatch` by hand, `mkdir -p` its log directory first.** slurm
 needs the `-o` directory to exist at submission time; otherwise the output
-lands in `slurm-<jobid>.out` in the repo root and you get 37 stray files with
+lands in `slurm-<jobid>.out` in the repo root and you get 36 stray files with
 no idea which row failed. The launchers do this for you.
 
 ### Watching it

@@ -45,9 +45,6 @@ except ImportError as exc:  # pragma: no cover - a login node without the venv
 ALIASES = {
     "headline": "conv_headline",
     "pareto": "conv_pareto",
-    "featmatch": "conv_feature_matched",
-    "feature_matched": "conv_feature_matched",
-    "tied": "conv_tied",
 }
 
 
