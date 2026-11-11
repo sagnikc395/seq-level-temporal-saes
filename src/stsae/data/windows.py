@@ -33,14 +33,17 @@ def stream_windows(
     split: str = "train",
     text_key: str = "text",
     seed: int = 0,
+    model_revision: str | None = None,
+    dataset_revision: str | None = None,
 ):
     """Yield ``[window_len]`` int32 arrays of token ids from a streaming dataset."""
     from datasets import load_dataset  # cluster-only dependency
     from transformers import AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(model_name)
+    tok = AutoTokenizer.from_pretrained(model_name, revision=model_revision)
     eos_id = tok.eos_token_id if tok.eos_token_id is not None else 0
-    ds = load_dataset(dataset, split=split, streaming=True).shuffle(seed=seed, buffer_size=10_000)
+    ds = load_dataset(dataset, split=split, streaming=True, revision=dataset_revision)
+    ds = ds.shuffle(seed=seed, buffer_size=10_000)
 
     def docs() -> Iterator[list[int]]:
         for row in ds:
