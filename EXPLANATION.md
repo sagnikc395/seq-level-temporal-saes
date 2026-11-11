@@ -300,6 +300,17 @@ fraction, Δ_s, loss recovered, KL, trace-L0, effective-L0), `table2_motifs.tex`
 and `pareto.csv` (FVE vs effective-L0 — the figure that answers "you just used
 more sparsity"). It prints a loud warning if any loaded run is a dummy.
 
+`--stage {1,2,3}` is the other half: instead of the run dirs it reads only
+`results/stage<N>/*.csv`, whose columns are frozen in `results/SCHEMA.md` and
+mirrored machine-readably in `SCHEMA` (the two are kept in step by
+`tests/test_tables.py`, which also checks that every column
+`PREREGISTRATION.md` §8 puts a threshold on is actually required). Each CSV
+becomes one tabular with its cells copied *verbatim* — a LaTeX number is the
+CSV's own text, never a reformat of it — and a header that does not match the
+schema is rejected naming the offending column, so a renamed column fails loudly
+instead of emitting a blank cell. The committed example CSV at each path is what
+lets Stage 1, 2 and 3 table code be written before any run exists.
+
 ### `scripts/`
 
 | File | What it does |
@@ -345,6 +356,7 @@ submission time, and per-row resources — have to be passed at submit time.
 | `test_k1_identity.py` | **Standing gate.** Two independent implementations with copied weights: identical forward pass, identical 20-step training trajectory under the same optimizer, and matching FVE / effective-L0 / alive-fraction end to end on the fixture. |
 | `test_conv_reference.py` | The conv encoder and decoder against explicit double-loop references, and `effective_l0` against brute force. |
 | `test_training.py` | Kernels stay unit-norm after optimizer steps; BatchTopK hits its target L0; the accounting rules resolve (`K=4 → M=4096, k=5`); the grid is index-stable (row 0 is `batchtopk`, row 6 is `conv`); an end-to-end mini run writes a valid results schema; resume picks up where it stopped; `build_model` ignores foreign keys. |
+| `test_tables.py` | **The #6 gate.** Every cell of the committed example stage CSVs appears verbatim in the emitted LaTeX; a missing, extra, duplicated or non-numeric column is rejected by name; and `make_tables.py:SCHEMA`, `results/SCHEMA.md` and the `PREREGISTRATION.md` §8 registry are checked against each other. |
 | `test_eval.py` | `classify` recovers planted motif shapes; effective-duration bounds and ordering; participation ratio detects rank-1; `taxonomy` flags collapse; every clamping arm is norm-matched and `static_tau0` is actually constant; `make_tables.py` runs against the dummy results. |
 | `fixtures/tiny_acts.npz` | The committed activation fixture everything develops against. |
 
@@ -352,7 +364,10 @@ submission time, and per-row resources — have to be passed at submit time.
 
 A frozen schema (`README.md`, `PLAN.md 6`). Changing it breaks
 `analysis/make_tables.py`, `eval/core.py:load_run`, and the committed
-`dummy-*/` dirs that laptop development builds against.
+`dummy-*/` dirs that laptop development builds against. `SCHEMA.md` is the same
+freeze one level up, for the per-stage CSVs (`stage1/{gap,epiplexity}.csv`,
+`stage2/{arms,regeneration}.csv`, `stage3/core.csv`), each of which ships a tiny
+committed example row set marked `git_sha: example`.
 
 ```
 results/<run_id>/

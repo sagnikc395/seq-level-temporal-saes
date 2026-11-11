@@ -178,7 +178,10 @@ threshold `θ` and is.
   `eval/core.py:load_run` read only this. Changing it breaks both plus the
   committed `results/dummy-*/` dirs that laptop development builds against.
   Stage CSVs under `results/stage{1,2,3}/` are frozen the same way
-  (`results/SCHEMA.md`).
+  (`results/SCHEMA.md`, enforced by `analysis/make_tables.py:SCHEMA` and
+  `tests/test_tables.py`): a missing, extra or duplicate column is rejected by
+  name. The committed example CSV at each of those paths is what lets Stage 1,
+  2 and 3 table code be written before any run finishes.
 - **`data/behaviors/*.jsonl` is the Stage 1 → Stage 2 contract**
   (`data/behaviors.py`): `{text, token_ids, span, label, behavior, doc_id}`.
   Generated files are gitignored; `example_handwritten.jsonl` is committed so
