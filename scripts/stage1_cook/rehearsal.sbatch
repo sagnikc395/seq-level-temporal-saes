@@ -16,4 +16,4 @@ BEHAVIORS=(structural entities langswitch persistence)
 B=${BEHAVIORS[$SLURM_ARRAY_TASK_ID]}
 source "$HOME/stsae_stage1/scripts/stage1_cook/env.sh"; source scripts/stage1_cook/pipe.sh
 echo "host=$(hostname) $(lscpu | grep 'Model name' | sed 's/  */ /g')"
-python scripts/stage1_cook/rehearsal.py --behavior "$B" --acts-dir "$ACTS_ROOT/s1-$B-$FREEZE_ID/$B"
+python scripts/stage1_cook/rehearsal.py --behavior "$B" --acts-dir "$ACTS_ROOT/s1-$B-$FREEZE_ID/$B" --hooks "${HOOKS:-9,0,4,11}"

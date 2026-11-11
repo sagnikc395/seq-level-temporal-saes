@@ -408,8 +408,15 @@ def test_e_rev_model_revision_validation(tmp_path: Path):
         ModelWrapper(model=None, model_name=str(model_dir), model_revision=mismatch_sha, device="cpu")
 
 
-def test_e_man_manifest_fields_and_unknown(tiny_gptneox_model: torch.nn.Module, tmp_path: Path):
+def test_e_man_manifest_fields_and_unknown(tiny_gptneox_model: torch.nn.Module, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Gate E-MAN: manifest contains every new field; UNKNOWN is written when a table entry is missing."""
+    # The real langswitch entry is now filled (2026-11-11). Blank two fields here so the test still
+    # exercises the "missing entry writes UNKNOWN" path instead of depending on the real table.
+    import stsae.measure.extract as extract_mod
+    blanked = dict(extract_mod.DATASET_PROVENANCE_TABLE["langswitch"])
+    blanked["source_repo"] = ""
+    blanked["built_utc"] = ""
+    monkeypatch.setitem(extract_mod.DATASET_PROVENANCE_TABLE, "langswitch", blanked)
     jsonl_path = tmp_path / "langswitch.jsonl"
     sha = make_synthetic_behavior_jsonl(jsonl_path, n_records=6, behavior="langswitch")
     out_dir = tmp_path / "runs" / "acts"
@@ -439,7 +446,7 @@ def test_e_man_manifest_fields_and_unknown(tiny_gptneox_model: torch.nn.Module, 
     for k in required_keys:
         assert k in prov
 
-    # For langswitch, source_repo and built_utc are UNKNOWN
+    # With the table entry blanked above, source_repo and built_utc are written as UNKNOWN
     assert prov["source_repo"] == "UNKNOWN"
     assert prov["built_utc"] == "UNKNOWN"
     assert prov["revision"] == "unpinned (streamed)"

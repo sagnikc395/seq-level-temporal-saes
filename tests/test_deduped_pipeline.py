@@ -234,3 +234,24 @@ def test_f5_persistence_sha_constants_equal_and_match_disk():
     assert draft_b["expected_dataset_sha256"]["persistence"] == sha_extract, (
         f"FREEZE.deduped.draft.yaml expected_dataset_sha256.persistence != {sha_extract}"
     )
+
+
+def test_freeze_provenance_equals_extract_table_and_has_no_unknown():
+    """Both locked freezes: dataset_provenance equals what extract.py records (apart from the jsonl sha, which
+    is checked against expected_dataset_sha256), and no behavior has an UNKNOWN field.
+    This is the check run_behavior makes in final mode; it failed on the first real run (2026-11-11)."""
+    from stsae.measure.extract import DATASET_PROVENANCE_TABLE, get_dataset_provenance
+
+    for name in ("configs/stage1/FREEZE.yaml", "configs/stage1/FREEZE.deduped.yaml"):
+        with open(name, "r", encoding="utf-8") as f:
+            fr = yaml.safe_load(f)
+        prov = fr["dataset_provenance"]
+        assert set(prov) == set(DATASET_PROVENANCE_TABLE) == {"entities", "structural", "langswitch", "persistence"}
+        for b, fprov in prov.items():
+            rec = get_dataset_provenance(b)
+            assert "UNKNOWN" not in rec.values(), (name, b, rec)
+            for k, v in rec.items():
+                if k == "jsonl_sha256":
+                    continue
+                assert fprov[k] == v, (name, b, k, fprov[k], v)
+            assert fprov["jsonl_sha256"] == fr["expected_dataset_sha256"][b], (name, b)

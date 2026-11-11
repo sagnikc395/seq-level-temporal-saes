@@ -59,11 +59,11 @@ DATASET_PROVENANCE_TABLE: dict[str, dict[str, str]] = {
         "jsonl_sha256": "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1",
     },
     "langswitch": {
-        "source_repo": "UNKNOWN",
-        "config": "UNKNOWN",
+        "source_repo": "wikimedia/wikipedia",
+        "config": "20231101.en,20231101.fr",
         "split": "train",
         "revision": "unpinned (streamed)",
-        "built_utc": "UNKNOWN",
+        "built_utc": "2026-11-05",
         "jsonl_sha256": "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083",
     },
     "persistence": {

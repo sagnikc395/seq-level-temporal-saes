@@ -72,8 +72,10 @@ bh_family: ["G_K2", "G_K6", "G_K8"]
 
 # BH rate for the descriptive family: CONFIRMED by the user at lock (2026-11-10); changing it after results are seen is forbidden
 bh_q: 0.05
+# Must equal the manifest's dataset_provenance (extract.DATASET_PROVENANCE_TABLE) key for key (run_behavior final check).
+# Provenance-only correction 2026-11-11, before any result existed: added config/split, langswitch source filled, entities built_utc = file mtime (its report records no date).
 dataset_provenance:
-  entities:   {source_repo: "monology/pile-uncopyrighted", revision: "unpinned (streamed)", built_utc: "2026-11-05 (file mtime; report records no date)", jsonl_sha256: "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b"}
-  structural: {source_repo: "monology/pile-uncopyrighted", revision: "unpinned (streamed)", built_utc: "2026-11-06", jsonl_sha256: "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1"}
-  langswitch: {source_repo: "wikimedia/wikipedia (configs 20231101.en, 20231101.fr)", revision: "unpinned (streamed)", built_utc: "2026-11-05", jsonl_sha256: "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083"}
-  persistence: {source_repo: "monology/pile-uncopyrighted", revision: "3be90335b66f24456a5d6659d9c8d208c0357119", built_utc: "2026-11-09", jsonl_sha256: "d9f820148d1e96e827bb003bcbd1532c222f7f3fd975238b6186a9636fe8fced"}
+  entities:   {source_repo: "monology/pile-uncopyrighted", config: "default", split: "train", revision: "unpinned (streamed)", built_utc: "2026-11-05", jsonl_sha256: "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b"}
+  structural: {source_repo: "monology/pile-uncopyrighted", config: "default", split: "train", revision: "unpinned (streamed)", built_utc: "2026-11-06", jsonl_sha256: "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1"}
+  langswitch: {source_repo: "wikimedia/wikipedia", config: "20231101.en,20231101.fr", split: "train", revision: "unpinned (streamed)", built_utc: "2026-11-05", jsonl_sha256: "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083"}
+  persistence: {source_repo: "monology/pile-uncopyrighted", config: "default", split: "train", revision: "3be90335b66f24456a5d6659d9c8d208c0357119", built_utc: "2026-11-09", jsonl_sha256: "d9f820148d1e96e827bb003bcbd1532c222f7f3fd975238b6186a9636fe8fced"}
