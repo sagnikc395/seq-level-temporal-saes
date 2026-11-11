@@ -1,0 +1,15 @@
+# Changelog
+
+One entry per merged pull request. Dates are merge dates; issue numbers refer to
+the tracked work (— means the PR had no linked issue).
+
+- 2026-11-09 — — — Updated the ticket dependency graph and clarified Tinker credit scope. — Sagnik Chatterjee (PR #40)
+- 2026-11-09 — — — Added the Ponytail review lifecycle to the repository. — Sagnik Chatterjee (PR #55)
+- 2026-11-11 — #1 — Extended the activation fixture with token IDs and document boundaries. — Sagnik Chatterjee (PR #56)
+- 2026-11-11 — #7–#16 — Added the Stage 1 measurement pipeline, datasets, gates and initial results. — Deepesh Parpani (PR #57)
+- 2026-11-11 — #2 — Froze the behavior-record schema and added its validator. — Sagnik Chatterjee (PR #58)
+- 2026-11-11 — #3 — Added the Pythia activation cache with provenance checks. — Sagnik Chatterjee (PR #59)
+- 2026-11-11 — #4 — Trimmed the configs to the proposal’s scope. — Sagnik Chatterjee (PR #60)
+- 2026-11-11 — #5 — Pre-registered thresholds and decision rules for H1–H4. — Sagnik Chatterjee (PR #61)
+- 2026-11-11 — #6 — Froze stage CSV schemas and added stage table generation. — Sagnik Chatterjee (PR #62)
+- 2026-11-11 — #43 — Added this changelog and the pull request checklist. — Harish Srinivasan
