@@ -1,0 +1,79 @@
+# FREEZE.deduped.yaml  LOCKED 2026-11-10 by the user's approval ("Lock both and go"). PIPELINE B (deduped, Persistent-SAEs-aligned). Do NOT edit after any result is seen.
+# Template configuration for Stage 1 final probe training and evaluation freeze.
+# The lead creates configs/stage1/FREEZE.yaml from this template before the final run.
+# All keys must be present and non-empty.
+
+# Unique identifier for the freeze (e.g. "v1_20261109")
+# Enforces run-id convention: s1-<behavior>-<freeze_id>
+freeze_id: "v1_20261109_dd"
+
+# HuggingFace model identifier (pinned model)
+model_name: "EleutherAI/pythia-160m-deduped"
+
+# Pinned HuggingFace commit hash / revision string from snapshot
+model_revision: "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e"
+
+# Numerical precision: strictly float32 (bf16/fp16 prohibited)
+dtype: "float32"
+
+# Hidden state indices to extract and score (e.g. [0, 9] for embedding and layer-8 output)
+hooks:
+  - 0
+  - 4
+  - 9
+  - 11
+
+# Context window sizes K evaluated in probe sweeps
+k_values:
+  - 2
+  - 4
+  - 6
+  - 8
+
+# Maximum single-probe offset tau (confirmatory search is pinned to 0..3; tau > 3 are descriptive)
+tau_max: 7
+
+# Version identifier for the hypothesis verdict rules
+verdict_rules_version: "v2"
+
+# Target behaviors for Stage 1 evaluation battery
+behaviors:
+  - "entities"
+  - "structural"
+  - "langswitch"
+  - "persistence"
+
+# Prefix convention for per-behavior run IDs (s1-<behavior>-<freeze_id>)
+run_id_prefix: "s1"
+
+# Global random seed for matched control donor assignment and probe training
+seed: 42
+
+# used by gap bootstrap and control_report; changing either after results are seen is forbidden
+bootstrap_B: 10000
+bootstrap_seed: 20261111
+
+# Expected SHA256 checksums of the frozen dataset jsonl files
+expected_dataset_sha256:
+  entities: "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b"
+  structural: "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1"
+  langswitch: "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083"
+  persistence: "d9f820148d1e96e827bb003bcbd1532c222f7f3fd975238b6186a9636fe8fced"
+
+# --- added 2026-11-09 after Opus review of issues #41/#44/#45 (provenance filled 2026-11-10 from the build reports) ---
+# Verified commit sha of EleutherAI/pythia-160m-deduped (HF API, lastModified 2023-07-09)
+model_commit_sha: "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e"
+g_min_p: 15
+# Confirmatory family: one Holm family at hooks[9], K=4, untied G, m fixed at 2
+primary_family: [structural, entities]
+# Descriptive / BH family (reported as secondary): G at K in {2,6,8} per confirmatory behavior
+# S_K4 is governed by Holm in gap.py (Opus review 2026-11-10); BH here is descriptive only
+bh_family: ["G_K2", "G_K6", "G_K8"]
+
+# BH rate for the descriptive family: CONFIRMED by the user at lock (2026-11-10); changing it after results are seen is forbidden
+bh_q: 0.05
+dataset_provenance:
+  entities:   {source_repo: "monology/pile-uncopyrighted", revision: "unpinned (streamed)", built_utc: "2026-11-05 (file mtime; report records no date)", jsonl_sha256: "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b"}
+  structural: {source_repo: "monology/pile-uncopyrighted", revision: "unpinned (streamed)", built_utc: "2026-11-06", jsonl_sha256: "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1"}
+  langswitch: {source_repo: "wikimedia/wikipedia (configs 20231101.en, 20231101.fr)", revision: "unpinned (streamed)", built_utc: "2026-11-05", jsonl_sha256: "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083"}
+  persistence: {source_repo: "monology/pile-uncopyrighted", revision: "3be90335b66f24456a5d6659d9c8d208c0357119", built_utc: "2026-11-09", jsonl_sha256: "d9f820148d1e96e827bb003bcbd1532c222f7f3fd975238b6186a9636fe8fced"}
