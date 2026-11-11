@@ -7,7 +7,7 @@
 #SBATCH --mem=64G
 #SBATCH --time=08:00:00
 #SBATCH --requeue
-#SBATCH --array=0-36%8
+#SBATCH --array=0-35%8
 #SBATCH --output=logs/train/%x-%A_%a.out
 #
 # One array task = one row of configs/grid.yaml ($SLURM_ARRAY_TASK_ID).

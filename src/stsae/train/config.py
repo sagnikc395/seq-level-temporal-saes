@@ -85,21 +85,50 @@ def load_config(
 
 
 def resolve_derived(cfg: dict) -> dict:
-    """Fill in the accounting rules from PLAN.md 1.1 / 1.2 so configs stay short.
+    """Fill in the accounting rules from PLAN.md 1.1 / 1.2 / 3.3 so a grid row
+    only has to name ``K``.
 
-    ``model.n_atoms: param_matched``  -> ``budget_atoms // K``
-    ``model.k: matched``              -> ``effective_l0_target // K``
+    ``model.n_atoms: param_matched``   -> ``budget_atoms // K``
+    ``model.n_atoms: feature_matched`` -> ``budget_atoms``
+    ``model.k: matched``               -> ``round(effective_l0_target / K)``
+
+    An unrecognised sentinel raises instead of being passed through to the
+    model, where a string ``n_atoms`` is either a crash far from its cause or,
+    worse, a silently wrong dictionary size.
     """
     cfg = copy.deepcopy(cfg)
     m = cfg.setdefault("model", {})
     kw = int(m.get("kernel_width", 1))
     acct = cfg.get("accounting", {})
-    if m.get("n_atoms") == "param_matched":
-        m["n_atoms"] = int(acct.get("budget_atoms", 16384)) // kw
-    if m.get("n_atoms") == "feature_matched":
-        m["n_atoms"] = int(acct.get("budget_atoms", 16384))
-    if m.get("k") == "matched":
-        m["k"] = max(1, round(int(acct.get("effective_l0_target", 20)) / kw))
+    budget = int(acct.get("budget_atoms", 16384))
+
+    k_max = int(acct.get("k_max", 8))
+    burn_in = int(acct.get("burn_in", 2 * k_max - 2))
+    if burn_in != 2 * k_max - 2:
+        raise ValueError(
+            f"accounting.burn_in={burn_in} contradicts k_max={k_max}: B = 2*k_max - 2 "
+            f"= {2 * k_max - 2}. G must be the same position set for every K (PLAN.md 3.3)."
+        )
+    if kw > k_max:
+        raise ValueError(f"model.kernel_width={kw} exceeds accounting.k_max={k_max}")
+
+    n_atoms = m.get("n_atoms")
+    if isinstance(n_atoms, str):
+        if n_atoms == "param_matched":
+            m["n_atoms"] = budget // kw
+        elif n_atoms == "feature_matched":
+            m["n_atoms"] = budget
+        else:
+            raise ValueError(
+                f"unknown model.n_atoms sentinel {n_atoms!r}; "
+                "expected an int, 'param_matched' or 'feature_matched'"
+            )
+    k = m.get("k")
+    if isinstance(k, str):
+        if k == "matched":
+            m["k"] = max(1, round(int(acct.get("effective_l0_target", 20)) / kw))
+        else:
+            raise ValueError(f"unknown model.k sentinel {k!r}; expected an int or 'matched'")
     return cfg
 
 

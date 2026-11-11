@@ -50,7 +50,7 @@ fi
 
 # --------------------------------------------------------------- the cache
 #
-# The one check worth being strict about: 37 array tasks all reading the same
+# The one check worth being strict about: 36 array tasks all reading the same
 # shards will all fail the same way, half an hour into the queue.
 
 ACTS="${STSAE_ACTS:-}"

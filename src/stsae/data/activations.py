@@ -276,9 +276,13 @@ class CachedShardLoader:
         device: str = "cuda",
         dtype: torch.dtype = torch.bfloat16,
         shard_filter=None,
+        scale: float | None = None,
+        drop_sink: bool = False,
     ):
         self.root = Path(root)
         self.meta = CacheMeta.load(self.root)
+        self.scale = self.meta.scale if scale is None else float(scale)
+        self.drop_sink = drop_sink
         self.batch_size = batch_size
         self.shuffle_buffer = shuffle_buffer
         self.device = device
@@ -320,7 +324,9 @@ class CachedShardLoader:
 
     def _collate(self, chunk: list[torch.Tensor]) -> torch.Tensor:
         x = torch.stack(chunk).to(self.device, dtype=self.dtype, non_blocking=True)
-        return x * self.meta.scale
+        if self.drop_sink:
+            x = x[:, 1:]            # x_s = c * h_{s+1}; position 0 is the sink
+        return x * self.scale
 
 
 class OnTheFlyLoader:
@@ -336,7 +342,8 @@ class OnTheFlyLoader:
         seed: int = 0,
         device: str = "cuda",
         dtype: torch.dtype = torch.bfloat16,
-        scale: float = 1.0,
+        scale: float | None = None,
+        drop_sink: bool = False,
     ):
         from transformers import AutoModelForCausalLM
 
@@ -347,7 +354,8 @@ class OnTheFlyLoader:
         self.batch_size = batch_size
         self.device = device
         self.dtype = dtype
-        self.scale = scale
+        self.scale = 1.0 if scale is None else float(scale)
+        self.drop_sink = drop_sink
         self.d_model = self.model.config.hidden_size
         self._stream = lambda: stream_windows(model_name, window_len=window_len, seed=seed)
 
@@ -362,6 +370,8 @@ class OnTheFlyLoader:
                 ids = torch.stack(batch).to(self.device)
                 hs = self.model(ids, output_hidden_states=True).hidden_states[self.layer]
                 batch = []
+                if self.drop_sink:
+                    hs = hs[:, 1:]
                 yield hs.to(self.dtype) * self.scale
 
 
@@ -399,15 +409,16 @@ class TensorLoader:
     """Laptop/CI loader over an in-memory tensor (``tests/fixtures/tiny_acts``)."""
 
     def __init__(self, acts: torch.Tensor, batch_size: int = 8, seed: int = 0, device: str = "cpu",
-                 dtype: torch.dtype = torch.float32, scale: float | None = None):
-        self.acts = acts
+                 dtype: torch.dtype = torch.float32, scale: float | None = None,
+                 drop_sink: bool = False):
+        self.acts = acts[:, 1:] if drop_sink else acts
         self.batch_size = batch_size
         self.device = device
         self.dtype = dtype
-        self.d_model = acts.shape[-1]
+        self.d_model = self.acts.shape[-1]
         self.g = torch.Generator().manual_seed(seed)
         if scale is None:
-            mean_norm = float(acts.float().norm(dim=-1).mean())
+            mean_norm = float(self.acts.float().norm(dim=-1).mean())
             scale = math.sqrt(self.d_model) / mean_norm if mean_norm > 0 else 1.0
         self.scale = scale
 
@@ -423,6 +434,10 @@ def build_loader(cfg: dict, device: str, seed: int = 0):
     """Dispatch on ``cfg['data']['kind']``: cached | onthefly | tensor."""
     dcfg = dict(cfg["data"])
     kind = dcfg.pop("kind", "cached")
+    # The sink drop and the fixed scale c are properties of x, not of a loader,
+    # so they are named once here for all three kinds (PLAN.md 3.3).
+    dcfg["scale"] = dcfg.pop("scale_c", None)
+    dcfg.setdefault("drop_sink", False)
     dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
     if kind == "cached":
         return CachedShardLoader(seed=seed, device=device, dtype=dtype, **dcfg)
