@@ -14,3 +14,4 @@ the tracked work (— means the PR had no linked issue).
 - 2026-11-11 — #6 — Froze stage CSV schemas and added stage table generation. — Sagnik Chatterjee (PR #62)
 - 2026-11-11 — #43 — Added this changelog and the pull request checklist. — Harish Srinivasan
 - 2026-11-13 — #48 — Pinned the Stage 2 judge and added offline weight staging and preflight checks. — Harish Srinivasan (PR #68)
+- 2026-11-11 — — — Updated the Stage 1 results note and added reading notes and the Persistent SAEs paper. — Deepesh Parpani (PR #63)

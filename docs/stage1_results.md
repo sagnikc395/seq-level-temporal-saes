@@ -12,39 +12,40 @@ Does a reader that sees 4 tokens in a row decode a behavior better than the best
 |---|---|---|---|
 | Structural | +0.018 (range +0.004 to +0.032) | +0.029 (range +0.015 to +0.042) | Positive and not zero, but below the 0.03 bar on both |
 | Entities | excluded | excluded | One token alone already scores 0.973 / 0.975, over our 0.97 ceiling, so there is no room to show a gain |
-| Language switch | −0.005 | −0.004 | Cannot show a gain by design (see below) |
+| Language switch | −0.005 | −0.004 | Information only; no room for a gain, since one token already decodes it at 0.95 (see below) |
 
 **H1 is inconclusive on both model variants.** We did not change the bar after seeing results. The two variants use the same test items and differ only in the model, so agreement between them is a robustness check, not an independent replication. Each test set was read once.
 
 ## What we found about the test itself
 
-After the run, an independent design review looked at whether the test could have answered the question at all:
+After the run, a review by a separate reviewer session looked at whether the test could have answered the question at all:
 
-- **Language switch can't work for H1.** Before the switch point the two classes look identical, and the label depends on a relation between two positions that a simple reader cannot see.
+- **Language switch has no room to show a gain.** The label is an exclusive-or of the language before and after the switch, and each language alone carries no label information. But the model has already worked it out at the switch position: the best single-token probe scores 0.949 and 0.953, so there is nothing left for a window to add.
 - **Structural looks like "the same signal repeated", not "different information at different positions".** A reader that simply averages the 4 tokens does at least as well as one that treats them separately, and later positions are about as informative as earlier ones. We checked this on the training data only: the direction that separates the classes is almost identical at every position.
-- **We never showed the test can detect a gain when one exists.** We had negative checks (chance-level readers score 0.5), but no check where we plant a known gain and see whether we find it. The pass rule also only passes about half the time at a true gain exactly equal to the bar, and the 0.03 bar was not derived from what Stage 2 or 3 need.
+- **We never showed the test can detect a gain when one exists.** We had negative checks (chance-level readers score 0.5), but no check where we plant a known gain and see whether we find it. By our analytic estimate the pass rule only passes about half the time at a true gain exactly equal to the bar (before the calibration below), and the 0.03 bar was not derived from what Stage 2 or 3 need.
 - **A "regularization at the edge" warning** comes from the layer-0 sanity probes, not from the layer-8 numbers that decide the result. At layer 8 every probe used in the result chose an interior setting.
 
 ## Checks we ran afterwards
 
 - We recomputed every reported gain independently from the saved scores. They match exactly; our own confidence ranges agree within ±0.001.
 - We measured how much each position's class direction differs (training data only). Structural and the persistence control use one direction everywhere; entities uses different directions at different positions.
-- A planted-gain calibration (plant a known gain in real activations, see how much we recover) is **running**; results will be added here.
+- **Planted-gain calibration** (exploratory; deduped model, layer 8, label noise only). We planted a known gain in real activations and ran the unmodified pipeline. With no gain planted, it still reports a gain of about -0.016 to -0.027, so it understates a real gain. Under the frozen pass rule (Holm over two tests, so p < 0.025) a planted gain of 0.03 passes 0% to 21% of the time (best case: the planted signal is the structural class direction); at 0.05, 10% to 77%. A planted exclusive-or label across raw activations is read as nothing (0% pass); that is a different object from language switch, where layer 8 has already computed the switch.
+- **Learning curve** (same setup, structural-class direction): with 500, 1,000 and 2,000 training records the no-gain reading is -0.008, -0.011 and -0.016, and at a planted 0.05 the pass rate is 91%, 81% and 77% (the 2,000 point is from the earlier calibration run, not the learning-curve jobs). We see no sign that the under-reading shrinks with more data between 500 and 2,000 records. We have not identified why, so we do not state a cause.
 
-All of these are exploratory. None of them changes the verdict.
+All of these are exploratory. None of them changes the verdict or the 0.03 bar.
 
 ## What we are not claiming
 
-Not "H1 is refuted" and not "no multi-position information exists". The honest summary is: not supported, not refuted, and the test's sensitivity is not yet shown.
+Not "H1 is refuted" and not "no multi-position information exists". The honest summary is: neither supported nor refuted, and the calibration shows the test is weak at this bar.
 
 ## What we suggest next (for discussion)
 
-- Treat H1 as input to Stage 2 and Stage 3 rather than a gate. Stage 3's go/no-go is the epiplexity comparison (#16, #47).
+- Treat H1 as input to Stage 2 and Stage 3 rather than a gate. `PREREGISTRATION.md` already says Stages 2 and 3 still run when H1 is inconclusive, and that the epiplexity comparison gates only #30 and #34.
 - Choose Stage 2 behaviors with a rule we agree on before any data, using the per-position direction check, not by waiting for an H1 redo.
-- Redo H1 only if the planted-gain check shows the test was insensitive, and then with a built-in positive control, a bar justified by that check, and a behavior designed for order-dependent information.
+- The planted-gain check shows the current test is weak at the 0.03 bar, so a plain rerun is not justified. An H1 redo needs a different reader or statistic that passes the planted-gain check first, a bar justified by that check, and a behavior designed for order-dependent information. Until it does, a redo is exploratory (`PREREGISTRATION.md`, amendment log).
 
 ## For the record
 
-- Code and settings: commit `f5f67f1` on branch `d/measure` (not pushed). Locked settings: `FREEZE.yaml` (non-deduped) and `FREEZE.deduped.yaml` (deduped). Models pinned by commit hash.
+- Code and settings: commit `f5f67f1`, merged to `main` in PR #57. Locked settings: `FREEZE.yaml` (non-deduped) and `FREEZE.deduped.yaml` (deduped). Models pinned by commit hash.
 - Deduped model: `EleutherAI/pythia-160m-deduped` @ `582159a2`. Non-deduped: `EleutherAI/pythia-160m` @ `50f5173d`.
 - Result files and logs are kept on the COOK cluster and in Deepesh's local notes; ask if you want a copy.
