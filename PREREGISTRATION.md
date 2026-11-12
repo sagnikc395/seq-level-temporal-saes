@@ -46,11 +46,31 @@ enforces that mechanically.
 
 ### 0.1 The K each stage uses for its headline claim (#46)
 
-| Stage | Headline K | Rule |
-|---|---|---|
-| 1 — probes | `K = 4` | fixed in advance (`measure/gap.py:PRIMARY_K`); K ∈ {2, 6, 8} are descriptive |
-| 2 — steering | `K = 4` | the injection window must equal Stage 1's primary K, so H2's win is about the same window the gap was measured on |
-| 3 — Conv-SAE | `K = 4` | the headline row of the K sweep; K ∈ {1, 2, 6, 8} are the sweep, K=1 is the identity check |
+| Behavior | Stage 1 — probes | Stage 2 — steering | Stage 3 — Conv-SAE |
+|---|---|---|---|
+| `entities` | `K = 4`, confirmatory | `K = 4`, primary H2/H4 behavior if H1 supports it | `K = 4` shared headline model |
+| `structural` | `K = 4`, confirmatory | `K = 4` secondary if H1 supports it | `K = 4` shared headline model |
+| `langswitch` | `K = 4`, informational | `K = 4` only if selected for steering after H1 | `K = 4` shared headline model |
+| `rhyme` (if measurable) | `K = 4`, exploratory | `K = 4` only if selected for steering after H1 | `K = 4` shared headline model |
+| AxBench concepts | `K = 4`, negative control | prompting has no K; injection uses `K = 4` | `K = 4` shared headline model |
+
+The primary K is fixed in advance (`measure/gap.py:PRIMARY_K`), not selected by
+which K gives the largest observed gap. Stage 2 uses that same K for eligible
+behaviors. Stage 3 is unsupervised and not behavior-specific; its K=4 headline
+row is the common kernel compared with Stage 2 arm 3.
+
+`entities` is the H2/H4 primary behavior, fixed before Stage 2 generation
+because PLAN.md 2 predicts the largest gap for position-tied entity identity.
+If it does not meet H1's support rule, the primary H2/H4 result is
+inconclusive; a supported secondary behavior is reported separately.
+
+**K=6 decision.** Keep K=6 in the Stage 1 descriptive sweep and the Stage 3
+secondary grid; it is not a headline K. Param matching rounds `16,384 / 6` down
+to 2,730 atoms (16,380 parameters, four fewer than the reference), and
+`round(20 / 6) = 3` gives a nominal 18 writes, exactly the lower edge of the
+20 ± 10% budget. Report measured writes and retain a run only if it passes the
+existing write-count gate. K=2 and K=8 are also descriptive Stage 1 values and
+secondary Stage 3 grid rows; K=1 remains the identity check.
 
 H4 compares arm 7 (a learned kernel) against arm 3 (the supervised window
 direction). Both are `K = 4`. Comparing arm 7 at one K against arm 3 at another
@@ -377,4 +397,4 @@ and none of them is droppable (`CONTRIBUTOR_TASKS.md` §1).
 | 2026-11-11 | Initial version. H2, H3, H4 and the go/no-go frozen before any Stage 2 or Stage 3 run. | #5 |
 | 2026-11-11 | H1's rule recorded as pre-existing, not new: thresholds (`G ≥ 0.03`, ceiling 0.97, floor 0.65, `PRIMARY_K = 4`, confirmatory family {structural, entities}) were frozen in `measure/gap.py` before the run and are transcribed here unchanged. The Stage 1 run of the same date returned **inconclusive**; the bar was not moved afterwards. | #5, `docs/stage1_results.md` |
 | 2026-11-11 | Added: an H1 redo is exploratory unless the planted-gain sensitivity check passes first. | the Stage 1 note found the test's sensitivity was never demonstrated |
-| — | *Stage 2's primary behavior is named here before the first Stage 2 generation run.* | #46 |
+| 2026-11-11 | Recorded per-behavior K=4 alignment, named `entities` as the conditional H2/H4 primary behavior, and retained K=6 as a descriptive/secondary row with its param and sparsity rounding. | #46; K=4 was already frozen as `PRIMARY_K` before the Stage 1 run; the behavior is fixed before Stage 2 generation; K=6 remains subject to the existing measured-write gate. |

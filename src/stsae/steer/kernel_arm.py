@@ -1,9 +1,15 @@
-"""Arm 7: a Conv-SAE kernel as a steering schedule, with the kernel-selection rule fixed on a held-out split (PLAN.md 3.2, H4).
-
-Ticket: #24.  See PLAN.md for the definition this implements.
-"""
+"""Arm 7: a Conv-SAE kernel as a steering schedule (PLAN.md 3.2, H4)."""
 
 from __future__ import annotations
+
+
+def assert_kernel_window_k(behavior: str, behavior_k: int, kernel_k: int) -> None:
+    """Reject a Stage 3 kernel whose width differs from the behavior window."""
+    if behavior_k != kernel_k:
+        raise ValueError(
+            f"K mismatch for {behavior}: behavior window K={behavior_k}, "
+            f"exported kernel K={kernel_k}"
+        )
 
 
 def select_kernel(*args, **kwargs):
