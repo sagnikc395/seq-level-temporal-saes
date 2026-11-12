@@ -13,4 +13,4 @@ the tracked work (— means the PR had no linked issue).
 - 2026-11-11 — #5 — Pre-registered thresholds and decision rules for H1–H4. — Sagnik Chatterjee (PR #61)
 - 2026-11-11 — #6 — Froze stage CSV schemas and added stage table generation. — Sagnik Chatterjee (PR #62)
 - 2026-11-11 — #43 — Added this changelog and the pull request checklist. — Harish Srinivasan
-- 2026-11-11 — — — Added the Stage 1 raw gap results and the exploratory checks run on them (docs/stage1_evidence/). — Deepesh Parpani
+- 2026-11-11 — — — Added the Stage 1 raw gap results and the exploratory checks run on them (docs/stage1_evidence/). — Deepesh Parpani (PR #66)
