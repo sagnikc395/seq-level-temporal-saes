@@ -172,10 +172,14 @@ the primary behavior is the one with the larger per-position direction
 divergence (`docs/stage1_results.md`), chosen before any Stage 2 generation and
 recorded as an amendment.
 
-**Judge.** One pinned judge model and revision, recorded per row
-(`arms.csv:judge_id`). Changing judges mid-sweep invalidates the comparison;
+**Judge.** Use the local open-weight `Qwen/Qwen2.5-3B-Instruct` at revision
+`3ca5f5bff0f44b2b436a9aba99b900ab157c9a27`. Its smaller size is a quality
+tradeoff, but it is deterministic under greedy decoding, has no API cost, and
+can run on Unity without outbound internet once staged. Record model revision
+and prompt SHA-256 in every scored completion, and the model plus revision in
+`arms.csv:judge_id`. Changing judges mid-sweep invalidates the comparison;
 re-running every arm under a second judge is a robustness check, reported
-separately.
+separately. See [the Stage 2 judge runbook](docs/stage2_judge.md).
 
 **What a null means.** Position-specific directions buy nothing over repeating
 one direction at the same norm: the window's extra structure is not causally
