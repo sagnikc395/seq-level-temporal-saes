@@ -137,6 +137,11 @@ direction `v` repeated at all K positions)**. Both arms are rescaled to the
 same total Frobenius norm at the registry boundary (`steer/arms.py`), so the
 difference cannot be injection magnitude.
 
+**Prompting reference.** Arm 8 has no injection strength α and is not assigned
+an AUC. In every behavior panel, plot its judge success as a horizontal dashed
+reference across the α range. Keep its fluency in the CSV and LaTeX table; leave
+`alpha` and `auc` blank. This convention is fixed before grading.
+
 | Role | Metric | Column | Threshold |
 |---|---|---|---|
 | **primary** | AUC(arm 3) − AUC(arm 2), K=4, primary behavior | `results/stage2/arms.csv:auc` | `ΔAUC ≥ 0.05` on a [0,1] AUC scale, 95% CI excludes 0 |
