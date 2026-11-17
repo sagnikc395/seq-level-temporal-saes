@@ -3,7 +3,10 @@ from __future__ import annotations
 import pytest
 import torch
 
+from stsae.data.behaviors import read_jsonl, validate, write_jsonl
+from stsae.steer._synth import make_synthetic_behavior
 from stsae.steer.directions import cached_directions, diff_in_means_single, diff_in_means_window
+from stsae.steer.sweep import sweep_alpha
 
 
 def planted_windows():
@@ -68,3 +71,39 @@ def test_split_half_check_requires_both_labels_in_each_half():
 
     with pytest.raises(ValueError, match="both labels in each half"):
         diff_in_means_window(activations, labels, min_positives=1)
+
+
+def test_synthetic_behavior_records_validate_and_recover_planted_window(tmp_path):
+    records, activations, offset = make_synthetic_behavior()
+    labels = torch.tensor([record["label"] for record in records])
+
+    path = tmp_path / "synthetic_fixture.jsonl"
+    assert write_jsonl(path, records) == 256
+    assert len(read_jsonl(path)) == 256
+    estimate = diff_in_means_window(activations, labels)
+    cosine = torch.nn.functional.cosine_similarity(estimate.schedule, offset, dim=-1)
+
+    assert torch.all(cosine > 0.95)
+    assert estimate.n_positive == estimate.n_negative == 128
+
+
+def test_malformed_synthetic_behavior_record_is_rejected(tmp_path):
+    records, _, _ = make_synthetic_behavior()
+    malformed = {**records[0], "span": [4, 2]}
+
+    with pytest.raises(ValueError, match="span"):
+        validate(malformed)
+    with pytest.raises(ValueError, match="span"):
+        write_jsonl(tmp_path / "bad.jsonl", [malformed])
+
+
+def test_synthetic_behavior_is_rejected_by_arms_sweep():
+    records, _, _ = make_synthetic_behavior()
+
+    with pytest.raises(ValueError, match=r"synthetic behavior records cannot be written.*arms\.csv"):
+        sweep_alpha(records)
+
+
+def test_synthetic_generator_requires_one_hundred_pairs():
+    with pytest.raises(ValueError, match="at least 100"):
+        make_synthetic_behavior(n_pairs=99)
