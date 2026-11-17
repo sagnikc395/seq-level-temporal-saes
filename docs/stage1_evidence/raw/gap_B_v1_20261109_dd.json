@@ -1,0 +1,445 @@
+{
+  "out_run_id": "s1-gap-v1_20261109_dd",
+  "timestamp": "2026-11-11T03:53:25.632685+00:00",
+  "seed": 20261111,
+  "B": 10000,
+  "behaviors": {
+    "entities": {
+      "behavior": "entities",
+      "n_test_records": 898,
+      "n_test_clusters": 405,
+      "cluster_unit": "record doc_id",
+      "n_positives": 449,
+      "n_negatives": 449,
+      "tau_star_L8": 0,
+      "tau_star_L0": 1,
+      "select_best_single": 0.9730102169363588,
+      "skip_count": 0,
+      "skip_fraction": 0.0,
+      "flags": {
+        "bias_G": false,
+        "bias_S": false,
+        "skip_rate": false,
+        "unconverged": false,
+        "c_at_edge": true,
+        "ceiling": true,
+        "floor": false
+      },
+      "primary_gap_G": {
+        "point_estimate": -0.027673473841895557,
+        "ci_2_5": -0.04781493929089212,
+        "ci_97_5": -0.006873991778885828,
+        "ci_lower_95": -0.044944230833959556,
+        "raw_p": 0.9965003499650035,
+        "holm_p": 0.9965003499650035,
+        "bias": -8.053052008443612e-05,
+        "passed": false
+      },
+      "secondary_gap_S": {
+        "point_estimate": 0.016398728180911815,
+        "ci_2_5": 0.006504450854789695,
+        "ci_97_5": 0.028356080467168986,
+        "ci_lower_95": 0.00778982760543272,
+        "raw_p": 0.00019998000199980003,
+        "holm_p": 0.00039996000399960006,
+        "bias": -0.0001080902790344708,
+        "passed": false
+      },
+      "D_L8": {
+        "point_estimate": 0.0029166521991458305,
+        "ci_2_5": -0.010947785786640704,
+        "ci_97_5": 0.013287408583290125
+      },
+      "D_L0": {
+        "point_estimate": 0.030590126041041388,
+        "ci_2_5": 0.011193496817269938,
+        "ci_97_5": 0.05044969241361435,
+        "note": "subtracted in G"
+      },
+      "descriptive": {
+        "window_untied_K_2": {
+          "point_estimate": 0.9722025188367122,
+          "ci_2_5": 0.9523913293517983,
+          "ci_97_5": 0.9859805080082377
+        },
+        "window_tied_K_2": {
+          "point_estimate": 0.9702432031587145,
+          "ci_2_5": 0.9452161170890462,
+          "ci_97_5": 0.9867070041269218
+        },
+        "control_K_2": {
+          "point_estimate": 0.9688295196948428,
+          "ci_2_5": 0.956665743978958,
+          "ci_97_5": 0.9793159694465016
+        },
+        "control_samedoc_K_2": {
+          "point_estimate": 0.9673662333024142,
+          "ci_2_5": 0.9542968944860133,
+          "ci_97_5": 0.9783967752562645
+        },
+        "window_untied_K_6": {
+          "point_estimate": 0.9724852555294865,
+          "ci_2_5": 0.9551604272318597,
+          "ci_97_5": 0.9856259308436369
+        },
+        "window_tied_K_6": {
+          "point_estimate": 0.9309874454987822,
+          "ci_2_5": 0.8926266109895283,
+          "ci_97_5": 0.9602024257038813
+        },
+        "control_K_6": {
+          "point_estimate": 0.9649852927316829,
+          "ci_2_5": 0.9523032948011546,
+          "ci_97_5": 0.9763047228775334
+        },
+        "control_samedoc_K_6": {
+          "point_estimate": 0.9570488241625785,
+          "ci_2_5": 0.941434470085695,
+          "ci_97_5": 0.970617390362406
+        },
+        "window_untied_K_8": {
+          "point_estimate": 0.9705408207300559,
+          "ci_2_5": 0.9530554378989147,
+          "ci_97_5": 0.9840212193963824
+        },
+        "window_tied_K_8": {
+          "point_estimate": 0.9063546311774248,
+          "ci_2_5": 0.8680607381505002,
+          "ci_97_5": 0.9380886682963493
+        },
+        "control_K_8": {
+          "point_estimate": 0.9650497765388069,
+          "ci_2_5": 0.9522032912408704,
+          "ci_97_5": 0.9765401130500505
+        },
+        "control_samedoc_K_8": {
+          "point_estimate": 0.9563593434556377,
+          "ci_2_5": 0.937455813233265,
+          "ci_97_5": 0.9719911815491413
+        },
+        "control_samedoc_K_4": {
+          "point_estimate": 0.9669991716310931,
+          "ci_2_5": 0.9535917227561819,
+          "ci_97_5": 0.9784123069928725
+        },
+        "single_tau_4": {
+          "point_estimate": 0.8158491277325013,
+          "ci_2_5": 0.7796650083324647,
+          "ci_97_5": 0.8503715536484941
+        },
+        "single_tau_5": {
+          "point_estimate": 0.7694703895317979,
+          "ci_2_5": 0.7298453016428726,
+          "ci_97_5": 0.8083196849229243
+        },
+        "single_tau_6": {
+          "point_estimate": 0.7397086323976567,
+          "ci_2_5": 0.6846136444936427,
+          "ci_97_5": 0.7884895356471804
+        },
+        "single_tau_7": {
+          "point_estimate": 0.7530815819365976,
+          "ci_2_5": 0.7038929823387172,
+          "ci_97_5": 0.7981038756352455
+        }
+      },
+      "run_id": "s1-entities-v1_20261109_dd"
+    },
+    "structural": {
+      "behavior": "structural",
+      "n_test_records": 1000,
+      "n_test_clusters": 500,
+      "cluster_unit": "doc_id",
+      "n_positives": 500,
+      "n_negatives": 500,
+      "tau_star_L8": 3,
+      "tau_star_L0": 0,
+      "select_best_single": 0.7915000000000001,
+      "skip_count": 0,
+      "skip_fraction": 0.0,
+      "flags": {
+        "bias_G": false,
+        "bias_S": false,
+        "skip_rate": false,
+        "unconverged": false,
+        "c_at_edge": true,
+        "ceiling": false,
+        "floor": false
+      },
+      "primary_gap_G": {
+        "point_estimate": 0.018051999999999957,
+        "ci_2_5": 0.004251399999999925,
+        "ci_97_5": 0.031977299999999986,
+        "ci_lower_95": 0.006539799999999991,
+        "raw_p": 0.005699430056994301,
+        "holm_p": 0.011398860113988602,
+        "bias": 0.0001292016000000451,
+        "passed": false
+      },
+      "secondary_gap_S": {
+        "point_estimate": -0.016415999999999986,
+        "ci_2_5": -0.0247561,
+        "ci_97_5": -0.008243900000000028,
+        "ci_lower_95": -0.02330399999999999,
+        "raw_p": 1.0,
+        "holm_p": 1.0,
+        "bias": 2.2370399999985247e-05,
+        "passed": false
+      },
+      "D_L8": {
+        "point_estimate": 0.018051999999999957,
+        "ci_2_5": 0.004251399999999925,
+        "ci_97_5": 0.031977299999999986
+      },
+      "D_L0": {
+        "point_estimate": 0.0,
+        "ci_2_5": 0.0,
+        "ci_97_5": 0.0,
+        "note": "sanity line, not subtracted"
+      },
+      "descriptive": {
+        "window_untied_K_2": {
+          "point_estimate": 0.778192,
+          "ci_2_5": 0.7587951000000001,
+          "ci_97_5": 0.798808
+        },
+        "window_tied_K_2": {
+          "point_estimate": 0.78732,
+          "ci_2_5": 0.7678552,
+          "ci_97_5": 0.8076000999999999
+        },
+        "control_K_2": {
+          "point_estimate": 0.751524,
+          "ci_2_5": 0.7323676,
+          "ci_97_5": 0.77188
+        },
+        "control_samedoc_K_2": {
+          "point_estimate": 0.712948,
+          "ci_2_5": 0.6858597000000001,
+          "ci_97_5": 0.739812
+        },
+        "window_untied_K_6": {
+          "point_estimate": 0.816476,
+          "ci_2_5": 0.7970637,
+          "ci_97_5": 0.8367521
+        },
+        "window_tied_K_6": {
+          "point_estimate": 0.836632,
+          "ci_2_5": 0.8171958,
+          "ci_97_5": 0.8562845
+        },
+        "control_K_6": {
+          "point_estimate": 0.739476,
+          "ci_2_5": 0.7207273000000001,
+          "ci_97_5": 0.7591321
+        },
+        "control_samedoc_K_6": {
+          "point_estimate": 0.651036,
+          "ci_2_5": 0.6203153,
+          "ci_97_5": 0.682361
+        },
+        "window_untied_K_8": {
+          "point_estimate": 0.838288,
+          "ci_2_5": 0.8188716,
+          "ci_97_5": 0.8577562
+        },
+        "window_tied_K_8": {
+          "point_estimate": 0.857256,
+          "ci_2_5": 0.8389999,
+          "ci_97_5": 0.8761762999999999
+        },
+        "control_K_8": {
+          "point_estimate": 0.732696,
+          "ci_2_5": 0.7141718,
+          "ci_97_5": 0.7522407
+        },
+        "control_samedoc_K_8": {
+          "point_estimate": 0.637496,
+          "ci_2_5": 0.6066997000000001,
+          "ci_97_5": 0.6677446
+        },
+        "control_samedoc_K_4": {
+          "point_estimate": 0.686604,
+          "ci_2_5": 0.6588119,
+          "ci_97_5": 0.7147965
+        },
+        "single_tau_4": {
+          "point_estimate": 0.785736,
+          "ci_2_5": 0.7653875,
+          "ci_97_5": 0.8066348
+        },
+        "single_tau_5": {
+          "point_estimate": 0.782476,
+          "ci_2_5": 0.7631559,
+          "ci_97_5": 0.8030482999999999
+        },
+        "single_tau_6": {
+          "point_estimate": 0.804464,
+          "ci_2_5": 0.7848716,
+          "ci_97_5": 0.8248000999999999
+        },
+        "single_tau_7": {
+          "point_estimate": 0.802572,
+          "ci_2_5": 0.7827318,
+          "ci_97_5": 0.8230042
+        }
+      },
+      "run_id": "s1-structural-v1_20261109_dd"
+    },
+    "langswitch": {
+      "behavior": "langswitch",
+      "n_test_records": 1000,
+      "n_test_clusters": 250,
+      "cluster_unit": "quad_id",
+      "n_positives": 500,
+      "n_negatives": 500,
+      "tau_star_L8": 0,
+      "tau_star_L0": 0,
+      "select_best_single": 0.9526039999999999,
+      "skip_count": 0,
+      "skip_fraction": 0.0,
+      "flags": {
+        "bias_G": false,
+        "bias_S": false,
+        "skip_rate": false,
+        "unconverged": false,
+        "c_at_edge": true,
+        "ceiling": false,
+        "floor": false
+      },
+      "primary_gap_G": {
+        "point_estimate": -0.005179999999999962,
+        "ci_2_5": -0.009660100000000001,
+        "ci_97_5": -0.0008560000000000761,
+        "ci_lower_95": -0.008896200000000016,
+        "raw_p": null,
+        "holm_p": null,
+        "bias": -1.4491600000038525e-05,
+        "passed": false
+      },
+      "secondary_gap_S": {
+        "point_estimate": 0.03802399999999995,
+        "ci_2_5": 0.028219899999999916,
+        "ci_97_5": 0.04814419999999996,
+        "ci_lower_95": 0.02971919999999997,
+        "raw_p": null,
+        "holm_p": null,
+        "bias": -1.9959199999954047e-05,
+        "passed": false
+      },
+      "D_L8": {
+        "point_estimate": -0.005179999999999962,
+        "ci_2_5": -0.009660100000000001,
+        "ci_97_5": -0.0008560000000000761
+      },
+      "D_L0": {
+        "point_estimate": 0.0,
+        "ci_2_5": 0.0,
+        "ci_97_5": 0.0,
+        "note": "sanity line, not subtracted"
+      },
+      "descriptive": {
+        "window_untied_K_2": {
+          "point_estimate": 0.965236,
+          "ci_2_5": 0.9537239000000001,
+          "ci_97_5": 0.9754362999999999
+        },
+        "window_tied_K_2": {
+          "point_estimate": 0.957672,
+          "ci_2_5": 0.9443632,
+          "ci_97_5": 0.9696642999999999
+        },
+        "control_K_2": {
+          "point_estimate": 0.964116,
+          "ci_2_5": 0.952292,
+          "ci_97_5": 0.974484
+        },
+        "control_samedoc_K_2": {
+          "point_estimate": 0.953404,
+          "ci_2_5": 0.9395279000000001,
+          "ci_97_5": 0.9658842
+        },
+        "window_untied_K_6": {
+          "point_estimate": 0.957452,
+          "ci_2_5": 0.9441838,
+          "ci_97_5": 0.9692324999999999
+        },
+        "window_tied_K_6": {
+          "point_estimate": 0.885816,
+          "ci_2_5": 0.8658105,
+          "ci_97_5": 0.9045365
+        },
+        "control_K_6": {
+          "point_estimate": 0.958612,
+          "ci_2_5": 0.9460077,
+          "ci_97_5": 0.9699920999999999
+        },
+        "control_samedoc_K_6": {
+          "point_estimate": 0.942272,
+          "ci_2_5": 0.9259634,
+          "ci_97_5": 0.9570722
+        },
+        "window_untied_K_8": {
+          "point_estimate": 0.957624,
+          "ci_2_5": 0.9442117000000001,
+          "ci_97_5": 0.9694564
+        },
+        "window_tied_K_8": {
+          "point_estimate": 0.852904,
+          "ci_2_5": 0.8313977,
+          "ci_97_5": 0.8734082
+        },
+        "control_K_8": {
+          "point_estimate": 0.958244,
+          "ci_2_5": 0.945224,
+          "ci_97_5": 0.9697361
+        },
+        "control_samedoc_K_8": {
+          "point_estimate": 0.94138,
+          "ci_2_5": 0.924752,
+          "ci_97_5": 0.9563722
+        },
+        "control_samedoc_K_4": {
+          "point_estimate": 0.944668,
+          "ci_2_5": 0.9284199000000001,
+          "ci_97_5": 0.9590441
+        },
+        "single_tau_4": {
+          "point_estimate": 0.5,
+          "ci_2_5": 0.5,
+          "ci_97_5": 0.5
+        },
+        "single_tau_5": {
+          "point_estimate": 0.5,
+          "ci_2_5": 0.5,
+          "ci_97_5": 0.5
+        },
+        "single_tau_6": {
+          "point_estimate": 0.5,
+          "ci_2_5": 0.5,
+          "ci_97_5": 0.5
+        },
+        "single_tau_7": {
+          "point_estimate": 0.5,
+          "ci_2_5": 0.5,
+          "ci_97_5": 0.5
+        }
+      },
+      "run_id": "s1-langswitch-v1_20261109_dd"
+    }
+  },
+  "verdict": {
+    "h1_status": "inconclusive",
+    "h1_label": null,
+    "order_claim": {
+      "entities": null,
+      "structural": null,
+      "langswitch": null
+    },
+    "exclusion_text": {
+      "entities": "at ceiling, excluded; a null is not evidence against H1 (select best single AUROC 0.9730 >= 0.97)"
+    },
+    "text": "H1 Status: inconclusive\nstructural: G=+0.0181 (passed=False), S=-0.0164\nentities: at ceiling, excluded; a null is not evidence against H1 (select best single AUROC 0.9730 >= 0.97)\nlangswitch: descriptive only\nFlags: entities flags: c_at_edge, ceiling; structural flags: c_at_edge; langswitch flags: c_at_edge\nprovisional until the AxBench control (#10) is null\nThe interval does not cover variance from fitting the probes, the choice of tau* and C, and the random control-donor draw."
+  },
+  "table": "================================================================================================\n                      SEQUENCE-LEVEL TEMPORAL SAE GAP REPORT (v2)\n================================================================================================\nOut Run ID: s1-gap-v1_20261109_dd | Seed: 20261111 | Bootstrap Replicates B: 10000\n\nBehavior Summary & Power (Test Split):\n------------------------------------------------------------------------------------------------\nBehavior       Run ID             Test Records  Test Clusters      Positives  Negatives  tau*   Skip   \n------------------------------------------------------------------------------------------------\nentities       s1-entities-v1_20261109_dd 898           405 (record doc_id) 449        449        0      0      \nstructural     s1-structural-v1_20261109_dd 1000          500 (doc_id)       500        500        3      0      \nlangswitch     s1-langswitch-v1_20261109_dd 1000          250 (quad_id)      500        500        0      0      \n------------------------------------------------------------------------------------------------\nNOTE: entities has fewer test documents than structural; lead will judge power.\n\nPrimary Gap G = D_L8 - D_L0  (K=4):\n------------------------------------------------------------------------------------------------\nBehavior       Point Est   95% CI [2.5, 97.5]     95% Lower   Bias      Raw p     Holm p    Verdict \n------------------------------------------------------------------------------------------------\nentities          -0.0277 [-0.0478, -0.0069]        -0.0449  -0.0001 0.9965    0.9965    FAIL    \nstructural        +0.0181 [+0.0043, +0.0320]        +0.0065  +0.0001 0.0057    0.0114    FAIL    \nlangswitch        -0.0052 [-0.0097, -0.0009]        -0.0089  -0.0000 N/A       N/A       DESCRIPTIVE\n------------------------------------------------------------------------------------------------\n\nSecondary Gap S = A(untied) - A(tied)  (K=4, L8):\n------------------------------------------------------------------------------------------------\nBehavior       Point Est   95% CI [2.5, 97.5]     95% Lower   Bias      Raw p     Holm p    Order Claim \n------------------------------------------------------------------------------------------------\nentities          +0.0164 [+0.0065, +0.0284]        +0.0078  -0.0001 0.0002    0.0004    N/A         \nstructural        -0.0164 [-0.0248, -0.0082]        -0.0233  +0.0000 1.0000    1.0000    N/A         \nlangswitch        +0.0380 [+0.0282, +0.0481]        +0.0297  -0.0000 N/A       N/A       N/A         \n------------------------------------------------------------------------------------------------\n\nFinal Hypothesis Verdict:\nH1 Status: inconclusive\nstructural: G=+0.0181 (passed=False), S=-0.0164\nentities: at ceiling, excluded; a null is not evidence against H1 (select best single AUROC 0.9730 >= 0.97)\nlangswitch: descriptive only\nFlags: entities flags: c_at_edge, ceiling; structural flags: c_at_edge; langswitch flags: c_at_edge\nprovisional until the AxBench control (#10) is null\nThe interval does not cover variance from fitting the probes, the choice of tau* and C, and the random control-donor draw.\n================================================================================================"
+}
