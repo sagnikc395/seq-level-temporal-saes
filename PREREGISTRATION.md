@@ -165,6 +165,19 @@ difference cannot be injection magnitude.
 | secondary | arm 5 (later slices only) vs arm 3 | `results/stage2/arms.csv:auc` | BH-FDR `q = 0.10` |
 | descriptive | per-α success and fluency | `results/stage2/arms.csv:success`, `:fluency` | never a single operating point |
 
+**Prompting reference.** Arm 8 has no injection strength α and is not assigned
+an AUC. In every behavior panel, plot its judge success as a horizontal dashed
+reference across the α range. Keep its fluency in the CSV and table; leave
+`alpha` and `auc` blank.
+
+**Arms 4 and 5 norm matching.** The primary comparison matches total schedule
+Frobenius norm α for every injection arm. Arms 4 and 5 zero inactive slices and
+then rescale the remaining slices to α, so their active positions carry more
+per-slice norm than the corresponding slices in arm 3. They are equal-total-
+budget controls, not arm 3 with slices simply zeroed. Also report arm 4 at a
+matched per-slice norm as a secondary row where available: set its α to the
+norm of slice 0 in arm 3's schedule after arm 3 is rescaled to the primary α.
+
 **Primary behavior.** The confirmatory Stage 1 behavior with the larger
 control-adjusted `G` on the *validation* split, named in §10 before the Stage 2
 run. Because H1 came out inconclusive, if neither confirmatory behavior passes,
