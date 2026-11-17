@@ -17,11 +17,24 @@ sbatch scripts/slurm/stage_judge.sbatch
 Weights are stored in `$HF_HOME` under `$STSAE_ROOT` on shared scratch. The
 generation job writes completions to `$STSAE_RESULTS/stage2/completions/`;
 scoring is a separate job that reads those files, so re-grading does not
-regenerate text. The scoring CLI and per-record prompt-hash field are part of
-#20; they are not implemented yet. The pinned model revision is ready for that
-integration.
+regenerate text. The scoring CLI and per-record prompt-hash field are
+implemented in `stsae.steer.judge`.
 
 Run `bash scripts/slurm/preflight_judge.sh` on the login node before submitting
 a scoring job. It verifies the snapshot with Hugging Face
 `local_files_only=True` and exits nonzero if the weights are missing, before
 submission or any generation run.
+
+Score a completion JSONL file after generation:
+
+```bash
+uv run python -m stsae.steer.judge \
+  --score "$STSAE_RESULTS/stage2/completions/entities/3/0.25.jsonl" \
+  --out "$STSAE_RESULTS/stage2/scored/entities/3/0.25.jsonl"
+```
+
+Each scored row records the judge model, pinned revision, and prompt SHA-256.
+Responses are cached by the full judge request hash. Re-grade from that cache
+without loading the model using the same command with `--replay`; malformed
+responses are retried twice and then written with `judge_error`, without score
+values.
