@@ -75,10 +75,10 @@ Conventions, all five files:
 | `arm` | num | yes | 1–8, as numbered in `PLAN.md` 3.2 | #21 |
 | `behavior` | txt | yes | behavior the arm was graded on | #21 |
 | `K` | num | yes | injection window length | #21 |
-| `alpha` | num | yes | total injection norm for this point | #21 |
-| `success` | num | yes | judge concept-success score at this α | #21 |
-| `fluency` | num | yes | judge fluency score at this α | #21 |
-| `auc` | num | yes | area under this arm's success–coherence curve | #21 |
+| `alpha` | num | yes | total injection norm; blank for prompting arm 8, which has no α | #21, #50 |
+| `success` | num | yes | judge concept-success score; arm 8 is its α-independent reference | #21, #50 |
+| `fluency` | num | yes | judge fluency score at this α; arm 8 is α-independent | #21, #50 |
+| `auc` | num | yes | area under this arm's success–coherence curve; blank for arm 8 | #21, #50 |
 | `ci_lo` | num | yes | 95% lower bound on `auc` | #21 |
 | `ci_hi` | num | yes | 95% upper bound on `auc` | #21 |
 | `n_bootstrap` | num | yes | bootstrap replicates | #21 |

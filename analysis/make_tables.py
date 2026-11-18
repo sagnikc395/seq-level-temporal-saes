@@ -234,11 +234,27 @@ def table_stage_csv(rel: str, rows: list[dict[str, str]]) -> str:
     return "\n".join(lines)
 
 
+def require_prompting_arm(rows: list[dict[str, str]]) -> None:
+    """Require a prompting reference for every behavior/window in the table."""
+    windows = {(row["behavior"], row["K"]) for row in rows}
+    prompt_rows = [row for row in rows if float(row["arm"]) == 8]
+    for row in prompt_rows:
+        if row["alpha"].strip() or row["auc"].strip():
+            raise SystemExit("stage2/arms.csv: arm 8 (prompting) must have blank alpha and auc")
+    prompting = {(row["behavior"], row["K"]) for row in prompt_rows}
+    missing = sorted(windows - prompting)
+    if missing:
+        behavior, k = missing[0]
+        raise SystemExit(f"stage2/arms.csv: missing arm 8 (prompting) for behavior {behavior}, K={k}")
+
+
 def stage_tables(results: Path, stage: int) -> dict[str, str]:
     """``{output filename: LaTeX}`` for one stage, read only from its CSVs."""
     out = {}
     for rel in STAGE_FILES[stage]:
         rows = read_stage_csv(results, rel)
+        if rel == "stage2/arms.csv":
+            require_prompting_arm(rows)
         if any((r.get("git_sha") or "").strip() == "example" for r in rows):
             print(f"WARNING: {rel} holds example rows -- do not put these numbers in the paper")
         out[rel.replace("/", "_").removesuffix(".csv") + ".tex"] = table_stage_csv(rel, rows)
