@@ -7,19 +7,9 @@ from collections.abc import Mapping
 import torch
 from torch import Tensor
 
-from .inject import rescale_to_alpha
-from .kernel_arm import assert_kernel_window_k
-
-ARMS = {
-    "single": 1,
-    "repeated_single": 2,
-    "window": 3,
-    "first_slice": 4,
-    "later_slices": 5,
-    "baseline_feature": 6,
-    "conv_kernel": 7,
-    "prompting": 8,
-}
+from stsae.config import ARMS
+from stsae.steer.inject import rescale_to_alpha
+from stsae.steer.kernel_arm import assert_kernel_window_k
 
 
 def _arm_name(arm: str | int) -> str:
@@ -38,7 +28,6 @@ def _window(tensor: Tensor, K: int, name: str) -> Tensor:
 
 def build_schedule(
     arm: str | int,
-    *,
     alpha: float | None = None,
     K: int | None = None,
     v: Tensor | None = None,
