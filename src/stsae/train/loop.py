@@ -61,6 +61,8 @@ def save_dictionary(model, out_dir: Path, cfg: dict) -> None:
         "threshold": model.threshold.detach().cpu(),
     }
     meta = {"seed": str(cfg.get("seed", 0)), "git_sha": git_sha(), "arm": str(cfg.get("arm"))}
+    if cfg.get("data", {}).get("layer") is not None:
+        meta["layer"] = str(cfg["data"]["layer"])
     save_file(tensors, str(out_dir / "dictionary.safetensors"), metadata=meta)
 
 

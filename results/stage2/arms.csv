@@ -1,5 +1,6 @@
 arm,behavior,K,alpha,success,fluency,auc,ci_lo,ci_hi,n_bootstrap,n_tests,n_candidates,judge_id,seed,git_sha
 2,entities,4,4.0000,0.4100,0.8800,0.3600,0.3100,0.4100,2000,6,,llama-3.1-8b-instruct@r1,0,example
 3,entities,4,4.0000,0.5600,0.8500,0.4400,0.3900,0.4900,2000,6,,llama-3.1-8b-instruct@r1,0,example
+6,entities,4,4.0000,0.4500,0.8700,0.3900,0.3400,0.4400,2000,6,,llama-3.1-8b-instruct@r1,0,example
 7,entities,4,4.0000,0.3300,0.8600,0.2600,0.2100,0.3100,2000,6,4096,llama-3.1-8b-instruct@r1,0,example
 8,entities,4,,0.7200,0.9100,,,,,,,llama-3.1-8b-instruct@r1,0,example

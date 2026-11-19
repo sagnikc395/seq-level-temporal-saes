@@ -34,6 +34,7 @@ model:
 data:
   kind: cached                 # cached | onthefly | tensor
   root: acts/pythia160m-L8-150M  # cluster jobs pass --set data.root="$STSAE_ACTS"
+  layer: 8                      # checkpoint compatibility for Stage 2 baselines
   drop_sink: true              # position 0 is the attention sink: x_s = c * h_{s+1}
   scale_c: null                # the fixed scale c; null -> the one measured at cache time
   batch_size: 16               # windows; 16 * 256 = 4096 tokens/step

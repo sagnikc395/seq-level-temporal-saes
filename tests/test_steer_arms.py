@@ -95,9 +95,7 @@ def test_conv_kernel_arm_rejects_a_dictionary_with_the_wrong_window_width():
         build_schedule("conv_kernel", alpha=1.0, K=4, dictionary=dictionary, behavior="entities")
 
 
-def test_conv_kernel_and_baseline_feature_arms_remain_owned_by_their_tickets():
-    with pytest.raises(NotImplementedError, match="#23"):
-        build_schedule("baseline_feature", alpha=1.0, K=4)
+def test_conv_kernel_arm_remains_owned_by_ticket_24():
     with pytest.raises(NotImplementedError, match="#24"):
         build_schedule("conv_kernel", alpha=1.0, K=4, dictionary={"W_dec": torch.randn(8, 4, 2)})
 
