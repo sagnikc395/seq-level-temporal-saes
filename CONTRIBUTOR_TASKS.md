@@ -1101,9 +1101,11 @@ visible in every figure. **Deliverable:** the convention (reference line vs sing
 point) fixed in `PREREGISTRATION.md` before any grading.
 
 ### #51 — Document the total-vs-per-slice norm matching for arms 4 and 5 *(Harish, inside #19)*
-At the same **total** α, arm 4 (slice 0 only) puts K× the magnitude into that slice
-that arm 3 does. Defensible as "same budget", but it means arm 4 is not "arm 3 with
-slices zeroed", and H3's interpretation depends on which you meant.
+At the same **total Frobenius norm** α, arm 4 (slice 0 only) puts more L2 norm
+into that slice than arm 3. For equal-norm slices of W, the ratio is √K (K for
+squared norm/energy); for arbitrary W it is `||W||F / ||w_0||2`. This is
+defensible as "same budget", but it means arm 4 is not "arm 3 with slices
+zeroed", and H3's interpretation depends on which matching you meant.
 **Deliverable:** the choice stated in the method section, plus a secondary row at
 matched per-slice norm if cheap.
 

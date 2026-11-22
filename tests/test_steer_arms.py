@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from stsae.steer.arms import ARMS, build_schedule
+from stsae.steer.arms import ARMS, build_schedule, per_slice_norms
 
 
 def test_single_and_repeated_arms_match_the_known_direction():
@@ -25,6 +25,41 @@ def test_each_injection_arm_is_rescaled_to_the_same_total_alpha(arm):
 
     assert schedule.shape == (4, 2)
     torch.testing.assert_close(schedule.norm(), torch.tensor(2.75), atol=1e-6, rtol=1e-6)
+
+
+@pytest.mark.parametrize(
+    "arm, expected",
+    [
+        ("single", [2.75, 0.0, 0.0, 0.0]),
+        ("repeated_single", [1.375, 1.375, 1.375, 1.375]),
+        ("window", [1, 2, 3, 4]),
+        ("first_slice", [2.75, 0.0, 0.0, 0.0]),
+        ("later_slices", [0.0, 2, 3, 4]),
+    ],
+)
+def test_per_slice_norms_recompose_total_alpha_for_each_injection_arm(arm, expected):
+    v = torch.tensor([[3.0, 4.0]])
+    W = torch.tensor([[1.0, 0.0], [0.0, 2.0], [3.0, 0.0], [0.0, 4.0]])
+    schedule = build_schedule(arm, alpha=2.75, K=4, v=v, W=W)
+
+    norms = per_slice_norms(schedule)
+
+    expected = torch.tensor(expected, dtype=torch.float32)
+    if arm in {"window", "later_slices"}:
+        expected *= 2.75 / expected.norm()
+    torch.testing.assert_close(norms, expected, atol=1e-6, rtol=1e-6)
+    torch.testing.assert_close(norms.norm(), torch.tensor(2.75), atol=1e-6, rtol=1e-6)
+
+
+def test_first_slice_arm_has_sqrt_k_larger_l2_norm_than_equal_slice_window_arm():
+    K, alpha = 4, 3.0
+    W = torch.tensor([[3.0, 4.0]]).expand(K, -1).clone()
+
+    window_norm = per_slice_norms(build_schedule("window", alpha=alpha, K=K, W=W))[0]
+    first_norm = per_slice_norms(build_schedule("first_slice", alpha=alpha, K=K, W=W))[0]
+
+    torch.testing.assert_close(first_norm / window_norm, torch.tensor(K**0.5))
+    torch.testing.assert_close((first_norm / window_norm).square(), torch.tensor(float(K)))
 
 
 def test_first_and_later_slice_arms_partition_the_window_arm_support():
@@ -70,3 +105,9 @@ def test_conv_kernel_and_baseline_feature_arms_remain_owned_by_their_tickets():
 def test_window_schedule_rejects_a_wrong_k():
     with pytest.raises(ValueError, match=r"shape \[K, d\]"):
         build_schedule("window", alpha=1.0, K=4, W=torch.ones(3, 2))
+
+
+@pytest.mark.parametrize("schedule", [torch.ones(3), torch.tensor([[float("nan")]])])
+def test_per_slice_norms_reject_invalid_schedules(schedule):
+    with pytest.raises(ValueError, match=r"finite floating-point \[K, d\]"):
+        per_slice_norms(schedule)

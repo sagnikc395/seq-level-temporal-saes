@@ -26,6 +26,18 @@ def _window(tensor: Tensor, K: int, name: str) -> Tensor:
     return tensor
 
 
+def per_slice_norms(schedule: Tensor) -> Tensor:
+    """Return each position's L2 norm in a finite ``[K, d]`` schedule."""
+    if (
+        schedule.ndim != 2
+        or min(schedule.shape) == 0
+        or not schedule.is_floating_point()
+        or not torch.isfinite(schedule).all()
+    ):
+        raise ValueError("schedule must be a finite floating-point [K, d] tensor")
+    return schedule.norm(dim=1)
+
+
 def build_schedule(
     arm: str | int,
     alpha: float | None = None,

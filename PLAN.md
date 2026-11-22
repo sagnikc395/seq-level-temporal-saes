@@ -93,6 +93,15 @@ generation, every arm at the same total Frobenius norm $\alpha$:
 7. the Conv-SAE kernel from Stage 3
 8. prompting
 
+The injection arms are matched on total schedule Frobenius norm:
+$$\lVert S \rVert_F = \sqrt{\sum_{\tau=0}^{K-1}\lVert S_\tau\rVert_2^2} = \alpha.$$
+Arms 4 and 5 zero the inactive slices and rescale the remaining slices to the
+same total $\alpha$, so their per-slice norms are larger than the corresponding
+arm 3 slices. For equal-norm slices of $W$, arm 3 has per-slice norm
+$\alpha/\sqrt{K}$ and arm 4 has slice-0 norm $\alpha$ ($\sqrt{K}$ times larger;
+the squared-norm ratio is $K$). For arbitrary $W$, the ratio is
+$\lVert W\rVert_F/\lVert w_0\rVert_2$.
+
 Grading: AxBench-style judge scores for concept success and fluency, sweeping
 $\alpha$, reporting the area under each arm's success–coherence curve.
 
