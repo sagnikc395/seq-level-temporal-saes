@@ -182,6 +182,10 @@ per-slice norm than the corresponding slices in arm 3. They are equal-total-
 budget controls, not arm 3 with slices simply zeroed. Also report arm 4 at a
 matched per-slice norm as a secondary row where available: set its α to the
 norm of slice 0 in arm 3's schedule after arm 3 is rescaled to the primary α.
+The registry exposes these values as `per_slice_norms(schedule)`, and their
+squared values sum to α². If all slices of W have equal norm, arm 4's slice-0
+L2 norm is √K times arm 3's (a K-fold squared-norm ratio); for arbitrary W the
+ratio is `||W||F / ||w_0||2`.
 
 **Primary behavior.** The confirmatory Stage 1 behavior with the larger
 control-adjusted `G` on the *validation* split, named in §10 before the Stage 2

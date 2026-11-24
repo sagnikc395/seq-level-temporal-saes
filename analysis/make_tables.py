@@ -231,6 +231,14 @@ def table_stage_csv(rel: str, rows: list[dict[str, str]]) -> str:
     ]
     lines += [" & ".join(_tex(r.get(c)) for c in cols) + " \\\\" for r in rows]
     lines += ["\\bottomrule", "\\end{tabular}"]
+    if rel == "stage2/arms.csv":
+        lines.append(
+            r"\par\smallskip{\footnotesize Primary arms 3--5 match total schedule Frobenius norm "
+            r"$\alpha$. Arms 4 and 5 rescale their active slices to $\alpha$; for equal-"
+            r"norm slices of $W$, arm 4's slice-0 L2 norm is $\sqrt{K}$ times arm 3's "
+            r"(a $K$-fold squared-norm ratio). Any matched-per-slice arm 4 row is a "
+            r"separate secondary comparison.}"
+        )
     return "\n".join(lines)
 
 

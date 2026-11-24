@@ -45,6 +45,15 @@ def test_prompting_reference_appears_in_panel_and_latex_table(tmp_path):
     assert "8 & entities & 4 & -- & 0.7200" in table
 
 
+def test_arms_table_states_total_norm_matching_for_arms_four_and_five():
+    rows = read_stage_csv(ROOT / "results", "stage2/arms.csv")
+
+    table = table_stage_csv("stage2/arms.csv", rows)
+
+    assert "Primary arms 3--5 match total schedule Frobenius norm" in table
+    assert "arm 4's slice-0 L2 norm is $\\sqrt{K}$ times arm 3's" in table
+
+
 def test_panel_refuses_missing_prompting_arm_with_behavior_named(tmp_path):
     _arms_without_prompting(tmp_path)
 
