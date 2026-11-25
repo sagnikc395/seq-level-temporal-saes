@@ -254,6 +254,12 @@ behavior split, with arm 7's kernel selected on a *separate* selection split.
 | gate (not a claim) | sparsity budget honoured | `results/stage3/core.csv:measured_writes_mean` | within 20 ± 10%, else the row is void |
 | gate (not a claim) | selection was disclosed | `results/stage2/arms.csv:n_candidates` | present and > 0 for arm 7 |
 
+For arm 6, concatenate the T-SAE and Persistent-SAE feature pools in that
+order. Choose the feature with the largest positive-minus-negative mean
+activation on validation examples (ties go to the lowest index); never select
+on the test split. Repeat its decoder direction across K slices and rescale to
+the same total α as the other injection arms.
+
 **Falsified when** arm 7's AUC is within CI of arm 1's (a single direction at
 one position does as well as the learned kernel), or when the dictionary is
 `collapsed_to_K1` — if >90% of kernels classify as `onset`, the temporal

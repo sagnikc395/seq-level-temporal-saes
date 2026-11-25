@@ -54,6 +54,14 @@ def test_arms_table_states_total_norm_matching_for_arms_four_and_five():
     assert "arm 4's slice-0 L2 norm is $\\sqrt{K}$ times arm 3's" in table
 
 
+def test_arm_six_is_present_in_the_stage_two_csv_example():
+    rows = read_stage_csv(ROOT / "results", "stage2/arms.csv")
+    arm_six = [row for row in rows if row["arm"] == "6"]
+
+    assert len(arm_six) == 1
+    assert arm_six[0]["git_sha"] == "example"
+
+
 def test_panel_refuses_missing_prompting_arm_with_behavior_named(tmp_path):
     _arms_without_prompting(tmp_path)
 
