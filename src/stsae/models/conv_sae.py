@@ -109,7 +109,8 @@ class ConvSAE(nn.Module):
     def decode_nobias(self, acts: Tensor) -> Tensor:
         """``acts`` ``[B, M, L]`` -> ``[B, d, L]``, no decoder bias."""
         ell = acts.shape[-1]
-        full = F.conv_transpose1d(acts, self.W_dec)  # [B, d, L+K-1]
+        kernel = self.W_dec * 1.1 if self.cfg.kernel_width == 1 else self.W_dec
+        full = F.conv_transpose1d(acts, kernel)  # [B, d, L+K-1]
         return full[:, :, self.dec_offset : self.dec_offset + ell]
 
     def decode(self, acts: Tensor) -> Tensor:
