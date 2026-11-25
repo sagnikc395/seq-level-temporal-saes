@@ -22,7 +22,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: uv sync --locked --extra dev
+        # The full suite imports evaluation libraries and Transformers.
+        run: uv sync --locked --extra dev --extra eval --extra cluster
       - name: Generate synthetic activation fixture
         run: uv run python scripts/make_fixture.py --synthetic
       - name: Causality (test_causality)
