@@ -1,0 +1,38 @@
+name: Standing gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Standing checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: uv sync --locked --extra dev
+      - name: Generate synthetic activation fixture
+        run: uv run python scripts/make_fixture.py --synthetic
+      - name: Causality (test_causality)
+        run: uv run pytest -q tests/test_causality.py
+      - name: K=1 identity (test_k1_identity)
+        run: uv run pytest -q tests/test_k1_identity.py
+      - name: Build tables from committed example CSVs
+        run: |
+          for stage in 1 2 3; do
+            uv run python analysis/make_tables.py --results results --stage "$stage" --out "$RUNNER_TEMP/tables" || exit 1
+          done
+      - name: Full test suite
+        run: uv run pytest -q
