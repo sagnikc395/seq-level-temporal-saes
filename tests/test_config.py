@@ -75,6 +75,14 @@ def test_grid_is_the_shape_its_comment_claims():
     assert not any(r.get("_block", "").startswith(("conv_feature_matched", "conv_tied")) for r in rows)
 
 
+def test_an_index_past_the_end_is_refused_naming_it():
+    """The append-only rule's teeth (#52): the one-time reset at 43302c6 shrank
+    the index space, so an array id from a stale submit must stop before it
+    trains the wrong row -- and the message has to name the index."""
+    with pytest.raises(IndexError, match="36"):
+        load_config("configs/base.yaml", "configs/grid.yaml", 36)
+
+
 def test_base_config_is_in_scope():
     cfg = load_config("configs/base.yaml")
     assert cfg["accounting"] == ACCOUNTING

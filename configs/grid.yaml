@@ -6,6 +6,13 @@
 # curve.  36 rows.  The feature-matched and tied-weight ablations were cut
 # here -- the proposal claims neither, and neither is a control for anything.
 #
+# That cut was the one and only reset of the index space (#52): a dated
+# one-time reset at 43302c6, 2026-11-11, valid because nothing had been
+# submitted from this file yet.  From that commit on the rule is append-only
+# with no exception: a row that turns out to be wrong stays and a corrected
+# row is appended.  An index past the end is refused by name, before any
+# training, by load_config (IndexError) and by gridinfo.py.
+#
 #   python -c "from stsae.train.config import expand_grid; import yaml,sys; \
 #     print(len(expand_grid(yaml.safe_load(open('configs/grid.yaml')))))"
 
