@@ -2,6 +2,40 @@
 
 **Start November 27, 2026.** Use December 8 as an internal result freeze and reserve the remaining days for writing and submission. The team supplied an approximate two-week horizon. Confirm the workshop's exact deadline, time zone, page limit, and anonymity requirements today. The scientific target is a replication of the structural-state result plus a sensitivity analysis. Probe training on frozen Pythia activations is the critical path. The full SAE grid can wait. [Paper plan](FLOW.md) · [Original registration](PREREGISTRATION.md)
 
+## Compute allocation for the two-week deadline
+
+**Use the second cluster to overlap work.** COOK already has the historical activation layout and pinned environment. Keep it as the reference for archived calibration and the fresh deduped Pythia result. Start Unity today on the independent work below. The main scheduling risk is getting a disjoint dataset and a verified scoring driver in time. Additional GPUs help once those two inputs are ready.
+
+| Resource | Tonight | After the fresh data freeze |
+|---|---|---|
+| COOK | Run the archival rehearsal and timing shard below. Recover the original document IDs for the exclusion list. | Extract deduped Pythia once on one GPU. Fit the three original readers on CPU where the scheduler permits. Keep the large arrays beside the fitting jobs. |
+| UMass Unity | Prepare the fresh sample and split audit on CPU using a staged corpus. Develop the attention-pooling reader and test the scoring driver on development records while COOK runs. | Once the reader settings and JSONL hash are frozen, use one GPU for standard Pythia on the same examples. Fit the same readers there. Bootstrap and build figures on CPU. This brings the second-model check forward without delaying the primary result. |
+| Thinking Machines | Assume the approximately $100 balance is Tinker API credit. Budget **$0 for the submission experiments**. | Reserve the balance. An optional text-only check is described below. |
+
+### Starting on Unity
+
+From the Unity checkout, use the lab's actual PI group and a project directory under its writable work allocation. The repository's root env.sh configures the Unity environment. The COOK environment file hard-codes a different checkout and module. Stage the pinned model and corpus before scheduling offline jobs. Record the Python, Torch, Transformers and scikit-learn versions on both clusters. On a shared development fixture for **the same** model revision, compare feature shapes, record order and predictions within a documented numerical tolerance before attributing a cross-cluster difference to the model. [Unity environment](env.sh) · [Unity quick start](https://docs.unity.rc.umass.edu/documentation/get-started/quickstart/)
+
+From the Unity login node, inspect availability and choose one allocation for the current task. The following are initial resource requests. Size later jobs using observed peak memory and elapsed time. The CPU allocation covers dataset preparation or one fit. Limit each concurrent sklearn fit to one BLAS thread. For extraction, any compatible GPU with sufficient memory is suitable. Use the regular GPU partition for a full extraction if an interrupted attempt would threaten the deadline. [Unity GPU guidance](https://docs.unity.rc.umass.edu/documentation/tools/gpus/)
+
+```bash
+unity-slurm-partition-usage
+# CPU development session
+salloc -p cpu -c 4 --mem=32G -t 02:00:00
+# Alternative from the login node for a short GPU smoke test
+salloc -p gpu-preempt --gpus=1 -c 4 --mem=32G -t 00:30:00
+```
+
+Use the extraction CLI below on either cluster. For Unity's standard-model run, use its own activated environment, model `EleutherAI/pythia-160m`, revision `50f5173d932e8e61f858120bcb800b97af589f46`, and a distinct run ID such as `workshop-a`. Preserve float32 and hooks 0 and 9. For 4,000 records × 256 positions × 768 dimensions × two float32 arrays, allow **5.86 GiB per model** for the arrays alone, plus corpus, weights and working space. Transfer the frozen JSONL, split manifest and checksums between clusters. Return compact prediction tables and run metadata for the paired analysis. [Extractor](src/stsae/measure/extract.py) · [Model pins](scripts/stage1_cook/env.sh)
+
+**Queue fallback.** If COOK has no extraction slot by Nov 30 and Unity has the inputs staged, give Unity's first GPU slot to the deduped primary run. Defer the standard-model run until the primary cache is complete. If Unity setup slips, keep the deduped study on COOK and drop the second-model run first. A second cluster does not provide an independent test sample.
+
+### When the credits would add evidence
+
+Tinker's documented training and sampling interface does not provide the arbitrary residual-stream access on the pinned Pythia model that the extractor and steering code require. The structural labels are known from pair construction, so this paper also has no need for a paid labeler. If the core figures are complete by Dec 5, a useful optional question is whether a hosted model can infer the same open/closed state **from the full text**. On development pairs, freeze the prompt and two answer choices, compare paired accuracy with a last-four-tokens-only prompt, and label the result as a separate behavioral benchmark. The model, tokenizer and readout differ from Pythia. [Tinker API](https://tinker-docs.thinkingmachines.ai/) · [Project compute notes](README.md#tinker-credits--what-they-can-and-cannot-buy-here)
+
+Suggested optional pilot ceiling **$5**, leaving about **$95** available. Estimate cost before batching from the selected model's current prefill and sampled-token rates, both per million tokens. Include both prompt conditions and retries, and check billed usage after the first batch. Omit the hosted experiment if it competes with validating the paper figures. [Tinker pricing](https://thinkingmachines.ai/tinker/pricing/)
+
 ## Tonight on COOK
 
 **First job: fit the existing structural readers on archived fit/selection data.** From the COOK login shell, check that the cluster checkout has the workshop changes and archived inputs. The environment script assumes this exact checkout path. Array element 0 is structural, pipeline B is deduped, and hidden-state index 9 is layer 8 output. The rehearsal logs timing, probe count, and a coefficient digest. It does not yield a new paper result. [Rehearsal entry point](scripts/stage1_cook/rehearsal.py)
@@ -37,7 +71,7 @@ Check for two complete entries in `reps`, their convergence flags, achieved orac
 | 2 · Nov 29–Dec 2 | Extract deduped Pythia activations once. Train single-position, shared-weight and separate-weight logistic probes. Fit a four-token attention-pooling baseline if the implementation is ready before the freeze. | One held-out prediction per reader per record. Primary estimate is shared minus separate AUROC. Report the two window-minus-single differences as secondary. |
 | 3 · Nov 28–Dec 3 | Analyze calibration under nominal zero, .03, and .05, using random shared directions and distinct directions. | Figure of achieved oracle gain and fitted gains by planting condition, with variability across directions. This establishes what the reader comparison can detect. |
 | 4 · Dec 3–5 | Examine prespecified distances and delimiter types on the same saved predictions. | Counts, paired intervals, one success pair and one failure pair. Sparse strata remain descriptive. |
-| 5 · Dec 5–8 | Rebuild every table from saved scores. If capacity allows, repeat on standard Pythia using the same documents and reader settings. | Final evidence bundle. Label the second model as a robustness check. Drop optional model runs first if the queue slips. |
+| 5 · Dec 5–8 | Rebuild every table from saved scores. Integrate the parallel Unity standard-Pythia run if it finished using the frozen documents and reader settings. | Final evidence bundle. Label the second model as a robustness check. Drop optional model runs first if the queue slips. |
 
 ### Fresh sample and freeze
 
