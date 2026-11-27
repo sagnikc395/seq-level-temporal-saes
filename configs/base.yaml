@@ -41,6 +41,15 @@ data:
   scale_c: null                # the fixed scale c; null -> the one measured at cache time
   batch_size: 16               # windows; 16 * 256 = 4096 tokens/step
   shuffle_buffer: 4096
+  # Provenance pin (#45). Null means "load whatever cache data.root points at";
+  # naming a value here refuses, at load, a cache built from anything else, by
+  # name and value. Cluster jobs pass the shas from the cache's manifest.json:
+  #   --set data.pin.model_revision=<sha> data.pin.dataset_revision=<sha>
+  pin:
+    model_name: null
+    model_revision: null
+    dataset: null
+    dataset_revision: null
 
 train:
   total_tokens: 150000000

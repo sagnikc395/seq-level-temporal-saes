@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
+from stsae.data.activations import PINNABLE_FIELDS
 from stsae.train.config import expand_grid, load_config, resolve_derived
 
 ACCOUNTING = {"budget_atoms": 16384, "effective_l0_target": 20, "k_max": 8, "burn_in": 14,
@@ -89,3 +90,13 @@ def test_headline_block_covers_the_proposals_K_set():
         if load_config("configs/base.yaml", "configs/grid.yaml", i).get("_block") == "conv_headline"
     }
     assert ks == {1, 2, 4, 6, 8}
+
+
+def test_the_provenance_pin_defaults_to_unpinned_and_rejects_a_typo():
+    """Known answer: every pinnable field is present and null in the base config,
+    so an unpinned run loads any cache. Must fail: a misspelled pin field is a
+    config error, not a key the loader silently never compares (#45)."""
+    cfg = load_config("configs/base.yaml")
+    assert cfg["data"]["pin"] == dict.fromkeys(PINNABLE_FIELDS)
+    with pytest.raises(ValueError, match=r"unknown data.pin field\(s\) \['model_sha'\]"):
+        load_config("configs/base.yaml", overrides=["data.pin.model_sha=abc"])

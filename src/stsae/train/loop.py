@@ -178,6 +178,10 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
                # x_s = c * h_{s+1}: the scale actually used, resolved from the cache
                # when the config leaves it null, so runs are comparable (#25).
                "scale_c": loader.x.scale, "drop_sink": loader.x.drop_sink,
+               # The dataset and weights the numbers above were measured on, copied
+               # from the cache's manifest: without them two runs' FVE are not
+               # comparable and nothing says so (#45).
+               **loader.provenance,
                "git_sha": git_sha(), "torch": torch.__version__}
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     if run is not None:
