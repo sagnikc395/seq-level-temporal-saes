@@ -58,7 +58,8 @@ def test_end_to_end_run_writes_valid_schema(tiny_acts, tmp_path):
     cfg = load_config(
         "configs/base.yaml",
         overrides=[
-            "arm=conv", "device=cpu", "model.kernel_width=2", "model.n_atoms=64", "model.k=4",
+            # k must stay on the 20/K write budget or train() aborts (#27).
+            "arm=conv", "device=cpu", "model.kernel_width=2", "model.n_atoms=64", "model.k=10",
             "train.max_steps=10", "train.batch_size=4", "train.log_every=5", "train.ckpt_every=5",
             "wandb.enabled=false", "data.kind=tensor", f"data.path={acts_path}",
             "data.batch_size=4", "data.shuffle_buffer=null", "data.root=null",
@@ -70,7 +71,7 @@ def test_end_to_end_run_writes_valid_schema(tiny_acts, tmp_path):
     assert (out_dir / "config.yaml").exists()
     assert (out_dir / "dictionary.safetensors").exists()
     metrics = json.loads((out_dir / "metrics.json").read_text())
-    for key in ("fve", "trace_l0", "effective_l0", "frac_alive", "seed", "git_sha"):
+    for key in ("fve", "trace_l0", "effective_l0", "measured_writes_mean", "frac_alive", "seed", "git_sha"):
         assert key in metrics
     assert out_dir.name == run_id(cfg)
 
@@ -82,7 +83,7 @@ def test_resume_picks_up_where_it_stopped(tiny_acts, tmp_path):
     torch.save(tiny_acts, acts_path)
     base = load_config("configs/base.yaml", overrides=["device=cpu", "wandb.enabled=false"])
     base["data"] = {"kind": "tensor", "path": str(acts_path), "batch_size": 4}
-    base["model"].update(kernel_width=2, n_atoms=32, k=4)
+    base["model"].update(kernel_width=2, n_atoms=32, k=10)
     base["train"].update(max_steps=6, batch_size=4, ckpt_every=3, log_every=3)
 
     ckpt_dir = tmp_path / "ckpt"

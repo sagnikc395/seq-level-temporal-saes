@@ -154,7 +154,9 @@ all three appear in every table. Never report or assume one in place of another
 **Accounting rules live in config resolution.** `train/config.py:resolve_derived`
 turns the sentinel strings in `configs/base.yaml` into numbers, so a grid row
 only names `K`: `n_atoms: param_matched` → `16384 // K`, `feature_matched` →
-`16384`, `k: matched` → `round(20 / K)`.
+`16384`, `k: matched` → `20 / K` (fractional when K does not divide 20 --
+BatchTopK pools over the batch, and `round()` would cost K=8 a fifth of its
+write budget).
 
 Three arms share one `SAEOutput` and one `[B, M, L]` activation convention
 (`models/__init__.py:ARMS` → `build_model`, which silently drops config keys an

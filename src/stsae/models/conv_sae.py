@@ -19,7 +19,15 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from .sparsity import auxk_loss, batch_topk, effective_l0, estimate_threshold, threshold_acts, trace_l0
+from .sparsity import (
+    auxk_loss,
+    batch_topk,
+    effective_l0,
+    estimate_threshold,
+    threshold_acts,
+    trace_l0,
+    write_budget_metrics,
+)
 
 
 @dataclass
@@ -27,7 +35,7 @@ class ConvSAEConfig:
     d_model: int
     n_atoms: int  # M
     kernel_width: int = 4  # K
-    k: int = 5  # traces kept per position (trace-L0)
+    k: float = 5  # traces kept per position (trace-L0); 20/K, so possibly fractional
     causal: bool = True
     k_aux: int = 512
     auxk_coeff: float = 1.0 / 32.0
@@ -151,6 +159,7 @@ class ConvSAE(nn.Module):
                 "trace_l0": float(trace_l0(acts)),
                 "effective_l0": float(effective_l0(acts, kw)),
                 "frac_alive": float((self.tokens_since_fired <= self.cfg.dead_after_tokens).float().mean()),
+                **write_budget_metrics(acts, kw),
             }
         return SAEOutput(x_hat=x_hat, acts=acts, pre_acts=pre, loss=loss, mse=mse, auxk=auxk, metrics=metrics)
 

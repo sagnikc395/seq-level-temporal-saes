@@ -34,6 +34,10 @@ blocks:
       seed: 0
       tag: pareto          # keeps k=10 here from colliding with the headline run_id
       model: {n_atoms: param_matched, causal: true}
+      # This block *is* the off-budget sweep: k is varied to draw the curve, so
+      # the 20 +/- 10% write check is measured and reported but not enforced.
+      # Nowhere else may turn it off (#27, PLAN.md 3.3).
+      accounting: {enforce_write_budget: false}
     sweep:
       model.kernel_width: [2, 4, 8]
       model.k: [1, 2, 5, 10, 20]

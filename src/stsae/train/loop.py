@@ -20,6 +20,7 @@ from safetensors.torch import save_file
 
 from ..data.activations import build_loader
 from ..models import build_model
+from ..models.sparsity import check_write_budget
 from .config import run_id as make_run_id
 
 
@@ -80,6 +81,11 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
     model = build_model(cfg["arm"], d_model=loader.d_model, **cfg["model"]).to(device)
     model.normalize_decoder_()
 
+    acct = cfg.get("accounting", {})
+    write_target = float(acct.get("effective_l0_target", 20))
+    write_tol = float(acct.get("write_tolerance", 0.1))
+    enforce_writes = bool(acct.get("enforce_write_budget", True))
+
     tcfg = cfg["train"]
     opt = torch.optim.Adam(model.parameters(), lr=tcfg["lr"], betas=(0.9, 0.999), eps=6.25e-10)
 
@@ -106,6 +112,7 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
     last = {}
 
     it = iter(loader)
+    budget_checked = False
     while state.step < total_steps:
         x = next(it).float()
         lr = cosine_lr(state.step, total_steps, tcfg["lr"], tcfg.get("warmup_frac", 0.05))
@@ -113,6 +120,13 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
             g["lr"] = lr
 
         out = model(x)
+        if not budget_checked and enforce_writes and "measured_writes_mean" in out.metrics:
+            # Train start: n_s is a property of (K, k), so one batch settles it.
+            # A misbudgeted run is not comparable to the baseline, so abort now
+            # rather than after 150M tokens (PLAN.md 3.3).
+            check_write_budget(out.metrics["measured_writes_mean"], write_target, write_tol,
+                               context=f"{rid} train start")
+            budget_checked = True
         opt.zero_grad(set_to_none=True)
         out.loss.backward()
         model.project_decoder_grad_()

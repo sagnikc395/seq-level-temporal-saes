@@ -90,7 +90,7 @@ def resolve_derived(cfg: dict) -> dict:
 
     ``model.n_atoms: param_matched``   -> ``budget_atoms // K``
     ``model.n_atoms: feature_matched`` -> ``budget_atoms``
-    ``model.k: matched``               -> ``round(effective_l0_target / K)``
+    ``model.k: matched``               -> ``effective_l0_target / K`` (fractional)
 
     An unrecognised sentinel raises instead of being passed through to the
     model, where a string ``n_atoms`` is either a crash far from its cause or,
@@ -126,7 +126,11 @@ def resolve_derived(cfg: dict) -> dict:
     k = m.get("k")
     if isinstance(k, str):
         if k == "matched":
-            m["k"] = max(1, round(int(acct.get("effective_l0_target", 20)) / kw))
+            # Exactly 20/K, not round(20/K): rounding costs K=8 a fifth of its
+            # write budget, which the +/-10% check then (correctly) rejects.
+            # BatchTopK pools over the batch, so a fractional k is meaningful.
+            exact = int(acct.get("effective_l0_target", 20)) / kw
+            m["k"] = int(exact) if exact.is_integer() else round(exact, 4)
         else:
             raise ValueError(f"unknown model.k sentinel {k!r}; expected an int or 'matched'")
     return cfg
@@ -135,7 +139,7 @@ def resolve_derived(cfg: dict) -> dict:
 def run_id(cfg: dict) -> str:
     m = cfg["model"]
     parts = [cfg.get("arm", m.get("arm", "conv")), f"K{m.get('kernel_width', 1)}",
-             f"M{m['n_atoms']}", f"k{m['k']}", f"s{cfg.get('seed', 0)}"]
+             f"M{m['n_atoms']}", f"k{m['k']:g}", f"s{cfg.get('seed', 0)}"]
     if not m.get("causal", True):
         parts.insert(1, "noncausal")
     if cfg.get("tag"):

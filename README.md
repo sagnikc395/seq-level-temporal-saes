@@ -222,7 +222,8 @@ must-fail case (PLAN.md 8).
 
 - `model.n_atoms: param_matched` → `16384 // K` (equal parameter count)
 - `model.n_atoms: feature_matched` → `16384` (labelled ablation)
-- `model.k: matched` → `round(20 / K)` (equal effective per-token L0)
+- `model.k: matched` → `20 / K`, fractional when K does not divide 20 (equal
+  effective per-token L0; the measured write count is checked to ±10%, #27)
 
 Three numbers are **measured, never assumed**, and all three appear in every
 table: `trace_l0` (active traces per position), `effective_l0` (`(m, τ)` pairs

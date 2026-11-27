@@ -12,7 +12,8 @@ import yaml
 
 from stsae.train.config import expand_grid, load_config, resolve_derived
 
-ACCOUNTING = {"budget_atoms": 16384, "effective_l0_target": 20, "k_max": 8, "burn_in": 14}
+ACCOUNTING = {"budget_atoms": 16384, "effective_l0_target": 20, "k_max": 8, "burn_in": 14,
+               "write_tolerance": 0.1, "enforce_write_budget": True}
 
 
 def _cfg(**model) -> dict:
@@ -27,7 +28,7 @@ def test_param_and_l0_matching_known_answer():
 
 @pytest.mark.parametrize(
     "kw,n_atoms,k",
-    [(1, 16384, 20), (2, 8192, 10), (4, 4096, 5), (6, 2730, 3), (8, 2048, 2)],
+    [(1, 16384, 20), (2, 8192, 10), (4, 4096, 5), (6, 2730, 3.3333), (8, 2048, 2.5)],
 )
 def test_every_K_in_the_sweep_resolves(kw, n_atoms, k):
     cfg = resolve_derived(_cfg(kernel_width=kw, n_atoms="param_matched", k="matched"))

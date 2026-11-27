@@ -14,7 +14,7 @@ from safetensors.torch import load_file
 from torch import Tensor
 
 from ..models import build_model
-from ..models.sparsity import effective_l0, trace_l0
+from ..models.sparsity import check_write_budget, effective_l0, measured_writes, trace_l0
 
 
 # ------------------------------------------------------------------ loading
@@ -171,11 +171,25 @@ def dictionary_stability(kernels_a: Tensor, kernels_b: Tensor) -> float:
 
 
 @torch.no_grad()
-def evaluate(model, loader, n_batches: int = 64) -> dict:
-    """Architecture-agnostic core metrics over ``n_batches`` from ``loader``."""
+def evaluate(
+    model,
+    loader,
+    n_batches: int = 64,
+    write_target: float | None = None,
+    write_tol: float = 0.1,
+) -> dict:
+    """Architecture-agnostic core metrics over ``n_batches`` from ``loader``.
+
+    ``write_target`` (the baseline's 20) turns the write-budget check on: the
+    measured mean ``n_s`` over ``G`` is always reported, and with a target set a
+    drift beyond ``write_tol`` aborts (PLAN.md 3.3).  Entry points pass the
+    target from ``accounting``; callers probing an off-budget model on purpose
+    leave it ``None``.
+    """
     model.eval()
     kw = getattr(model.cfg, "kernel_width", 1)
-    acc = {"fve": 0.0, "cos_sim": 0.0, "smoothness": 0.0, "trace_l0": 0.0, "effective_l0": 0.0}
+    acc = {"fve": 0.0, "cos_sim": 0.0, "smoothness": 0.0, "trace_l0": 0.0,
+           "effective_l0": 0.0, "measured_writes_mean": 0.0}
     alive = None
     it = iter(loader)
     for _ in range(n_batches):
@@ -188,10 +202,13 @@ def evaluate(model, loader, n_batches: int = 64) -> dict:
         acc["smoothness"] += smoothness(per_token_attribution(model, acts)[:, valid])
         acc["trace_l0"] += float(trace_l0(acts))
         acc["effective_l0"] += float(effective_l0(acts, kw))
+        acc["measured_writes_mean"] += measured_writes(acts, kw)[0]
         fired = (acts != 0).float().sum(dim=(0, 2))
         alive = fired if alive is None else alive + fired
     out = {k: v / n_batches for k, v in acc.items()}
     out["frac_alive"] = frac_alive(alive)
+    if write_target is not None:
+        check_write_budget(out["measured_writes_mean"], write_target, write_tol, context="eval")
     return out
 
 

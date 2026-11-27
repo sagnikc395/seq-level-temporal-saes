@@ -17,11 +17,13 @@ accounting:
   effective_l0_target: 20      # the BatchTopK reference k
   k_max: 8                     # the largest K the sweep trains; no row may exceed it
   burn_in: 14                  # B = 2 * k_max - 2, so G = {s : 14 <= s <= 254}
+  write_tolerance: 0.1         # measured mean n_s over G must be 20 +/- 10% or the run aborts
+  enforce_write_budget: true   # false ONLY for a block that sweeps k off-budget on purpose
 
 model:
   kernel_width: 4              # K
   n_atoms: param_matched       # -> 16384 // K   (or `feature_matched`, or an int)
-  k: matched                   # -> round(20 / K) (or an int)
+  k: matched                   # -> 20 / K, fractional when K does not divide 20 (or a number)
   causal: true
   k_aux: 512
   auxk_coeff: 0.03125          # 1/32
