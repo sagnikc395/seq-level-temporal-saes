@@ -15,6 +15,7 @@ from torch import Tensor
 
 from ..models import build_model
 from ..models.sparsity import check_write_budget, effective_l0, measured_writes, trace_l0
+from ..positions import g_region
 
 
 # ------------------------------------------------------------------ loading
@@ -188,6 +189,7 @@ def evaluate(
     """
     model.eval()
     kw = getattr(model.cfg, "kernel_width", 1)
+    k_max = int(getattr(model.cfg, "k_max", 8))
     acc = {"fve": 0.0, "cos_sim": 0.0, "smoothness": 0.0, "trace_l0": 0.0,
            "effective_l0": 0.0, "measured_writes_mean": 0.0}
     alive = None
@@ -196,17 +198,22 @@ def evaluate(
         x = next(it).float()
         acts = model.encode(x, use_threshold=True)
         x_hat = model.decode(acts)
-        valid = slice(kw - 1, None) if getattr(model.cfg, "causal", True) else slice(None)
-        acc["fve"] += fve(x[:, valid], x_hat[:, valid])
-        acc["cos_sim"] += cos_sim(x[:, valid], x_hat[:, valid])
-        acc["smoothness"] += smoothness(per_token_attribution(model, acts)[:, valid])
+        # Every reconstruction metric is read off G -- the same positions for
+        # every arm and every K, including K=1 (PLAN.md 3.3, #26).
+        g = g_region(x.shape[1], k_max)
+        acc["fve"] += fve(x[:, g], x_hat[:, g])
+        acc["cos_sim"] += cos_sim(x[:, g], x_hat[:, g])
+        acc["smoothness"] += smoothness(per_token_attribution(model, acts)[:, g])
         acc["trace_l0"] += float(trace_l0(acts))
         acc["effective_l0"] += float(effective_l0(acts, kw))
-        acc["measured_writes_mean"] += measured_writes(acts, kw)[0]
+        acc["measured_writes_mean"] += measured_writes(acts, kw, k_max)[0]
         fired = (acts != 0).float().sum(dim=(0, 2))
         alive = fired if alive is None else alive + fired
     out = {k: v / n_batches for k, v in acc.items()}
     out["frac_alive"] = frac_alive(alive)
+    # Which positions the numbers above were measured on, recorded next to them.
+    out["burn_in"] = g.start
+    out["n_positions_G"] = len(range(x.shape[1])[g])
     if write_target is not None:
         check_write_budget(out["measured_writes_mean"], write_target, write_tol, context="eval")
     return out

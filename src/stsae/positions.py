@@ -58,3 +58,21 @@ def burn_in_mask(L: int, k_max: int = 8) -> np.ndarray:
     if b < L:
         mask[b:] = True
     return mask
+
+
+def g_region(L: int, k_max: int = 8) -> slice:
+    """``G`` as a slice over the position axis of a length-``L`` tensor.
+
+    ``burn_in_mask`` is the definition of the burn-in; ``G`` is a suffix of the
+    window, so the slice is the same mask in the form tensors want -- and it
+    keeps positions adjacent, which metrics like smoothness need.  Derived from
+    the mask rather than from ``2 * k_max - 2`` again: one rule, one place
+    (PLAN.md 3.3).
+    """
+    mask = burn_in_mask(L, k_max)
+    if not mask.any():
+        raise ValueError(
+            f"sequence length L={L} does not reach the burn-in B={2 * int(k_max) - 2}: "
+            "G is empty, so there is no loss and no metric to report (PLAN.md 3.3)"
+        )
+    return slice(int(mask.argmax()), None)
