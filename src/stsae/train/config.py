@@ -9,8 +9,6 @@ from typing import Any
 
 import yaml
 
-from ..data.activations import PINNABLE_FIELDS
-
 
 def _deep_merge(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
@@ -147,7 +145,10 @@ def resolve_derived(cfg: dict) -> dict:
         )
 
     # Provenance pin (#45): validated here, where a typo is a config error rather
-    # than a key the loader silently never compares.
+    # than a key the loader silently never compares. Imported inside the function
+    # so this module stays torch-free for the login-node tools (gridinfo.py).
+    from ..data.activations import PINNABLE_FIELDS
+
     pin = d.setdefault("pin", {})
     if not isinstance(pin, dict):
         raise ValueError(f"data.pin must be a mapping of {list(PINNABLE_FIELDS)}, got {pin!r}")
