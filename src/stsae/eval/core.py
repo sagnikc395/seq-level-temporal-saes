@@ -13,6 +13,7 @@ import yaml
 from safetensors.torch import load_file
 from torch import Tensor
 
+from ..data.activations import XConvention
 from ..models import build_model
 from ..models.sparsity import check_write_budget, effective_l0, measured_writes, trace_l0
 from ..positions import g_region
@@ -88,6 +89,24 @@ def per_token_attribution(model, acts: Tensor) -> Tensor:
 # ------------------------------------------------------------ downstream loss
 
 
+def patch_outside_sink(hidden: Tensor, replacement: Tensor) -> Tensor:
+    """Splice ``replacement`` (one vector per ``x_s``) back over ``h_{s+1}``,
+    leaving the sink as it was.
+
+    The SAE is defined on ``x_s = c * h_{s+1}`` and never sees position 0, so no
+    patch may touch it -- including the zero-ablation baseline, which would
+    otherwise measure the damage of destroying the sink rather than the SAE's
+    reconstruction error, and inflate the denominator of ``loss_recovered``
+    (#25).
+    """
+    if replacement.shape[1] != hidden.shape[1] - 1:
+        raise ValueError(
+            f"replacement has {replacement.shape[1]} positions, expected {hidden.shape[1] - 1} "
+            "(one per x_s, the window minus the sink)"
+        )
+    return torch.cat([hidden[:, :1], replacement.to(hidden.dtype)], dim=1)
+
+
 @torch.no_grad()
 def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 1.0) -> dict:
     """Patch the SAE reconstruction into the residual stream and measure damage.
@@ -103,7 +122,10 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
     logits_clean = clean.logits
 
     hidden = clean.hidden_states[layer]
-    x = hidden.float() * scale
+    # x_s = c * h_{s+1}: the same convention the loader applies, so the model is
+    # fed what it was trained on and position 0 is not its problem (#25).
+    x = XConvention(scale, drop_sink=True, d_model=hidden.shape[-1],
+                    context=f"loss_recovered L{layer}")(hidden.float())
     recon = model.decode(model.encode(x)) / scale
 
     def patched_ce(replacement: Tensor) -> tuple[float, Tensor]:
@@ -120,8 +142,8 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
             h.remove()
         return float(res.loss), res.logits
 
-    ce_recon, logits_recon = patched_ce(recon.to(hidden.dtype))
-    ce_zero, _ = patched_ce(torch.zeros_like(hidden))
+    ce_recon, logits_recon = patched_ce(patch_outside_sink(hidden, recon))
+    ce_zero, _ = patched_ce(patch_outside_sink(hidden, torch.zeros_like(hidden[:, 1:])))
 
     kl = float(
         F.kl_div(

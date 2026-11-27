@@ -128,6 +128,22 @@ def resolve_derived(cfg: dict) -> dict:
                 f"unknown model.n_atoms sentinel {n_atoms!r}; "
                 "expected an int, 'param_matched' or 'feature_matched'"
             )
+    # x_s = c * h_{s+1} (#25): both settings are resolved here so they are in
+    # config.yaml and metrics.json for every run, and so a typo is a config
+    # error rather than a loader that quietly trains on different x.
+    d = cfg.setdefault("data", {})
+    d.setdefault("drop_sink", True)
+    d.setdefault("scale_c", None)
+    if not isinstance(d["drop_sink"], bool):
+        raise ValueError(f"data.drop_sink must be true or false, got {d['drop_sink']!r}")
+    if d["scale_c"] is not None and not (isinstance(d["scale_c"], (int, float))
+                                        and not isinstance(d["scale_c"], bool)
+                                        and d["scale_c"] > 0):
+        raise ValueError(
+            f"data.scale_c must be null (take the one measured at cache time) or a "
+            f"positive number, got {d['scale_c']!r}"
+        )
+
     k = m.get("k")
     if isinstance(k, str):
         if k == "matched":

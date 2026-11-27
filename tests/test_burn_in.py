@@ -20,7 +20,7 @@ import json
 import pytest
 import torch
 
-from stsae.data.activations import TensorLoader
+from stsae.data.activations import FIXTURE_SCALE_C, TensorLoader
 from stsae.eval.core import evaluate
 from stsae.models import BatchTopKSAE, BatchTopKSAEConfig, ConvSAE, ConvSAEConfig
 from stsae.models.sparsity import recon_loss
@@ -114,7 +114,8 @@ def test_baseline_and_convK8_score_identical_position_sets(tiny_acts):
     for model in (dense, conv):
         m = evaluate(model, TensorLoader(tiny_acts, batch_size=4, seed=3), n_batches=2)
         reported.append((m["burn_in"], m["n_positions_G"]))
-    assert reported[0] == reported[1] == (B_BURN_IN, tiny_acts.shape[1] - B_BURN_IN)
+    # The loader drops the sink, so the position axis is N = L - 1 (#25).
+    assert reported[0] == reported[1] == (B_BURN_IN, N - B_BURN_IN)
 
 
 def test_k1_conv_and_dense_losses_match_on_G():
@@ -161,4 +162,8 @@ def test_metrics_json_records_the_position_set(tiny_acts, tmp_path):
 
     metrics = json.loads((out_dir / "metrics.json").read_text())
     assert metrics["burn_in"] == B_BURN_IN
-    assert metrics["n_positions_G"] == tiny_acts.shape[1] - B_BURN_IN
+    assert metrics["n_positions_G"] == N - B_BURN_IN
+    # ... and the x convention those positions are in, in both indices (#25).
+    assert (metrics["first_position_G"], metrics["last_position_G"]) == (15, 255)
+    assert metrics["drop_sink"] is True
+    assert metrics["scale_c"] == pytest.approx(FIXTURE_SCALE_C)

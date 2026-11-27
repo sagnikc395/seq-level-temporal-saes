@@ -243,6 +243,14 @@ G = { s : 14 ≤ s ≤ 254 }        (B = 2·K_max − 2 = 14, |G| = 241)
 Burn-in positions still go through the encoder and compete in sparsity
 selection; they are out of every metric and out of the loss.
 
+`c` is a **constant**, not a per-batch normalisation: one value per activation
+cache, measured at cache time over the positions that survive the sink drop so
+that `E‖x‖₂ = √d`, and recorded in `metrics.json` with `drop_sink` for every
+run (`data.scale_c: null` takes that value; a number pins it). The loader
+checks the two against each other on its first batch, so keeping the sink while
+using the standard `c` is an error rather than a quietly different `x`. Convert
+between `s` and `p` with `positions.index_to_position`, never by hand.
+
 ## Results schema (frozen)
 
 ```

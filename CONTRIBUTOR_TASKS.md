@@ -146,8 +146,9 @@ contract both other stages consume**.
   proposal and #4 both say `{1,2,4,6,8}`.
 - `train/config.py:resolve_derived` passes an unknown sentinel through instead
   of raising (#4).
-- `train/loop.py` writes no `burn_in`, `|G|`, `measured_writes_mean`, `scale_c`
-  or package versions into `metrics.json` (#26, #27; PLAN.md 8 asks for versions).
+- `train/loop.py` writes no package versions into `metrics.json` (PLAN.md 8 asks
+  for them); `burn_in`, `|G|`, `measured_writes_mean`, `scale_c` and `drop_sink`
+  are there now (#26, #27, #25).
 - `eval/core.py:load_run` raises a bare `KeyError` when `threshold` is absent;
   #28 and #31 both want a named, loud failure.
 
