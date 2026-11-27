@@ -161,6 +161,25 @@ inputs are real exactly when $s \ge 2K-2$.
 4. **Cost of overlap.** Explaining one event with two clips costs twice the
    sparsity budget, which discourages redundant overlap.
 
+**The one position contract (#41).** Three indices exist and all three stages
+touch all three, so each stored field names exactly one of them. `src/stsae/positions.py`
+is the only home for the conversions (`index_to_position`, `position_to_index`,
+`in_G`, `require_in_G`, `burn_in_mask`, `g_region`); a second copy anywhere in
+the tree fails `tests/test_positions.py`.
+
+| Index | Range | Means | Stored in |
+|---|---|---|---|
+| $p$ | $0 \dots 255$ | original token position, $p=0$ is the attention sink | `data/behaviors/*.jsonl` `span` and `t`; Stage 2's `InjectionSpec.start`; `token_ids` offsets in the activation shards |
+| $s$ | $0 \dots 254$ | SAE index, $x_s = c\,h_{s+1}$, so $s = p-1$ | the position axis of every `[B, M, L]` activation and of `W_enc`/`W_dec`'s kernels |
+| $\tau$ | $0 \dots K-1$ | lag inside a window or kernel, never an absolute position | `results/stage2/regeneration.csv` `tau`; the $K$ axis of `dictionary.safetensors` |
+| $G$ | $s \in [14, 254] \Leftrightarrow p \in [15, 255]$ | the loss/metric set | every number in `results/stage3/core.csv`; `measured_writes_mean` is the mean over it |
+
+Stage 1 and Stage 2 both drop a record whose `span` starts at $p < 15$ and log
+the count — Stage 2 through `data/behaviors.py:filter_spans_in_G`, Stage 1
+through its label-blind unit drop over the same `G_MIN_P`, which `FREEZE.yaml`
+pins. A dataset with nothing left raises an error naming the position. Grading a span inside the burn-in would score it against positions no
+Stage 3 model ever fit, and the number that comes out looks plausible.
+
 ## 4. Evaluation
 
 Conv-SAE vs a matched BatchTopK SAE on **Pythia-160M, layer 8**, Pile

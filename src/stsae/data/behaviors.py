@@ -5,7 +5,10 @@ One record per example, one JSON object per line in ``data/behaviors/<behavior>.
 
     {text, token_ids, span: [start, end], label, behavior, doc_id}
 
-``span`` is a half-open token range into ``token_ids``: ``0 <= start < end <= len(token_ids)``.
+``span`` is a half-open token range into ``token_ids``, in **original token
+positions p** (``p = 0`` is the attention sink): ``0 <= start < end <= len(token_ids)``.
+Stage 3's SAE index is ``s = p - 1``; ``filter_spans_in_G`` is the one filter both
+stages run before a span becomes a number (#41, PLAN.md 3.3).
 Extra keys are allowed and passed through untouched (the Stage 1 builders add
 pair ids, splits, entity metadata); the six keys above are the contract.
 
@@ -21,6 +24,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Iterable, TypedDict
+
+from ..positions import G_MIN_P, require_in_G
 
 REQUIRED_FIELDS = ("text", "token_ids", "span", "label", "behavior", "doc_id")
 
@@ -85,3 +90,28 @@ def read_jsonl(path: str | Path) -> list[BehaviorRecord]:
             except ValueError as e:
                 raise ValueError(f"{path}:{lineno}: {e}") from e
     return out
+
+
+def filter_spans_in_G(records: Iterable[dict], source: str = "records") -> tuple[list[BehaviorRecord], list[int]]:
+    """Drop every record whose span starts in the burn-in, return ``(kept, dropped)``.
+
+    ``dropped`` holds the offending ``span[0]`` positions, and the count is
+    printed, because a silent drop and a silent off-by-one look the same from
+    the table (#41).  The error naming the position comes from
+    ``require_in_G``, raised when nothing survives -- a whole dataset at
+    ``p < 15`` is a convention mismatch, not a thin dataset.
+    """
+    kept: list[BehaviorRecord] = []
+    dropped: list[int] = []
+    for rec in records:
+        start = validate(rec)["span"][0]
+        if start >= G_MIN_P:
+            kept.append(rec)  # type: ignore[arg-type]
+        else:
+            dropped.append(start)
+    if dropped:
+        print(f"[{source}] position filter: dropped {len(dropped)}/{len(dropped) + len(kept)} "
+              f"records whose span starts at p < {G_MIN_P}", flush=True)
+        if not kept:
+            require_in_G(dropped[0], f"{source}: every span starts outside G; first span start")
+    return kept, dropped
