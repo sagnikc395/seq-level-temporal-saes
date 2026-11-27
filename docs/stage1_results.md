@@ -37,6 +37,28 @@ The control reads the single position plus K−1 positions from an unrelated doc
 
 How to read it: the control is a separately regularised probe with about four times as many inputs and it picked a different regularisation strength, so scoring lower out of sample does not by itself show an error. G is computed against the larger of the two probes inside every resample, so for these behaviors G is measured against the single probe and is unchanged by the flag. The check changes no verdict. The CSV has no column for it (the schema is frozen), so it is reported here and in the saved JSON. The deduped model was not re-run for this check.
 
+## K sweep and layer profile (descriptive)
+
+Added after the result, both descriptive: they carry no verdict and no Holm p-value (`PREREGISTRATION.md` sections 2 and 7.4), and a descriptive number is not promoted to a claim without an amendment row. They are rows of `results/stage1/gap.csv`. Non-deduped model, B = 10000, same seed and cluster draws as the main run.
+
+**K sweep, layer 8** (the BH reader's frozen descriptive family, m = 6, q level 0.05; saved output `docs/stage1_evidence/raw/bh_A_v1_20261109.json`). The CSV carries the uncorrected p in `raw_p` and `n_tests` = 6; the BH q-values stay in that JSON.
+
+| Behavior | K = 2 | K = 4 (primary) | K = 6 | K = 8 |
+|---|---|---|---|---|
+| Structural G (95% interval) | +0.001 (−0.018, +0.020) | +0.029 (+0.015, +0.042) | +0.048 (+0.034, +0.061) | +0.067 (+0.052, +0.082) |
+| Entities G (95% interval) | +0.002 (−0.007, +0.011) | −0.041 (−0.064, −0.019) | −0.045 (−0.068, −0.023) | −0.043 (−0.068, −0.022) |
+
+For structural, G grows with K (+0.048 at K = 6 and +0.067 at K = 8, intervals clear of zero). These are inflated by design: the single-position baseline is limited to offsets 0 to 3 (the pre-registered τ ≤ 3), while a K = 6 or 8 window also sees offsets 4 to 7. On the select split, structural's single probes at offsets 4 to 7 score 0.776 to 0.786 against 0.779 for the chosen τ* = 3, so the baseline would be about 0.007 AUROC higher if it were allowed those offsets; no adjusted G was computed. The pre-registered primary is K = 4 and stays inconclusive; the 0.03 bar belongs to that test and is not applied to these rows, and promoting K = 6 or 8 to a claim would need an amendment row in `PREREGISTRATION.md` section 10. The planted-gain check (below) says this pipeline understates a real gain, which pulls the other way. For entities, the best single probe already scores about 0.97 (at or above the ceiling at layers 4 and 8, 0.966 at layer 11), which leaves little room for a window to add anything.
+
+**Layer profile, K = 4** (`src/stsae/measure/gap_layers.py`: the layer's saved scores go through `gap.py`'s own bootstrap as its layer-8 sweep, with layer 0 subtracted for entities as `gap.py` does; run with layer 8 it reproduced every committed value exactly first; saved output `docs/stage1_evidence/raw/gap_layers_A_20261126.json`).
+
+| Behavior | Layer 4 | Layer 8 | Layer 11 |
+|---|---|---|---|
+| Structural G (95% interval) | +0.018 (+0.004, +0.033) | +0.029 (+0.015, +0.042) | +0.032 (+0.018, +0.046) |
+| Entities G (95% interval) | −0.037 (−0.057, −0.019) | −0.041 (−0.064, −0.019) | −0.032 (−0.061, −0.007) |
+
+Each layer uses its own best single position (τ* = 3 for structural, 0 for entities) chosen on the select split. Entities' G is negative mostly because G subtracts the layer-0 gap (+0.031 to +0.038): the layer-8 window-minus-baseline term alone is about zero at layers 4, 8 and 11 (+0.0003, −0.003, +0.005; column `D_L8`), so the window probe does not hurt, the layer-0 baseline is simply higher. The "regularization at the edge" flag is raised at every layer because the layer-0 sanity probes sit at the edge.
+
 ## What we found about the test itself
 
 After the run, a review by a separate reviewer session looked at whether the test could have answered the question at all:
