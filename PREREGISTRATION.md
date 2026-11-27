@@ -400,6 +400,7 @@ ticket that creates it is named.
 | `results/stage3/core.csv` | `motif_frac_onset` | fraction of kernels classified `onset` | #32 |
 | `results/stage3/core.csv` | `ci_lo` | 95% lower bound over seeds | #31 |
 | `results/stage3/core.csv` | `ci_hi` | 95% upper bound over seeds | #31 |
+| `results/stage3/core.csv` | `n_tests` | family size used for the BH correction over the Stage 3 secondary family | #44 |
 | `results/stage3/core.csv` | `git_sha` | provenance | #31 |
 
 ---

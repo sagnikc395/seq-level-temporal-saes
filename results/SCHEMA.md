@@ -127,4 +127,5 @@ Conventions, all five files:
 | `motif_frac_onset` | num | yes | fraction of kernels classified `onset` | #32 |
 | `ci_lo` | num | yes | 95% lower bound over seeds | #31 |
 | `ci_hi` | num | yes | 95% upper bound over seeds | #31 |
+| `n_tests` | num | yes | family size used for the BH correction over the Stage 3 secondary family (K x arm); empty on the primary row | #44 |
 | `git_sha` | txt | yes | provenance | #31 |
