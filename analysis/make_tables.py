@@ -130,6 +130,7 @@ SCHEMA: dict[str, dict[str, dict[str, str]]] = {
         "required": {
             "area_natural": NUM, "area_shuffled": NUM, "delta_e": NUM, "rho": NUM,
             "ci_lo": NUM, "ci_hi": NUM, "seed": NUM, "decision": TXT,
+            "rho_post_warmup": NUM, "final_gap": NUM,
         },
         "optional": {"git_sha": TXT},
     },

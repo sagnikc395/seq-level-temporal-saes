@@ -12,15 +12,18 @@ import torch
 from torch import Tensor
 
 
-def batch_topk(pre_acts: Tensor, k: int) -> Tensor:
-    """Keep the ``k * B * L`` largest positive pre-activations in the batch.
+def batch_topk(pre_acts: Tensor, k: float) -> Tensor:
+    """Keep the ``round(k * B * L)`` largest positive pre-activations in the batch.
+
+    ``k`` may be fractional: K=8 at an effective L0 of 20 needs k = 20/8 = 2.5, which an integer k cannot express.
+    The cast is exact for any integer ``k``.
 
     Sparsity is enforced over the flattened ``(m, t)`` axis pooled across the
     batch, so individual positions may use more or fewer than ``k`` atoms while
     the batch mean is exactly ``k`` (the BatchTopK definition of Bussmann et al.).
     """
     b, m, ell = pre_acts.shape
-    n_total = k * b * ell
+    n_total = int(round(k * b * ell))
     if n_total >= pre_acts.numel():
         return torch.relu(pre_acts)
     # Pool over the batch: a single threshold for the whole step.

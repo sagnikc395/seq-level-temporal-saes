@@ -264,6 +264,20 @@ def main() -> None:
 # ---------------------------------------------------------------------- read
 
 
+def permute_within_windows(x: torch.Tensor, gen: torch.Generator, start: int = 0) -> torch.Tensor:
+    """Independently permute positions ``start..L-1`` of every window in ``x [B, L, d]``; windows are never mixed.
+
+    The only deliberate violation of "windows, not tokens" (CLAUDE.md): it exists for the epiplexity comparison (#16),
+    where it removes token order while keeping each window's set of vectors.  ``start`` should be ``K - 1``, the first
+    position the loss scores (the burn-in is excluded from the loss), so that both orderings score exactly the same vectors
+    at every step; positions before it are left in place.  ``gen`` is separate from the loader's own RNG on purpose, so the
+    stream of windows is identical with and without the flag.
+    """
+    tail = x[:, start:]
+    idx = torch.argsort(torch.rand(tail.shape[0], tail.shape[1], generator=gen), dim=1).to(x.device)
+    return torch.cat([x[:, :start], tail.gather(1, idx[..., None].expand(-1, -1, x.shape[-1]))], dim=1)
+
+
 class CachedShardLoader:
     """Infinite batch iterator over cached windows, shuffled at window level."""
 
@@ -277,6 +291,9 @@ class CachedShardLoader:
         dtype: torch.dtype = torch.bfloat16,
         scale: float | None = None,
         drop_sink: bool = False,
+        shuffle_tokens: bool = False,
+        shuffle_from: int = 0,
+        perm_seed: int | None = None,   # shuffle generator seed; default seed (C3 varies it with the window stream fixed)
     ):
         self.root = Path(root)
         self.meta = CacheMeta.load(self.root)
@@ -287,6 +304,9 @@ class CachedShardLoader:
         self.device = device
         self.dtype = dtype
         self.rng = random.Random(seed)
+        self.shuffle_tokens = shuffle_tokens
+        self.shuffle_from = shuffle_from
+        self.perm_gen = torch.Generator().manual_seed((seed if perm_seed is None else perm_seed) + 1_000_003)   # never touches self.rng
         self.shards = sorted(self.root.glob("shard_*.safetensors"))
         if not self.shards:
             raise FileNotFoundError(f"no shards under {self.root}")
@@ -323,6 +343,8 @@ class CachedShardLoader:
         x = torch.stack(chunk).to(self.device, dtype=self.dtype, non_blocking=True)
         if self.drop_sink:
             x = x[:, 1:]            # x_s = c * h_{s+1}; position 0 is the sink
+        if self.shuffle_tokens:
+            x = permute_within_windows(x, self.perm_gen, self.shuffle_from)   # after the sink drop, so the sink vector stays out
         return x * self.scale
 
 
@@ -407,8 +429,12 @@ class TensorLoader:
 
     def __init__(self, acts: torch.Tensor, batch_size: int = 8, seed: int = 0, device: str = "cpu",
                  dtype: torch.dtype = torch.float32, scale: float | None = None,
-                 drop_sink: bool = False):
+                 drop_sink: bool = False, shuffle_tokens: bool = False, shuffle_from: int = 0,
+                 perm_seed: int | None = None):
         self.acts = acts[:, 1:] if drop_sink else acts
+        self.shuffle_tokens = shuffle_tokens
+        self.shuffle_from = shuffle_from
+        self.perm_gen = torch.Generator().manual_seed((seed if perm_seed is None else perm_seed) + 1_000_003)
         self.batch_size = batch_size
         self.device = device
         self.dtype = dtype
@@ -424,7 +450,8 @@ class TensorLoader:
         while True:
             idx = torch.randperm(n, generator=self.g)
             for i in range(0, n - self.batch_size + 1, self.batch_size):
-                yield self.acts[idx[i : i + self.batch_size]].to(self.device, dtype=self.dtype) * self.scale
+                x = self.acts[idx[i : i + self.batch_size]].to(self.device, dtype=self.dtype)
+                yield (permute_within_windows(x, self.perm_gen, self.shuffle_from) if self.shuffle_tokens else x) * self.scale
 
 
 def build_loader(cfg: dict, device: str, seed: int = 0):

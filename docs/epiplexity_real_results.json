@@ -1,0 +1,173 @@
+{
+ "note": "filtered logs (grep -E '^node=|resumed from|^{\"step\"' on ~/stsae_epi/logs/epi-<job>.out, fetched via ssh); sha256 of the filtered files. Originals on the cluster are the durable source.",
+ "pairs": [
+  {
+   "area_natural": 1992664743.1862295,
+   "area_shuffled": 1816700618.8546743,
+   "delta_e": 175964124.33155513,
+   "rho": 0.09685917564253951,
+   "rho_post_warmup": 0.17989108864823397,
+   "final_gap": 0.06532096362813167,
+   "seed": 0,
+   "ci_lo": 0.09075664019179458,
+   "ci_hi": 0.16679056951235083,
+   "decision": "go"
+  },
+  {
+   "area_natural": 2101355152.3910058,
+   "area_shuffled": 1785761876.729421,
+   "delta_e": 315593275.66158485,
+   "rho": 0.17672752441080566,
+   "rho_post_warmup": 0.3983997573682125,
+   "final_gap": 0.08985238927240724,
+   "seed": 1,
+   "ci_lo": 0.09075664019179458,
+   "ci_hi": 0.16679056951235083,
+   "decision": "go"
+  },
+  {
+   "area_natural": 1996824698.1417682,
+   "area_shuffled": 1801410420.114329,
+   "delta_e": 195414278.02743912,
+   "rho": 0.10847848765915147,
+   "rho_post_warmup": 0.20391060588003604,
+   "final_gap": 0.10793439485357204,
+   "seed": 2,
+   "ci_lo": 0.09075664019179458,
+   "ci_hi": 0.16679056951235083,
+   "decision": "go"
+  },
+  {
+   "area_natural": 2152644504.716971,
+   "area_shuffled": 1907597148.5741878,
+   "delta_e": 245047356.14278316,
+   "rho": 0.128458650887553,
+   "rho_post_warmup": 0.2593702791184182,
+   "final_gap": 0.0631982806537964,
+   "seed": 3,
+   "ci_lo": 0.09075664019179458,
+   "ci_hi": 0.16679056951235083,
+   "decision": "go"
+  },
+  {
+   "area_natural": 1970584123.2931912,
+   "area_shuffled": 1738734047.6318595,
+   "delta_e": 231850075.66133165,
+   "rho": 0.13334418566031384,
+   "rho_post_warmup": 0.2630825058724372,
+   "final_gap": 0.09159311357576005,
+   "seed": 4,
+   "ci_lo": 0.09075664019179458,
+   "ci_hi": 0.16679056951235083,
+   "decision": "go"
+  }
+ ],
+ "decomposition": [
+  {
+   "seed": 0,
+   "node_n": "cook035.cs.umass.edu",
+   "curve": -472063616.90625,
+   "offset": 648027741.2378054,
+   "delta_e": 175964124.33155537,
+   "curve_share": -2.6827264858646847,
+   "offset_share": 3.6827264858646847,
+   "Lf_nat": 185.46851876111535,
+   "Lf_shuf": 198.43016858604867,
+   "mse_diff_first_half": -114534476.75,
+   "mse_diff_second_half": -357529140.15625
+  },
+  {
+   "seed": 1,
+   "node_n": "cook035.cs.umass.edu",
+   "curve": -590593096.0,
+   "offset": 906186371.6615853,
+   "delta_e": 315593275.66158533,
+   "curve_share": -1.871374143704191,
+   "offset_share": 2.871374143704191,
+   "Lf_nat": 183.59735330721227,
+   "Lf_shuf": 201.72261196229516,
+   "mse_diff_first_half": -162383131.75,
+   "mse_diff_second_half": -428209964.25
+  },
+  {
+   "seed": 2,
+   "node_n": "cook036.cs.umass.edu",
+   "curve": -891542581.5,
+   "offset": 1086956859.5274386,
+   "delta_e": 195414278.02743864,
+   "curve_share": -4.562320576057478,
+   "offset_share": 5.562320576057478,
+   "Lf_nat": 179.68669798316026,
+   "Lf_shuf": 201.4276718511814,
+   "mse_diff_first_half": -321285492.875,
+   "mse_diff_second_half": -570257088.625
+  },
+  {
+   "seed": 3,
+   "node_n": "cook036.cs.umass.edu",
+   "curve": -385835650.1875,
+   "offset": 630883006.3302835,
+   "delta_e": 245047356.14278352,
+   "curve_share": -1.5745350460450687,
+   "offset_share": 2.5745350460450687,
+   "Lf_nat": 187.0500943563818,
+   "Lf_shuf": 199.66882051297318,
+   "mse_diff_first_half": -85542173.0625,
+   "mse_diff_second_half": -300293477.125
+  },
+  {
+   "seed": 4,
+   "node_n": "cook038.cs.umass.edu",
+   "curve": -688746570.59375,
+   "offset": 920596646.2550818,
+   "delta_e": 231850075.66133177,
+   "curve_share": -2.9706549313350945,
+   "offset_share": 3.9706549313350945,
+   "Lf_nat": 182.62224200489075,
+   "Lf_shuf": 201.03573050150058,
+   "mse_diff_first_half": -219670269.0625,
+   "mse_diff_second_half": -469076301.53125
+  }
+ ],
+ "leave_one_out_rho_mean_lo_hi": {
+  "0": [
+   0.1368,
+   0.091,
+   0.1825
+  ],
+  "1": [
+   0.1168,
+   0.0896,
+   0.144
+  ],
+  "2": [
+   0.1338,
+   0.0816,
+   0.1861
+  ],
+  "3": [
+   0.1289,
+   0.0726,
+   0.1851
+  ],
+  "4": [
+   0.1276,
+   0.0716,
+   0.1837
+  ]
+ },
+ "log_sha256": {
+  "epi-3179.out": "2d74c8d688fe22611e4901da1cb94a0ddd3bc0f27ebb8b3ec823a73f724f9337",
+  "epi-3180.out": "e489dc1740998c5e52e0e9430ca2f9b2509224df2eb19c0ef92365f506119bc6",
+  "epi-3181.out": "f135d7714c32c00f841aa5ca6bcaf52efe91417bcd0b5bf4b39a6808ef0f559b",
+  "epi-3182.out": "00ede4fb946a7c3e083eb7e81945e169387fb425b479317c4516b3217f71cd52",
+  "epi-3183.out": "19cb28d7796d9d7b417e3500cbd2befa45cf9b0472b685b614199690bf8e64bf",
+  "epi-3184.out": "c8e88fe766683d5a30c9d5271298949559c2e745c89d474ac522b0d54aabaf3c",
+  "epi-3185.out": "1c5e000c3c06aecd33addfb9e7009bba87d969b512ba56d7456f8a152916827e",
+  "epi-3186.out": "9d64947142ba761a60fd62827697222cf44bab6d89e7c5d401b72df7c5619470",
+  "epi-3187.out": "6566a6eb94ff4a3459df9120dc50c80eb46a40c28453870063edf644cf4bd7d9",
+  "epi-3188.out": "5ece96c74f9745a3a7395e165cf1790bc34c3d29f189bb5ecfd3297f710d3dd6"
+ },
+ "epiplexity_py_sha256_prefix": "d2c80de95760",
+ "amendment_v2_sha256": "73f61964551692cb7db197e598cce68e0cce7a07df57cab6f562cbe2e5463ee7"
+}
