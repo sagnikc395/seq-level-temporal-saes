@@ -28,6 +28,7 @@ def main() -> None:
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--model-revision", default="main", help="resolved to a commit sha and pinned in meta.json (#45)")
     ap.add_argument("--dataset-revision", default="main")
+    ap.add_argument("--dataset-config", default="", help="dataset config name; recorded in meta.json (#45)")
     args = ap.parse_args()
 
     n_windows = args.tokens // args.window_len
@@ -54,6 +55,7 @@ def main() -> None:
         seed=args.seed,
         model_revision=args.model_revision,
         dataset_revision=args.dataset_revision,
+        dataset_config=args.dataset_config,
     )
 
 

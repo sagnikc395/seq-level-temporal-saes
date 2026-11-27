@@ -55,7 +55,15 @@ def main() -> None:
                 args.acts, batch_size=args.batch_size, device=args.device,
                 dtype=torch.float32, seed=1234,
             )
-            metrics.update(evaluate(model, loader, n_batches=args.n_batches))
+            # The write budget is a hard gate here too, except for the one
+            # grid block that sweeps k off-budget on purpose (#27).
+            acct = cfg.get("accounting", {})
+            enforced = bool(acct.get("enforce_write_budget", True))
+            metrics.update(evaluate(
+                model, loader, n_batches=args.n_batches,
+                write_target=float(acct.get("effective_l0_target", 20)) if enforced else None,
+                write_tol=float(acct.get("write_tolerance", 0.1)),
+            ))
         metrics.update(taxonomy(model.kernels()))
 
         if args.acts and not args.skip_downstream:

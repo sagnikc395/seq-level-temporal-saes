@@ -13,8 +13,10 @@ import yaml
 from safetensors.torch import load_file
 from torch import Tensor
 
+from ..data.activations import XConvention
 from ..models import build_model
-from ..models.sparsity import effective_l0, trace_l0
+from ..models.sparsity import check_write_budget, effective_l0, measured_writes, trace_l0
+from ..positions import g_region
 
 
 # ------------------------------------------------------------------ loading
@@ -87,6 +89,24 @@ def per_token_attribution(model, acts: Tensor) -> Tensor:
 # ------------------------------------------------------------ downstream loss
 
 
+def patch_outside_sink(hidden: Tensor, replacement: Tensor) -> Tensor:
+    """Splice ``replacement`` (one vector per ``x_s``) back over ``h_{s+1}``,
+    leaving the sink as it was.
+
+    The SAE is defined on ``x_s = c * h_{s+1}`` and never sees position 0, so no
+    patch may touch it -- including the zero-ablation baseline, which would
+    otherwise measure the damage of destroying the sink rather than the SAE's
+    reconstruction error, and inflate the denominator of ``loss_recovered``
+    (#25).
+    """
+    if replacement.shape[1] != hidden.shape[1] - 1:
+        raise ValueError(
+            f"replacement has {replacement.shape[1]} positions, expected {hidden.shape[1] - 1} "
+            "(one per x_s, the window minus the sink)"
+        )
+    return torch.cat([hidden[:, :1], replacement.to(hidden.dtype)], dim=1)
+
+
 @torch.no_grad()
 def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 1.0) -> dict:
     """Patch the SAE reconstruction into the residual stream and measure damage.
@@ -102,7 +122,10 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
     logits_clean = clean.logits
 
     hidden = clean.hidden_states[layer]
-    x = hidden.float() * scale
+    # x_s = c * h_{s+1}: the same convention the loader applies, so the model is
+    # fed what it was trained on and position 0 is not its problem (#25).
+    x = XConvention(scale, drop_sink=True, d_model=hidden.shape[-1],
+                    context=f"loss_recovered L{layer}")(hidden.float())
     recon = model.decode(model.encode(x)) / scale
 
     def patched_ce(replacement: Tensor) -> tuple[float, Tensor]:
@@ -119,8 +142,8 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
             h.remove()
         return float(res.loss), res.logits
 
-    ce_recon, logits_recon = patched_ce(recon.to(hidden.dtype))
-    ce_zero, _ = patched_ce(torch.zeros_like(hidden))
+    ce_recon, logits_recon = patched_ce(patch_outside_sink(hidden, recon))
+    ce_zero, _ = patched_ce(patch_outside_sink(hidden, torch.zeros_like(hidden[:, 1:])))
 
     kl = float(
         F.kl_div(
@@ -171,27 +194,50 @@ def dictionary_stability(kernels_a: Tensor, kernels_b: Tensor) -> float:
 
 
 @torch.no_grad()
-def evaluate(model, loader, n_batches: int = 64) -> dict:
-    """Architecture-agnostic core metrics over ``n_batches`` from ``loader``."""
+def evaluate(
+    model,
+    loader,
+    n_batches: int = 64,
+    write_target: float | None = None,
+    write_tol: float = 0.1,
+) -> dict:
+    """Architecture-agnostic core metrics over ``n_batches`` from ``loader``.
+
+    ``write_target`` (the baseline's 20) turns the write-budget check on: the
+    measured mean ``n_s`` over ``G`` is always reported, and with a target set a
+    drift beyond ``write_tol`` aborts (PLAN.md 3.3).  Entry points pass the
+    target from ``accounting``; callers probing an off-budget model on purpose
+    leave it ``None``.
+    """
     model.eval()
     kw = getattr(model.cfg, "kernel_width", 1)
-    acc = {"fve": 0.0, "cos_sim": 0.0, "smoothness": 0.0, "trace_l0": 0.0, "effective_l0": 0.0}
+    k_max = int(getattr(model.cfg, "k_max", 8))
+    acc = {"fve": 0.0, "cos_sim": 0.0, "smoothness": 0.0, "trace_l0": 0.0,
+           "effective_l0": 0.0, "measured_writes_mean": 0.0}
     alive = None
     it = iter(loader)
     for _ in range(n_batches):
         x = next(it).float()
         acts = model.encode(x, use_threshold=True)
         x_hat = model.decode(acts)
-        valid = slice(kw - 1, None) if getattr(model.cfg, "causal", True) else slice(None)
-        acc["fve"] += fve(x[:, valid], x_hat[:, valid])
-        acc["cos_sim"] += cos_sim(x[:, valid], x_hat[:, valid])
-        acc["smoothness"] += smoothness(per_token_attribution(model, acts)[:, valid])
+        # Every reconstruction metric is read off G -- the same positions for
+        # every arm and every K, including K=1 (PLAN.md 3.3, #26).
+        g = g_region(x.shape[1], k_max)
+        acc["fve"] += fve(x[:, g], x_hat[:, g])
+        acc["cos_sim"] += cos_sim(x[:, g], x_hat[:, g])
+        acc["smoothness"] += smoothness(per_token_attribution(model, acts)[:, g])
         acc["trace_l0"] += float(trace_l0(acts))
         acc["effective_l0"] += float(effective_l0(acts, kw))
+        acc["measured_writes_mean"] += measured_writes(acts, kw, k_max)[0]
         fired = (acts != 0).float().sum(dim=(0, 2))
         alive = fired if alive is None else alive + fired
     out = {k: v / n_batches for k, v in acc.items()}
     out["frac_alive"] = frac_alive(alive)
+    # Which positions the numbers above were measured on, recorded next to them.
+    out["burn_in"] = g.start
+    out["n_positions_G"] = len(range(x.shape[1])[g])
+    if write_target is not None:
+        check_write_budget(out["measured_writes_mean"], write_target, write_tol, context="eval")
     return out
 
 

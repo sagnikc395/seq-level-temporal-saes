@@ -30,6 +30,12 @@ Conventions, all five files:
 - **`git_sha` is required wherever a number could reach the paper.** The committed
   example rows carry `git_sha: example`, and `make_tables.py` warns on them the
   way it warns on `results/dummy-*/`.
+- **Position-bearing columns name one index.** `tau` is a lag inside a window
+  ($0 \dots K-1$), never an absolute position; Stage 3's numbers are all over
+  `G` ($s \in [14, 254]$, i.e. $p \in [15, 255]$). Original token positions `p`
+  appear only in `data/behaviors/*.jsonl` (`span`, `t`), never in these CSVs.
+  `PLAN.md` 3.3 ("The one position contract") is the table, and
+  `src/stsae/positions.py` is the only code that converts between them (#41).
 - Example CSVs live at these exact paths so `--stage N` works on a fresh
   checkout with no runs; a real run overwrites them.
 
@@ -123,4 +129,5 @@ Conventions, all five files:
 | `motif_frac_onset` | num | yes | fraction of kernels classified `onset` | #32 |
 | `ci_lo` | num | yes | 95% lower bound over seeds | #31 |
 | `ci_hi` | num | yes | 95% upper bound over seeds | #31 |
+| `n_tests` | num | yes | family size used for the BH correction over the Stage 3 secondary family (K x arm); empty on the primary row | #44 |
 | `git_sha` | txt | yes | provenance | #31 |

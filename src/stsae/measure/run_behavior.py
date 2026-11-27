@@ -24,7 +24,7 @@ import yaml
 
 from stsae.measure import probes
 from stsae.measure.features import RecordBatch
-from stsae.positions import in_G
+from stsae.positions import G_MIN_P
 
 
 class LoaderResult(tuple):
@@ -193,7 +193,7 @@ def load_and_verify_freeze_file(freeze_path: Path) -> dict[str, Any]:
     if int(freeze.get("tau_max", 0)) != 7:
         raise ValueError(f"FREEZE tau_max must be 7, got {freeze.get('tau_max')}")
 
-    if int(freeze.get("g_min_p", 0)) != 15:
+    if int(freeze.get("g_min_p", 0)) != G_MIN_P:
         raise ValueError(f"FREEZE g_min_p must be 15, got {freeze.get('g_min_p')}")
 
     if list(freeze.get("hooks", [])) != [0, 4, 9, 11]:
@@ -240,7 +240,12 @@ def _get_t_val(rec: dict[str, Any], behavior: str, idx: int) -> int:
 
 
 def _is_bad_record(rec: dict[str, Any], behavior: str, idx: int, g_min_p: int) -> bool:
-    """Check if record has span[0] < g_min_p or t < g_min_p (label-blind)."""
+    """Check if record has span[0] < g_min_p or t < g_min_p (label-blind).
+
+    ``g_min_p`` is FREEZE.yaml's knob and is pinned to the contract's
+    ``G_MIN_P``, so this rejects exactly the spans Stage 2's
+    ``filter_spans_in_G`` rejects (#41).
+    """
     t_val = _get_t_val(rec, behavior, idx)
     if t_val < g_min_p:
         return True
@@ -256,7 +261,7 @@ def load_behavior_dataset(
     behavior: str,
     input_file: Path,
     check_documented_counts: bool = True,
-    g_min_p: int = 15,
+    g_min_p: int = G_MIN_P,
 ) -> LoaderResult:
     """Parse frozen jsonl and construct RecordBatch field arrays per behavior rules."""
     records: list[dict[str, Any]] = []

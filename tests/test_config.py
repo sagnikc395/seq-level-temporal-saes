@@ -10,9 +10,11 @@ from __future__ import annotations
 import pytest
 import yaml
 
+from stsae.data.activations import PINNABLE_FIELDS
 from stsae.train.config import expand_grid, load_config, resolve_derived
 
-ACCOUNTING = {"budget_atoms": 16384, "effective_l0_target": 20, "k_max": 8, "burn_in": 14}
+ACCOUNTING = {"budget_atoms": 16384, "effective_l0_target": 20, "k_max": 8, "burn_in": 14,
+               "write_tolerance": 0.1, "enforce_write_budget": True}
 
 
 def _cfg(**model) -> dict:
@@ -27,7 +29,7 @@ def test_param_and_l0_matching_known_answer():
 
 @pytest.mark.parametrize(
     "kw,n_atoms,k",
-    [(1, 16384, 20), (2, 8192, 10), (4, 4096, 5), (6, 2730, 3), (8, 2048, 2)],
+    [(1, 16384, 20), (2, 8192, 10), (4, 4096, 5), (6, 2730, 3.3333), (8, 2048, 2.5)],
 )
 def test_every_K_in_the_sweep_resolves(kw, n_atoms, k):
     cfg = resolve_derived(_cfg(kernel_width=kw, n_atoms="param_matched", k="matched"))
@@ -73,6 +75,14 @@ def test_grid_is_the_shape_its_comment_claims():
     assert not any(r.get("_block", "").startswith(("conv_feature_matched", "conv_tied")) for r in rows)
 
 
+def test_an_index_past_the_end_is_refused_naming_it():
+    """The append-only rule's teeth (#52): the one-time reset at 43302c6 shrank
+    the index space, so an array id from a stale submit must stop before it
+    trains the wrong row -- and the message has to name the index."""
+    with pytest.raises(IndexError, match="36"):
+        load_config("configs/base.yaml", "configs/grid.yaml", 36)
+
+
 def test_base_config_is_in_scope():
     cfg = load_config("configs/base.yaml")
     assert cfg["accounting"] == ACCOUNTING
@@ -88,3 +98,13 @@ def test_headline_block_covers_the_proposals_K_set():
         if load_config("configs/base.yaml", "configs/grid.yaml", i).get("_block") == "conv_headline"
     }
     assert ks == {1, 2, 4, 6, 8}
+
+
+def test_the_provenance_pin_defaults_to_unpinned_and_rejects_a_typo():
+    """Known answer: every pinnable field is present and null in the base config,
+    so an unpinned run loads any cache. Must fail: a misspelled pin field is a
+    config error, not a key the loader silently never compares (#45)."""
+    cfg = load_config("configs/base.yaml")
+    assert cfg["data"]["pin"] == dict.fromkeys(PINNABLE_FIELDS)
+    with pytest.raises(ValueError, match=r"unknown data.pin field\(s\) \['model_sha'\]"):
+        load_config("configs/base.yaml", overrides=["data.pin.model_sha=abc"])

@@ -21,7 +21,7 @@ import numpy as np
 
 from stsae.data.windows import doc_ids, pack_windows
 
-FIXTURE_VERSION = 2
+FIXTURE_VERSION = 3  # 3: position 0 carries the attention sink (#25)
 SYNTH_VOCAB, SYNTH_EOS = 50_304, 0  # pythia-160m tokenizer
 
 OUT = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "tiny_acts.npz"
@@ -42,6 +42,14 @@ def synthetic(n_windows: int, window_len: int, d_model: int, seed: int) -> np.nd
             t = rng.integers(0, window_len - kw)
             amp = float(abs(rng.normal(3.0, 1.0)))
             x[w, t : t + kw] += amp * motifs[m]
+
+    # Position 0 is the attention sink: in a real residual stream its norm is
+    # ~10x every other position.  The fixture has to carry that, or dropping it
+    # (#25) is untested and the fixed scale c cannot be checked against
+    # sqrt(d) -- the sink alone moves E||x|| by ~3.5%.
+    sink = rng.standard_normal((n_windows, d_model)).astype(np.float32)
+    sink /= np.linalg.norm(sink, axis=1, keepdims=True)
+    x[:, 0] = 10.0 * float(np.median(np.linalg.norm(x[:, 1:], axis=-1))) * sink
     return x
 
 

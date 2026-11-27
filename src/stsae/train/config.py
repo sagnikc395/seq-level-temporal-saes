@@ -90,7 +90,11 @@ def resolve_derived(cfg: dict) -> dict:
 
     ``model.n_atoms: param_matched``   -> ``budget_atoms // K``
     ``model.n_atoms: feature_matched`` -> ``budget_atoms``
-    ``model.k: matched``               -> ``round(effective_l0_target / K)``
+    ``model.k: matched``               -> ``effective_l0_target / K`` (fractional)
+
+    It also copies ``accounting.k_max`` onto the model, so every arm masks its
+    loss and its metrics to the same ``G`` without a second copy of the rule
+    (PLAN.md 3.3).
 
     An unrecognised sentinel raises instead of being passed through to the
     model, where a string ``n_atoms`` is either a crash far from its cause or,
@@ -111,6 +115,7 @@ def resolve_derived(cfg: dict) -> dict:
         )
     if kw > k_max:
         raise ValueError(f"model.kernel_width={kw} exceeds accounting.k_max={k_max}")
+    m["k_max"] = k_max
 
     n_atoms = m.get("n_atoms")
     if isinstance(n_atoms, str):
@@ -123,10 +128,46 @@ def resolve_derived(cfg: dict) -> dict:
                 f"unknown model.n_atoms sentinel {n_atoms!r}; "
                 "expected an int, 'param_matched' or 'feature_matched'"
             )
+    # x_s = c * h_{s+1} (#25): both settings are resolved here so they are in
+    # config.yaml and metrics.json for every run, and so a typo is a config
+    # error rather than a loader that quietly trains on different x.
+    d = cfg.setdefault("data", {})
+    d.setdefault("drop_sink", True)
+    d.setdefault("scale_c", None)
+    if not isinstance(d["drop_sink"], bool):
+        raise ValueError(f"data.drop_sink must be true or false, got {d['drop_sink']!r}")
+    if d["scale_c"] is not None and not (isinstance(d["scale_c"], (int, float))
+                                        and not isinstance(d["scale_c"], bool)
+                                        and d["scale_c"] > 0):
+        raise ValueError(
+            f"data.scale_c must be null (take the one measured at cache time) or a "
+            f"positive number, got {d['scale_c']!r}"
+        )
+
+    # Provenance pin (#45): validated here, where a typo is a config error rather
+    # than a key the loader silently never compares. Imported inside the function
+    # so this module stays torch-free for the login-node tools (gridinfo.py).
+    from ..data.activations import PINNABLE_FIELDS
+
+    pin = d.setdefault("pin", {})
+    if not isinstance(pin, dict):
+        raise ValueError(f"data.pin must be a mapping of {list(PINNABLE_FIELDS)}, got {pin!r}")
+    unknown = sorted(set(pin) - set(PINNABLE_FIELDS))
+    if unknown:
+        raise ValueError(
+            f"unknown data.pin field(s) {unknown}; expected any of {list(PINNABLE_FIELDS)} (#45)"
+        )
+    for key in PINNABLE_FIELDS:
+        pin.setdefault(key, None)
+
     k = m.get("k")
     if isinstance(k, str):
         if k == "matched":
-            m["k"] = max(1, round(int(acct.get("effective_l0_target", 20)) / kw))
+            # Exactly 20/K, not round(20/K): rounding costs K=8 a fifth of its
+            # write budget, which the +/-10% check then (correctly) rejects.
+            # BatchTopK pools over the batch, so a fractional k is meaningful.
+            exact = int(acct.get("effective_l0_target", 20)) / kw
+            m["k"] = int(exact) if exact.is_integer() else round(exact, 4)
         else:
             raise ValueError(f"unknown model.k sentinel {k!r}; expected an int or 'matched'")
     return cfg
@@ -135,7 +176,7 @@ def resolve_derived(cfg: dict) -> dict:
 def run_id(cfg: dict) -> str:
     m = cfg["model"]
     parts = [cfg.get("arm", m.get("arm", "conv")), f"K{m.get('kernel_width', 1)}",
-             f"M{m['n_atoms']}", f"k{m['k']}", f"s{cfg.get('seed', 0)}"]
+             f"M{m['n_atoms']}", f"k{m['k']:g}", f"s{cfg.get('seed', 0)}"]
     if not m.get("causal", True):
         parts.insert(1, "noncausal")
     if cfg.get("tag"):

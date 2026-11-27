@@ -19,7 +19,16 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from .sparsity import auxk_loss, batch_topk, effective_l0, estimate_threshold, threshold_acts, trace_l0
+from .sparsity import (
+    auxk_loss,
+    batch_topk,
+    effective_l0,
+    estimate_threshold,
+    recon_loss,
+    threshold_acts,
+    trace_l0,
+    write_budget_metrics,
+)
 
 
 @dataclass
@@ -27,7 +36,8 @@ class ConvSAEConfig:
     d_model: int
     n_atoms: int  # M
     kernel_width: int = 4  # K
-    k: int = 5  # traces kept per position (trace-L0)
+    k: float = 5  # traces kept per position (trace-L0); 20/K, so possibly fractional
+    k_max: int = 8  # the sweep's largest K; fixes G = {s : 2*k_max - 2 <= s <= N-1} for every arm
     causal: bool = True
     k_aux: int = 512
     auxk_coeff: float = 1.0 / 32.0
@@ -50,6 +60,12 @@ class SAEOutput:
 class ConvSAE(nn.Module):
     def __init__(self, cfg: ConvSAEConfig):
         super().__init__()
+        if cfg.kernel_width > cfg.k_max:
+            raise ValueError(
+                f"kernel_width={cfg.kernel_width} exceeds k_max={cfg.k_max}: G = "
+                f"{{s : {2 * cfg.k_max - 2} <= s}} would not cover this K's "
+                "dependency window (PLAN.md 3.3)"
+            )
         self.cfg = cfg
         d, m, kw = cfg.d_model, cfg.n_atoms, cfg.kernel_width
 
@@ -129,11 +145,10 @@ class ConvSAE(nn.Module):
 
         x_hat = self.decode(acts)
 
-        # The first K-1 positions cannot be reconstructed from a causal
-        # dictionary alone, so they are masked out of the loss (PLAN.md 2).
-        valid = slice(kw - 1, None) if self.cfg.causal else slice(None)
-        err = x[:, valid] - x_hat[:, valid]
-        mse = err.pow(2).sum(dim=-1).mean()
+        # The loss lives on G: the same burn-in-excluded positions for every K,
+        # not this model's own K-1 prefix, or K=1 and K=8 would be scored on
+        # different data (PLAN.md 3.3, #26).
+        mse = recon_loss(x, x_hat, self.cfg.k_max)
 
         auxk = x.new_zeros(())
         if compute_aux and self.training and self.cfg.k_aux > 0:
@@ -151,6 +166,7 @@ class ConvSAE(nn.Module):
                 "trace_l0": float(trace_l0(acts)),
                 "effective_l0": float(effective_l0(acts, kw)),
                 "frac_alive": float((self.tokens_since_fired <= self.cfg.dead_after_tokens).float().mean()),
+                **write_budget_metrics(acts, kw, self.cfg.k_max),
             }
         return SAEOutput(x_hat=x_hat, acts=acts, pre_acts=pre, loss=loss, mse=mse, auxk=auxk, metrics=metrics)
 

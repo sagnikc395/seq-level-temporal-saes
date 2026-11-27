@@ -46,6 +46,9 @@ def write(run_id: str, arm: str, kw: int, n_atoms: int, k: int, seed: int, d_mod
                 "run_id": run_id, "arm": arm, "kernel_width": kw, "n_atoms": n_atoms, "k": k, "seed": seed,
                 "fve": 0.0, "cos_sim": 0.0, "trace_l0": float(k), "effective_l0": float(k * kw),
                 "frac_alive": 0.0, "smoothness": 0.0, "loss_recovered": 0.0, "kl": 0.0,
+                # The position set the numbers above are measured on (#26): the
+                # same G for every arm and every K, L=256 minus the sink.
+                "burn_in": 14, "n_positions_G": 241,
                 "git_sha": "dummy", "DUMMY": True,
             },
             indent=2,
