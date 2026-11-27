@@ -16,4 +16,4 @@ the tracked work (— means the PR had no linked issue).
 - 2026-11-13 — #48 — Pinned the Stage 2 judge and added offline weight staging and preflight checks. — Harish Srinivasan (PR #68)
 - 2026-11-11 — — — Updated the Stage 1 results note, added the check-in notes, the Stage 1 raw results and exploratory checks (docs/stage1_evidence/), reading notes and the Persistent SAEs paper. — Deepesh Parpani (PR #63)
 - 2026-11-24 — #42 — Added GitHub Actions checks for causality, K=1 identity, the example tables, and the full test suite. — Sagnik Chatterjee (PR #78)
-- 2026-11-26 — #41 — Named the one position-index contract (p / s / G) and made both stages filter spans against it. — Sagnik Chatterjee
+- 2026-11-26 — #41 — Named the one position-index contract (p / s / G) and made both stages filter spans against it. — Sagnik Chatterjee (PR #85)
