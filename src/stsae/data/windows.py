@@ -30,6 +30,7 @@ def stream_windows(
     window_len: int = 256,
     max_windows: int | None = None,
     dataset: str = DEFAULT_DATASET,
+    dataset_config: str = "",
     split: str = "train",
     text_key: str = "text",
     seed: int = 0,
@@ -42,7 +43,8 @@ def stream_windows(
 
     tok = AutoTokenizer.from_pretrained(model_name, revision=model_revision)
     eos_id = tok.eos_token_id if tok.eos_token_id is not None else 0
-    ds = load_dataset(dataset, split=split, streaming=True, revision=dataset_revision)
+    ds = load_dataset(dataset, name=dataset_config or None, split=split, streaming=True,
+                      revision=dataset_revision)
     ds = ds.shuffle(seed=seed, buffer_size=10_000)
 
     def docs() -> Iterator[list[int]]:

@@ -130,7 +130,7 @@ def test_resolve_derived_rejects_an_unusable_scale():
     """Must fail: both settings are config, so a typo is a config error."""
     base = {"model": {"kernel_width": 1, "n_atoms": 16, "k": 4}}
     cfg = resolve_derived({**base, "data": {}})
-    assert cfg["data"] == {"drop_sink": True, "scale_c": None}
+    assert {k: cfg["data"][k] for k in ("drop_sink", "scale_c")} == {"drop_sink": True, "scale_c": None}
 
     with pytest.raises(ValueError, match="data.scale_c"):
         resolve_derived({**base, "data": {"scale_c": -1}})

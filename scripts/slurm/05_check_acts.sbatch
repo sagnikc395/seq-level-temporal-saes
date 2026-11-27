@@ -11,7 +11,10 @@
 #   STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/05_check_acts.sbatch   # the 50M cache
 #
 # 1. manifest.json (size + sha256 per shard, provenance, command line), then the
-#    #3 gate: every shard matches the manifest, mean norm vs the fixture.
+#    #3/#45 gate: every shard matches the manifest, the pinned dataset and model
+#    revisions are commit shas, mean norm vs the fixture. Compute nodes have no
+#    outbound internet, so re-resolving the two shas against the Hub is skipped
+#    here; run the same command from a login node to check them (#45).
 # 2. a sampled scan for NaN / wrong layer -> $STSAE_RESULTS/ACTS_CHECK.md,
 #    which scripts/slurm/preflight.sh reads.
 # CPU only -- this is safetensors I/O and hashing, not compute.
@@ -23,7 +26,7 @@ ACTS="$STSAE_ACTS_ROOT/pythia160m-L8-$((TOKENS / 1000000))M"
 echo "node=$(hostname) acts=$ACTS"
 
 python -m stsae.data.activations --manifest "$ACTS"
-python -m stsae.data.activations --verify "$ACTS"
+python -m stsae.data.activations --verify "$ACTS" --no-resolve
 
 python - "$ACTS" "$STSAE_RESULTS" <<'PY'
 import json, os, sys

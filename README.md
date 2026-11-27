@@ -90,10 +90,10 @@ mkdir -p logs/cache logs/train logs/eval logs/misc   # slurm needs -o dirs to ex
 
 sbatch scripts/slurm/uv_sync.sbatch        # build the shared venv off the login node
 sbatch scripts/slurm/00_cache_acts.sbatch  # 8-task array, ~230 GB (check the /work quota)
-sbatch scripts/slurm/05_check_acts.sbatch  # manifest.json + the #3 gate + $STSAE_RESULTS/ACTS_CHECK.md
+sbatch scripts/slurm/05_check_acts.sbatch  # manifest.json + the #3/#45 gate + $STSAE_RESULTS/ACTS_CHECK.md
 STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/00_cache_acts.sbatch   # the 50M cache (Stage 1 go/no-go)
 STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/05_check_acts.sbatch
-python -m stsae.data.activations --verify "$STSAE_ACTS"   # the #3 gate by hand (manifest hashes, norm vs fixture)
+python -m stsae.data.activations --verify "$STSAE_ACTS"   # the #3/#45 gate by hand (manifest hashes, pinned revisions, norm vs fixture)
 sbatch scripts/slurm/90_smoke.sbatch       # 1M tokens, FVE must exceed 0.5
 sbatch --array=12 scripts/slurm/10_train.sbatch
 sbatch scripts/slurm/20_eval_core.sbatch
@@ -251,12 +251,22 @@ checks the two against each other on its first batch, so keeping the sink while
 using the standard `c` is an error rather than a quietly different `x`. Convert
 between `s` and `p` with `positions.index_to_position`, never by hand.
 
+The cache also pins **what it was built from**: the dataset repo, config name,
+revision and split, plus the model repo and revision, both revisions resolved to
+commit shas at cache time and never a branch name ("The Pile" is no longer one
+artifact and HF revisions move, so FVE and Δ_K are incomparable across a silent
+change of either). `manifest.json` carries them, `metrics.json` copies them into
+every run, `--verify` refuses a cache that names a moving revision, and
+`data.pin.*` in the config refuses *at load* a cache built from anything other
+than what the run names, by field and value. Null pins mean "any cache", which
+is the default.
+
 ## Results schema (frozen)
 
 ```
 results/<run_id>/
   config.yaml             # fully-resolved config
-  metrics.json            # flat {metric: value}, includes seed + git_sha
+  metrics.json            # flat {metric: value}, includes seed + git_sha + provenance
   dictionary.safetensors  # W_enc [M,d,K], W_dec [M,K,d], b_enc, b_dec, threshold
   ckpt/step_*.pt          # last two only; resume is the default path
 

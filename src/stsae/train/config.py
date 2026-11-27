@@ -144,6 +144,22 @@ def resolve_derived(cfg: dict) -> dict:
             f"positive number, got {d['scale_c']!r}"
         )
 
+    # Provenance pin (#45): validated here, where a typo is a config error rather
+    # than a key the loader silently never compares. Imported inside the function
+    # so this module stays torch-free for the login-node tools (gridinfo.py).
+    from ..data.activations import PINNABLE_FIELDS
+
+    pin = d.setdefault("pin", {})
+    if not isinstance(pin, dict):
+        raise ValueError(f"data.pin must be a mapping of {list(PINNABLE_FIELDS)}, got {pin!r}")
+    unknown = sorted(set(pin) - set(PINNABLE_FIELDS))
+    if unknown:
+        raise ValueError(
+            f"unknown data.pin field(s) {unknown}; expected any of {list(PINNABLE_FIELDS)} (#45)"
+        )
+    for key in PINNABLE_FIELDS:
+        pin.setdefault(key, None)
+
     k = m.get("k")
     if isinstance(k, str):
         if k == "matched":

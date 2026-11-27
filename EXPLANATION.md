@@ -227,7 +227,7 @@ Two invariants hold throughout:
 | File | What it does |
 |---|---|
 | `windows.py` | Pile → contiguous `L`-token windows. `pack_windows` concatenates EOS-separated documents and emits only full windows; `stream_windows` wraps a streaming HF dataset plus tokenizer. The window is the unit of everything downstream; a window never spans a shard boundary. |
-| `activations.py` | The biggest data file. `CacheMeta` (window length, `d_model`, shard count, and the fixed scale `c` chosen so `E‖x‖₂ = √d`, measured over `p ≥ 1` since the sink is dropped first) and its on-disk `meta.json`. `cache_activations` runs the LM over windows and writes bf16 safetensors shards; `shard_range` lets a SLURM array split the work, and only task 0 writes `meta.json`. One `XConvention` applies `x_s = c·h_{s+1}` for all of them and checks the sink drop against the scale on the first batch (#25). Then three loaders behind one interface: `CachedShardLoader` (cluster — infinite iterator, shuffled at the *window* level, with a shuffle buffer), `OnTheFlyLoader` (recompute instead of paying ~920 GB of scratch I/O, for the Gemma stretch), and `TensorLoader` (laptop/CI, over the fixture, at the committed `FIXTURE_SCALE_C`). `build_loader(cfg)` dispatches on `cfg.data.kind`. |
+| `activations.py` | The biggest data file. `CacheMeta` (window length, `d_model`, shard count, the dataset/model provenance pinned to commit shas, and the fixed scale `c` chosen so `E‖x‖₂ = √d`, measured over `p ≥ 1` since the sink is dropped first) and its on-disk `meta.json`. `cache_activations` runs the LM over windows and writes bf16 safetensors shards; `shard_range` lets a SLURM array split the work, and only task 0 writes `meta.json`. One `XConvention` applies `x_s = c·h_{s+1}` for all of them and checks the sink drop against the scale on the first batch (#25). Then three loaders behind one interface: `CachedShardLoader` (cluster — infinite iterator, shuffled at the *window* level, with a shuffle buffer), `OnTheFlyLoader` (recompute instead of paying ~920 GB of scratch I/O, for the Gemma stretch), and `TensorLoader` (laptop/CI, over the fixture, at the committed `FIXTURE_SCALE_C`). `build_loader(cfg)` dispatches on `cfg.data.kind`. `check_provenance` is the #45 half of the cache gate (every provenance field present, both revisions commit shas, both re-resolving to themselves on the Hub) and `assert_provenance_matches` refuses, at load, a cache whose revisions differ from the ones `data.pin.*` names. |
 | `behaviors.py` | **Stub (#2).** The frozen behavior-record schema `{text, token_ids, span, label, behavior, doc_id}` — the Stage 1 → Stage 2 contract. `REQUIRED_FIELDS` is defined; `write_jsonl` / `read_jsonl` / `validate` raise. |
 | `../../data/behaviors/README.md` | Documents the record format and points at the builders in `measure/behaviors/`. Generated `.jsonl` is gitignored; `example_handwritten.jsonl` is meant to be committed so both stages can work before any pipeline exists (see §6 — it is not there yet). |
 
@@ -372,7 +372,7 @@ committed example row set marked `git_sha: example`.
 ```
 results/<run_id>/
   config.yaml             # fully-resolved config
-  metrics.json            # flat {metric: value}, with seed + git_sha
+  metrics.json            # flat {metric: value}, with seed + git_sha + cache provenance
   dictionary.safetensors  # W_enc [M,d,K], W_dec [M,K,d], b_enc, b_dec, threshold
   ckpt/step_*.pt          # last two only
 ```

@@ -22,6 +22,7 @@ import hashlib
 import json
 import math
 import random
+import re
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -50,9 +51,17 @@ class CacheMeta:
     n_tokens: int = 0
     model_revision: str = ""
     dataset: str = ""
+    dataset_config: str = ""
     dataset_revision: str = ""
     split: str = ""
     command: list[str] = field(default_factory=list)
+
+    def provenance(self) -> dict:
+        """The :data:`PROVENANCE_FIELDS` subset: what identifies the data and
+        the weights this cache was built from, and nothing else.  One accessor,
+        so the manifest, ``metrics.json`` and the loader assertion cannot drift
+        apart (#45)."""
+        return {k: getattr(self, k) for k in PROVENANCE_FIELDS}
 
     def save(self, root: Path) -> None:
         (root / "meta.json").write_text(json.dumps(asdict(self), indent=2))
@@ -60,6 +69,103 @@ class CacheMeta:
     @classmethod
     def load(cls, root: Path) -> "CacheMeta":
         return cls(**json.loads((Path(root) / "meta.json").read_text()))
+
+
+# ------------------------------------------------------------ provenance (#45)
+
+# What identifies the inputs of a cache: the dataset repo, its config name, its
+# revision and split, plus the model repo and its revision.  Both revisions are
+# resolved commit shas at cache time -- "The Pile" is no longer one artifact and
+# HF model revisions move, so a branch name records nothing: FVE, Delta_K and
+# every Stage 3 number are incomparable across a silent change of either.
+PROVENANCE_FIELDS = (
+    "model_name",
+    "model_revision",
+    "dataset",
+    "dataset_config",
+    "dataset_revision",
+    "split",
+)
+
+# Fields a run config may pin; each is compared against the cache's at load.
+PINNABLE_FIELDS = ("model_name", "model_revision", "dataset", "dataset_revision")
+
+_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+
+def check_provenance(record: dict, resolve: bool = True) -> dict:
+    """Every :data:`PROVENANCE_FIELDS` entry is present, non-empty, and each
+    revision is a commit sha -- not ``main``, which moves (#45).
+
+    With ``resolve``, the two shas are re-resolved against the Hub and must come
+    back as themselves (the ticket's known answer).  No outbound internet on a
+    compute node, so a failure to reach the Hub is reported and skipped, never
+    turned into a pass or a failure of the cache.
+    """
+    missing = [k for k in PROVENANCE_FIELDS if not str(record.get(k, "")).strip()]
+    if missing:
+        raise ValueError(
+            f"provenance is incomplete: {missing} missing or empty. A cache without a "
+            "pinned dataset and model revision cannot be compared against another run "
+            "(#45); rebuild it with the current `python -m stsae.cache_acts`."
+        )
+    moving = {k: record[k] for k in ("model_revision", "dataset_revision")
+              if not _COMMIT_SHA.match(str(record[k]))}
+    if moving:
+        raise ValueError(
+            f"provenance names a moving revision, not a commit sha: {moving}. "
+            "cache_acts resolves --model-revision / --dataset-revision to shas up front; "
+            "a branch name points at different artifacts on different days (#45)."
+        )
+    print(f"ok    provenance {record['model_name']}@{record['model_revision'][:8]} "
+          f"L{record.get('layer')}, {record['dataset']}:{record['dataset_config']}"
+          f"@{record['dataset_revision'][:8]} split={record['split']}")
+    if resolve:
+        _resolve_provenance(record)
+    return record
+
+
+def _resolve_provenance(record: dict) -> None:
+    """Ask the Hub for each pinned sha and check it resolves to itself."""
+    try:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
+        got = {
+            "model_revision": api.model_info(record["model_name"], revision=record["model_revision"]).sha,
+            "dataset_revision": api.dataset_info(record["dataset"], revision=record["dataset_revision"]).sha,
+        }
+    except Exception as exc:  # offline compute node, or the repo is gone
+        print(f"skip  could not re-resolve the pinned revisions ({type(exc).__name__}: {exc}); "
+              "run --verify from a login node to check them")
+        return
+    drifted = {k: (record[k], v) for k, v in got.items() if v != record[k]}
+    if drifted:
+        raise ValueError(
+            f"a pinned revision no longer resolves to itself: {drifted} (recorded, re-resolved). "
+            "The repo was force-pushed or the sha was edited by hand (#45)."
+        )
+    print("ok    both pinned revisions re-resolve to themselves on the Hub")
+
+
+def assert_provenance_matches(meta: "CacheMeta", pinned: dict, where: str = "") -> None:
+    """Refuse a cache whose provenance differs from what the run config pins.
+
+    Only the fields the config actually names are compared, so an unpinned run
+    (every field null) loads any cache -- but a run that names a revision never
+    silently trains on another one.  The message names both values (#45).
+    """
+    prov = meta.provenance()
+    bad = {k: (pinned[k], prov.get(k, "")) for k in PINNABLE_FIELDS
+           if pinned.get(k) and str(pinned[k]) != str(prov.get(k, ""))}
+    if bad:
+        lines = [f"{k}: config pins {want!r}, cache has {got!r}" for k, (want, got) in bad.items()]
+        raise ValueError(
+            f"{where or 'cache'}: provenance mismatch, refusing to load:\n  " + "\n  ".join(lines)
+            + "\nThese are different activations, so the run's numbers would not be comparable "
+              "to any other run's (#45). Point data.root at the matching cache, or clear the "
+              "pin in the config if the change was intended."
+        )
 
 
 # --------------------------------------------------- x_s = c * h_{s+1}  (#25)
@@ -159,6 +265,7 @@ def cache_activations(
     seed: int = 0,
     model_revision: str = "main",
     dataset_revision: str = "main",
+    dataset_config: str = "",
 ) -> CacheMeta:
     """Run the LM over Pile windows and write residual-stream shards.
 
@@ -187,7 +294,8 @@ def cache_activations(
     d_model = model.config.hidden_size
 
     stream = stream_windows(model_name, window_len=window_len, max_windows=n_windows, seed=seed,
-                            model_revision=model_sha, dataset_revision=dataset_sha)
+                            model_revision=model_sha, dataset_revision=dataset_sha,
+                            dataset_config=dataset_config)
 
     sq_sum, n_vec = 0.0, 0
     buf: list[torch.Tensor] = []
@@ -240,6 +348,9 @@ def cache_activations(
         n_tokens=n_windows * window_len,
         model_revision=model_sha,
         dataset=DEFAULT_DATASET,
+        # The config name is part of the dataset's identity, so record the one
+        # that was actually loaded rather than the empty default (#45).
+        dataset_config=dataset_config or "default",
         dataset_revision=dataset_sha,
         split="train",
         command=list(sys.argv),
@@ -282,11 +393,14 @@ def build_manifest(root: str | Path) -> dict:
     return manifest
 
 
-def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int = 0) -> None:
-    """The #3 gate.  Every shard must match its manifest size and sha256 -- a
-    truncated shard fails here, by name, before any loader touches it -- and a
-    random shard's mean activation norm is printed next to the fixture's and
-    must agree within 5% when the fixture is the same model and layer.
+def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int = 0,
+                 resolve: bool = True) -> None:
+    """The #3 and #45 gate.  Every shard must match its manifest size and sha256 -- a
+    truncated shard fails here, by name, before any loader touches it -- the
+    pinned dataset and model revisions must be commit shas that still resolve to
+    themselves -- and a random shard's mean activation norm is printed next to
+    the fixture's and must agree within 5% when the fixture is the same model
+    and layer.
     """
     root = Path(root)
     manifest = json.loads((root / MANIFEST).read_text())
@@ -304,9 +418,8 @@ def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int 
         problems.append(f"{len(extra)} shard(s) not in the manifest, e.g. {extra[:3]}")
     if problems:
         raise ValueError(f"{root}: cache does not match {MANIFEST}:\n  " + "\n  ".join(problems))
-    print(f"ok    {len(manifest['shards'])} shards match {MANIFEST} "
-          f"({manifest['model_name']}@{manifest['model_revision'][:8]} L{manifest['layer']}, "
-          f"{manifest['dataset']}@{manifest['dataset_revision'][:8]})")
+    print(f"ok    {len(manifest['shards'])} shards match {MANIFEST}")
+    check_provenance(manifest, resolve=resolve)
 
     name = random.Random(seed).choice(sorted(manifest["shards"]))
     cache_norm = float(load_file(str(root / name))["acts"].float().norm(dim=-1).mean())
@@ -335,11 +448,14 @@ def main() -> None:
     g.add_argument("--verify", action="store_true", help="the #3 gate: shards vs manifest, mean norm vs the fixture")
     ap.add_argument("--fixture", default=str(_FIXTURE))
     ap.add_argument("--seed", type=int, default=0, help="which shard the norm check samples")
+    ap.add_argument("--no-resolve", action="store_true",
+                    help="skip re-resolving the pinned revisions against the Hub (offline node)")
     args = ap.parse_args()
     if args.manifest:
         build_manifest(args.root)
     else:
-        verify_cache(args.root, fixture=args.fixture if Path(args.fixture).exists() else None, seed=args.seed)
+        verify_cache(args.root, fixture=args.fixture if Path(args.fixture).exists() else None,
+                     seed=args.seed, resolve=not args.no_resolve)
 
 
 # ---------------------------------------------------------------------- read
@@ -358,9 +474,14 @@ class CachedShardLoader:
         dtype: torch.dtype = torch.bfloat16,
         scale: float | None = None,
         drop_sink: bool = True,
+        pinned: dict | None = None,
     ):
         self.root = Path(root)
         self.meta = CacheMeta.load(self.root)
+        # Before anything is read: the revisions this run's config names must be
+        # the ones the cache was built from (#45).
+        assert_provenance_matches(self.meta, pinned or {}, where=str(root))
+        self.provenance = self.meta.provenance()
         # scale_c: null in the config -> the one value measured at cache time.
         self.x = XConvention(self.meta.scale if scale is None else scale, drop_sink,
                              self.meta.d_model, context=str(root))
@@ -439,6 +560,11 @@ class OnTheFlyLoader:
                 "Re-estimating it per run would make two runs see different x (#25)."
             )
         self.x = XConvention(scale, drop_sink, self.d_model, context=f"{model_name} L{layer}")
+        # No cache to pin against here, so what this path can record is the model
+        # it loaded.
+        # shortcut: onthefly provenance names the model but no resolved sha and no
+        # dataset revision, upgrade when the Gemma stretch (#34) actually trains on it.
+        self.provenance = {"model_name": model_name}
         self._stream = lambda: stream_windows(model_name, window_len=window_len, seed=seed)
 
     @torch.no_grad()
@@ -501,6 +627,8 @@ class TensorLoader:
         # per-run estimate off the tensor it happens to be given (#25).
         self.x = XConvention(FIXTURE_SCALE_C if scale is None else scale, drop_sink,
                              self.d_model, context="fixture")
+        # The fixture is committed, not fetched: it has no Hub provenance to pin.
+        self.provenance: dict = {}
 
     @property
     def scale(self) -> float:
@@ -523,9 +651,13 @@ def build_loader(cfg: dict, device: str, seed: int = 0):
     # so they are named once here for all three kinds (PLAN.md 3.3).
     dcfg["scale"] = dcfg.pop("scale_c", None)
     dcfg.setdefault("drop_sink", True)
+    # data.pin travels as one dict, so adding a pinnable field does not touch
+    # three loader signatures, and nothing collides with data.model_name (#45).
+    # Only `cached` has a cache to check it against; the other kinds drop it.
+    pinned = dict(dcfg.pop("pin", None) or {})
     dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
     if kind == "cached":
-        return CachedShardLoader(seed=seed, device=device, dtype=dtype, **dcfg)
+        return CachedShardLoader(seed=seed, device=device, dtype=dtype, pinned=pinned, **dcfg)
     if kind == "onthefly":
         return OnTheFlyLoader(seed=seed, device=device, dtype=dtype, **dcfg)
     if kind == "tensor":
