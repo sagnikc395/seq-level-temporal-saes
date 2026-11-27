@@ -21,7 +21,7 @@ from safetensors.torch import save_file
 from ..data.activations import build_loader
 from ..models import build_model
 from ..models.sparsity import check_write_budget
-from ..positions import g_region
+from ..positions import g_region, index_to_position
 from .config import run_id as make_run_id
 
 
@@ -169,8 +169,15 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
     region = g_region(seq_len, k_max)
     metrics = {**last, "run_id": rid, "arm": cfg["arm"], "kernel_width": cfg["model"].get("kernel_width", 1),
                "n_atoms": cfg["model"]["n_atoms"], "k": cfg["model"]["k"], "seed": cfg.get("seed", 0),
-               # The position set every number above was measured on (#26).
+               # The position set every number above was measured on (#26), in both
+               # indices: s for the tensors, p = s + 1 for anything compared against
+               # a Stage 1 span or a Stage 2 injection site (#25).
                "burn_in": region.start, "n_positions_G": len(range(seq_len)[region]),
+               "first_position_G": index_to_position(region.start),
+               "last_position_G": index_to_position(seq_len - 1),
+               # x_s = c * h_{s+1}: the scale actually used, resolved from the cache
+               # when the config leaves it null, so runs are comparable (#25).
+               "scale_c": loader.x.scale, "drop_sink": loader.x.drop_sink,
                "git_sha": git_sha(), "torch": torch.__version__}
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     if run is not None:

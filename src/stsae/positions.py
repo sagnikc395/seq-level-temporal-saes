@@ -1,4 +1,5 @@
-# written to the #41 spec; replace with Sagnik's version if it lands first; do not copy elsewhere
+# Written to the #41 spec; #25 adopts `index_to_position` as Stage 3's one
+# reporting conversion rather than adding a second helper. Do not copy elsewhere.
 """Shared position mapping and burn-in helpers adhering to the #41 position contract.
 
 Contract:

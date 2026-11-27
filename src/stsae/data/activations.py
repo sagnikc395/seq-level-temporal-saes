@@ -41,7 +41,10 @@ class CacheMeta:
     n_windows: int
     n_shards: int
     dtype: str = "bfloat16"
-    scale: float = 1.0  # multiply activations by this so E||x||_2 = sqrt(d)
+    # The fixed scale c (#25): one number per cache, measured over p >= 1 (the
+    # sink is dropped before x is formed) so E||x||_2 = sqrt(d).  Loaders read
+    # it; none of them re-estimates it.
+    scale: float = 1.0
     # Provenance (#3, #45): resolved commit shas, never a moving branch name --
     # "The Pile" and HF model revisions move, and FVE is not comparable across that.
     n_tokens: int = 0
@@ -57,6 +60,82 @@ class CacheMeta:
     @classmethod
     def load(cls, root: Path) -> "CacheMeta":
         return cls(**json.loads((Path(root) / "meta.json").read_text()))
+
+
+# --------------------------------------------------- x_s = c * h_{s+1}  (#25)
+
+X_NORM_TOL = 0.02  # E||x||_2 must land within 2% of sqrt(d); the sink is ~3.5% of it
+
+
+def fixed_scale_c(d_model: int, mean_norm: float) -> float:
+    """``c = sqrt(d) / E||h_p||_2``, the one place the scale is computed.
+
+    ``mean_norm`` is measured over the positions that survive the sink drop
+    (``p >= 1``) -- measuring it over the sink too would bias ``c`` low by the
+    sink's share of the mean, and then every loader would read 3-4% short of
+    the target it is checked against.
+    """
+    return math.sqrt(d_model) / mean_norm if mean_norm > 0 else 1.0
+
+
+# The fixed c for the committed fixture (tests/fixtures/tiny_acts.npz, d=128),
+# measured once over p >= 1 and pasted here rather than re-derived per run:
+#
+#     python -c "import numpy as np, math; a = np.load('tests/fixtures/tiny_acts.npz')['acts'][:, 1:].astype('float32'); \
+#                print(math.sqrt(a.shape[-1]) / np.linalg.norm(a, axis=-1).mean())"
+#
+# A per-run estimate would make two runs over the same data see different x,
+# and the K=1 identity gate would drift with the batch it happened to see
+# (PLAN.md 3.3, choice 1).  The cluster's counterpart is ``CacheMeta.scale``:
+# one number per cache, written at cache time, never recomputed by a loader.
+FIXTURE_SCALE_C = 7.580696
+
+
+class XConvention:
+    """``x_s = c * h_{s+1}``: the sink drop and the fixed scale, in one place
+    for all three loaders (PLAN.md 3.3, #25).
+
+    Position 0's norm is ~10x every other position; left in, it dominates the
+    reconstruction loss and every variance-based metric.  ``c`` is a constant,
+    not a per-batch normalisation, so that "kernels have unit norm and the
+    model learns each code's strength" stays coherent.
+
+    The two settings are checked against each other on the first batch: a
+    loader that keeps the sink while using the standard ``c`` reads ~3.5% above
+    ``sqrt(d)``, which is a silently different ``x`` for every downstream
+    number, so it is an error here rather than a worse run later.
+    """
+
+    def __init__(self, scale: float, drop_sink: bool, d_model: int, context: str = ""):
+        self.scale = float(scale)
+        self.drop_sink = bool(drop_sink)
+        self.d_model = int(d_model)
+        self.context = context
+        self.checked = False
+
+    def __call__(self, h: torch.Tensor) -> torch.Tensor:
+        x = h[:, 1:] if self.drop_sink else h
+        x = x * self.scale
+        if not self.checked:
+            self.checked = True
+            self.check(x)
+        return x
+
+    def check(self, x: torch.Tensor) -> float:
+        """``E||x||_2 == sqrt(d)`` within :data:`X_NORM_TOL`, or raise."""
+        got = float(x.float().norm(dim=-1).mean())
+        want = math.sqrt(self.d_model)
+        rel = abs(got - want) / want
+        if rel > X_NORM_TOL:
+            where = f"{self.context}: " if self.context else ""
+            raise ValueError(
+                f"{where}E||x||_2 = {got:.3f} is {rel:.1%} off the target sqrt(d) = {want:.3f} "
+                f"(> {X_NORM_TOL:.0%}) with scale_c={self.scale:g}, drop_sink={self.drop_sink}. "
+                "The scale and the sink drop disagree: c is measured over p >= 1, so keeping "
+                "the sink (drop_sink: false) inflates the mean norm, and a c from another "
+                "model or layer misses it outright (PLAN.md 3.3, #25)."
+            )
+        return rel
 
 
 def shard_path(root: Path, i: int) -> Path:
@@ -123,8 +202,10 @@ def cache_activations(
         ids = torch.stack(batch).to(device)
         out = model(ids, output_hidden_states=True)
         acts = out.hidden_states[layer].to(torch.bfloat16).cpu()  # [B, L, d]
-        sq_sum += float(acts.float().norm(dim=-1).sum())
-        n_vec += acts.shape[0] * acts.shape[1]
+        # c is the scale of x, and x has no sink, so the mean norm it comes from
+        # must not include position 0 either (#25).
+        sq_sum += float(acts[:, 1:].float().norm(dim=-1).sum())
+        n_vec += acts.shape[0] * (acts.shape[1] - 1)
         buf.extend(acts.unbind(0))
         batch.clear()
 
@@ -155,7 +236,7 @@ def cache_activations(
         d_model=d_model,
         n_windows=n_windows,
         n_shards=n_shards,
-        scale=math.sqrt(d_model) / mean_norm if mean_norm > 0 else 1.0,
+        scale=fixed_scale_c(d_model, mean_norm),
         n_tokens=n_windows * window_len,
         model_revision=model_sha,
         dataset=DEFAULT_DATASET,
@@ -276,12 +357,13 @@ class CachedShardLoader:
         device: str = "cuda",
         dtype: torch.dtype = torch.bfloat16,
         scale: float | None = None,
-        drop_sink: bool = False,
+        drop_sink: bool = True,
     ):
         self.root = Path(root)
         self.meta = CacheMeta.load(self.root)
-        self.scale = self.meta.scale if scale is None else float(scale)
-        self.drop_sink = drop_sink
+        # scale_c: null in the config -> the one value measured at cache time.
+        self.x = XConvention(self.meta.scale if scale is None else scale, drop_sink,
+                             self.meta.d_model, context=str(root))
         self.batch_size = batch_size
         self.shuffle_buffer = shuffle_buffer
         self.device = device
@@ -320,10 +402,8 @@ class CachedShardLoader:
             yield self._collate(chunk)
 
     def _collate(self, chunk: list[torch.Tensor]) -> torch.Tensor:
-        x = torch.stack(chunk).to(self.device, dtype=self.dtype, non_blocking=True)
-        if self.drop_sink:
-            x = x[:, 1:]            # x_s = c * h_{s+1}; position 0 is the sink
-        return x * self.scale
+        h = torch.stack(chunk).to(self.device, dtype=self.dtype, non_blocking=True)
+        return self.x(h)
 
 
 class OnTheFlyLoader:
@@ -340,7 +420,7 @@ class OnTheFlyLoader:
         device: str = "cuda",
         dtype: torch.dtype = torch.bfloat16,
         scale: float | None = None,
-        drop_sink: bool = False,
+        drop_sink: bool = True,
     ):
         from transformers import AutoModelForCausalLM
 
@@ -351,9 +431,14 @@ class OnTheFlyLoader:
         self.batch_size = batch_size
         self.device = device
         self.dtype = dtype
-        self.scale = 1.0 if scale is None else float(scale)
-        self.drop_sink = drop_sink
         self.d_model = self.model.config.hidden_size
+        if scale is None:
+            raise ValueError(
+                "onthefly has no cache statistics to read c from: pass data.scale_c "
+                "explicitly (the value from the cache for this model and layer). "
+                "Re-estimating it per run would make two runs see different x (#25)."
+            )
+        self.x = XConvention(scale, drop_sink, self.d_model, context=f"{model_name} L{layer}")
         self._stream = lambda: stream_windows(model_name, window_len=window_len, seed=seed)
 
     @torch.no_grad()
@@ -367,9 +452,7 @@ class OnTheFlyLoader:
                 ids = torch.stack(batch).to(self.device)
                 hs = self.model(ids, output_hidden_states=True).hidden_states[self.layer]
                 batch = []
-                if self.drop_sink:
-                    hs = hs[:, 1:]
-                yield hs.to(self.dtype) * self.scale
+                yield self.x(hs.to(self.dtype))
 
 
 FIXTURE_KEYS = ("acts", "token_ids", "doc_id")
@@ -407,24 +490,29 @@ class TensorLoader:
 
     def __init__(self, acts: torch.Tensor, batch_size: int = 8, seed: int = 0, device: str = "cpu",
                  dtype: torch.dtype = torch.float32, scale: float | None = None,
-                 drop_sink: bool = False):
-        self.acts = acts[:, 1:] if drop_sink else acts
+                 drop_sink: bool = True):
+        self.acts = acts
         self.batch_size = batch_size
         self.device = device
         self.dtype = dtype
-        self.d_model = self.acts.shape[-1]
+        self.d_model = acts.shape[-1]
         self.g = torch.Generator().manual_seed(seed)
-        if scale is None:
-            mean_norm = float(self.acts.float().norm(dim=-1).mean())
-            scale = math.sqrt(self.d_model) / mean_norm if mean_norm > 0 else 1.0
-        self.scale = scale
+        # scale_c: null -> the committed constant for the fixture, never a
+        # per-run estimate off the tensor it happens to be given (#25).
+        self.x = XConvention(FIXTURE_SCALE_C if scale is None else scale, drop_sink,
+                             self.d_model, context="fixture")
+
+    @property
+    def scale(self) -> float:
+        return self.x.scale
 
     def __iter__(self) -> Iterator[torch.Tensor]:
         n = self.acts.shape[0]
         while True:
             idx = torch.randperm(n, generator=self.g)
             for i in range(0, n - self.batch_size + 1, self.batch_size):
-                yield self.acts[idx[i : i + self.batch_size]].to(self.device, dtype=self.dtype) * self.scale
+                h = self.acts[idx[i : i + self.batch_size]].to(self.device, dtype=self.dtype)
+                yield self.x(h)
 
 
 def build_loader(cfg: dict, device: str, seed: int = 0):
@@ -434,7 +522,7 @@ def build_loader(cfg: dict, device: str, seed: int = 0):
     # The sink drop and the fixed scale c are properties of x, not of a loader,
     # so they are named once here for all three kinds (PLAN.md 3.3).
     dcfg["scale"] = dcfg.pop("scale_c", None)
-    dcfg.setdefault("drop_sink", False)
+    dcfg.setdefault("drop_sink", True)
     dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
     if kind == "cached":
         return CachedShardLoader(seed=seed, device=device, dtype=dtype, **dcfg)
