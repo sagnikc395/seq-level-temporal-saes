@@ -21,6 +21,7 @@ from safetensors.torch import save_file
 from ..data.activations import build_loader
 from ..models import build_model
 from ..models.sparsity import check_write_budget
+from ..positions import g_region
 from .config import run_id as make_run_id
 
 
@@ -82,6 +83,7 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
     model.normalize_decoder_()
 
     acct = cfg.get("accounting", {})
+    k_max = int(acct.get("k_max", 8))
     write_target = float(acct.get("effective_l0_target", 20))
     write_tol = float(acct.get("write_tolerance", 0.1))
     enforce_writes = bool(acct.get("enforce_write_budget", True))
@@ -113,8 +115,10 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
 
     it = iter(loader)
     budget_checked = False
+    seq_len = None
     while state.step < total_steps:
         x = next(it).float()
+        seq_len = x.shape[1]
         lr = cosine_lr(state.step, total_steps, tcfg["lr"], tcfg.get("warmup_frac", 0.05))
         for g in opt.param_groups:
             g["lr"] = lr
@@ -139,7 +143,10 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
 
         if state.step % log_every == 0 or state.step == total_steps:
             with torch.no_grad():
-                var = (x - x.mean(dim=(0, 1), keepdim=True)).pow(2).sum(-1).mean()
+                # out.mse is already restricted to G, so the variance it is
+                # compared against must be too (PLAN.md 3.3, #26).
+                xg = x[:, g_region(x.shape[1], k_max)]
+                var = (xg - xg.mean(dim=(0, 1), keepdim=True)).pow(2).sum(-1).mean()
                 fve = float(1 - out.mse.detach() / var)
             last = {
                 "step": state.step, "tokens": state.tokens, "lr": lr,
@@ -156,8 +163,14 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
 
     _save_ckpt(ckpt_dir, model, opt, state)
     save_dictionary(model, out_dir, cfg)
+    # A requeue that resumes an already-finished run never enters the loop, so
+    # take the position axis from a batch in that case.
+    seq_len = seq_len if seq_len is not None else next(it).shape[1]
+    region = g_region(seq_len, k_max)
     metrics = {**last, "run_id": rid, "arm": cfg["arm"], "kernel_width": cfg["model"].get("kernel_width", 1),
                "n_atoms": cfg["model"]["n_atoms"], "k": cfg["model"]["k"], "seed": cfg.get("seed", 0),
+               # The position set every number above was measured on (#26).
+               "burn_in": region.start, "n_positions_G": len(range(seq_len)[region]),
                "git_sha": git_sha(), "torch": torch.__version__}
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     if run is not None:

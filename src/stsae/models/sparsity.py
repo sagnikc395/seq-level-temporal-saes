@@ -11,7 +11,7 @@ from __future__ import annotations
 import torch
 from torch import Tensor
 
-from ..positions import burn_in_mask
+from ..positions import burn_in_mask, g_region
 
 
 def batch_topk(pre_acts: Tensor, k: float) -> Tensor:
@@ -48,6 +48,22 @@ def estimate_threshold(pre_acts: Tensor, k: float) -> Tensor:
     if positive.numel() == 0:
         return pre_acts.new_zeros(())
     return positive.min().detach()
+
+
+def recon_loss(x: Tensor, x_hat: Tensor, k_max: int = 8) -> Tensor:
+    """``L_recon`` over ``G`` only, for every arm and every ``K`` (PLAN.md 3.3).
+
+        L_recon = 1/(|G||B|) * sum_b sum_{s in G} || x_{b,s} - x_hat_{b,s} ||^2
+
+    ``x`` and ``x_hat`` are ``[B, L, d]``.  The burn-in prefix is excluded
+    because each active feature writes ``K`` overlapping clips, so ``x_hat_s``
+    depends on ``x_{s-2K+2:s}`` and those inputs are all real only for
+    ``s >= 2*K_max - 2``.  It is the *same* ``G`` at every ``K`` including
+    ``K=1``, which is what makes the arms comparable; the region comes from the
+    one burn-in helper, never from a second copy of the rule.
+    """
+    g = g_region(x.shape[1], k_max)
+    return (x[:, g] - x_hat[:, g]).pow(2).sum(dim=-1).mean()
 
 
 def write_counts(acts: Tensor, kernel_width: int) -> Tensor:

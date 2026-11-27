@@ -17,7 +17,7 @@ def test_kernels_stay_unit_norm_after_a_step():
     sae.normalize_decoder_()
     opt = torch.optim.Adam(sae.parameters(), lr=1e-2)
     for _ in range(5):
-        out = sae(torch.randn(3, 10, 12))
+        out = sae(torch.randn(3, 20, 12))  # > the burn-in B=14, or there is no loss (#26)
         opt.zero_grad(set_to_none=True)
         out.loss.backward()
         sae.project_decoder_grad_()

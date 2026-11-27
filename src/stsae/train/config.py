@@ -92,6 +92,10 @@ def resolve_derived(cfg: dict) -> dict:
     ``model.n_atoms: feature_matched`` -> ``budget_atoms``
     ``model.k: matched``               -> ``effective_l0_target / K`` (fractional)
 
+    It also copies ``accounting.k_max`` onto the model, so every arm masks its
+    loss and its metrics to the same ``G`` without a second copy of the rule
+    (PLAN.md 3.3).
+
     An unrecognised sentinel raises instead of being passed through to the
     model, where a string ``n_atoms`` is either a crash far from its cause or,
     worse, a silently wrong dictionary size.
@@ -111,6 +115,7 @@ def resolve_derived(cfg: dict) -> dict:
         )
     if kw > k_max:
         raise ValueError(f"model.kernel_width={kw} exceeds accounting.k_max={k_max}")
+    m["k_max"] = k_max
 
     n_atoms = m.get("n_atoms")
     if isinstance(n_atoms, str):
