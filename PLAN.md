@@ -151,7 +151,13 @@ inputs are real exactly when $s \ge 2K-2$.
    $n_s = \sum_m \sum_{\tau<K} \mathbb{1}[z^{(m)}_{s-\tau} \neq 0]$, averaging
    $K\bar k$ away from the window start. To match a $k=20$ baseline, set
    $\bar k = 20/K$ and **check that the measured mean of $n_s$ over $G$ is
-   within ±10% of 20**. Overlap cannot buy capacity.
+   within ±10% of 20**. Overlap cannot buy capacity. $\bar k$ is the exact
+   ratio, not its rounding: BatchTopK pools the selection over a batch, so a
+   fractional per-position mean is expressible, and $\mathrm{round}(20/8)=2$
+   would leave $K=8$ a fifth short of the baseline. The check runs at train
+   start and at every eval and aborts the run; the only exemption is the
+   `conv_pareto` grid block, which varies $k$ on purpose to draw the
+   FVE-vs-effective-$L_0$ curve and says so in its config.
 4. **Cost of overlap.** Explaining one event with two clips costs twice the
    sparsity budget, which discourages redundant overlap.
 
