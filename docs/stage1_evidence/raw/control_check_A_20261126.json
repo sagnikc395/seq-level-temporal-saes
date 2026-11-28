@@ -1,0 +1,36 @@
+{
+ "note": "report-only control-vs-single check on the saved non-deduped test_metadata.json files (layer 8, K=4, single at tau*_L8); B and seed are the original gap run's",
+ "model": "EleutherAI/pythia-160m @ 50f5173d",
+ "behaviors": {
+  "structural": {
+   "point_estimate": -0.02007200000000009,
+   "ci_2_5": -0.02948829999999996,
+   "ci_97_5": -0.01059589999999994,
+   "control_below_single": true,
+   "B": 10000,
+   "seed": 20261111,
+   "skipped": 0,
+   "test_metadata_sha256": "5756b6558a75f7a997cc1895b90536041c58ab18e5f810bb1c135bc194b45651"
+  },
+  "entities": {
+   "point_estimate": 0.002093243585101323,
+   "ci_2_5": -0.0016356951770329308,
+   "ci_97_5": 0.006948527374908666,
+   "control_below_single": false,
+   "B": 10000,
+   "seed": 20261111,
+   "skipped": 0,
+   "test_metadata_sha256": "7929974f2817ed0a36713aecaf78cdaa9487b20b21d5880221e86d9cba6b9552"
+  },
+  "langswitch": {
+   "point_estimate": -0.005652000000000101,
+   "ci_2_5": -0.009572100000000023,
+   "ci_97_5": -0.0017238999999999519,
+   "control_below_single": true,
+   "B": 10000,
+   "seed": 20261111,
+   "skipped": 0,
+   "test_metadata_sha256": "0b952d3a1f0c61bd01ff8854c4da83c1b7e148fae24452d1f8bf9e09d10e0987"
+  }
+ }
+}

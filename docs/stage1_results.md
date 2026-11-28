@@ -16,6 +16,27 @@ Does a reader that sees 4 tokens in a row decode a behavior better than the best
 
 **H1 is inconclusive on both model variants.** We did not change the bar after seeing results. The two variants use the same test items and differ only in the model, so agreement between them is a robustness check, not an independent replication. Each test set was read once.
 
+## Which model is in `results/stage1/gap.csv`
+
+Two Pythia-160m variants were run, and the repo does not say which one "Pythia-160M" means, so both are recorded here.
+
+- **In `results/stage1/gap.csv`: non-deduped** `EleutherAI/pythia-160m` @ `50f5173d`. It is the default model in `cache_acts.py`, the fixture script and the README, and the 50M epiplexity cache was built from it (its `meta.json` says so). I did not check the Stage 3 150M cache. The CSV has no model column, so only one variant can be in it. All four non-deduped run records name commit `f5f67f1`, which is the `git_sha` in the CSV.
+- **Also run: deduped** `EleutherAI/pythia-160m-deduped` @ `582159a2`. This is the model the Persistent SAEs paper uses for its main Pythia experiments: "Pythia-160M-deduped", layer 8 (Section 3, "Setup", [arXiv 2607.17117, HTML v3](https://arxiv.org/html/2607.17117)). Use it if we compare directly with their numbers (#15). Its saved result is `docs/stage1_evidence/raw/gap_B_v1_20261109_dd.json`; the non-deduped one is `gap_A_v1_20261109.json`. Three of the four deduped run records name commit `6151858` and one names `f5f67f1`; the results table above is unchanged by that.
+- The verdict is the same for both: inconclusive. The CSV variant was chosen for consistency with the rest of the repo, knowing both numbers (structural G +0.029 non-deduped vs +0.018 deduped, both under the 0.03 bar).
+- Open question for the team: confirm that "Pythia-160M" in `PREREGISTRATION.md` means the non-deduped model.
+
+## Control probe scoring below the single probe (#12 check)
+
+The control reads the single position plus K−1 positions from an unrelated document, so it has more inputs and should not score lower. We added a report-only check after the result (`src/stsae/measure/control_check.py`; `gap.py` is unchanged): it flags a behavior when the 97.5% bound of the cluster-bootstrap difference (control − single at τ*) is below 0. Non-deduped model, B = 10000, same seed and cluster draws as the original run; the unchanged `gap.py` was re-run on the saved scores first and reproduced every original G, S, D_L8 and p-value exactly. Output: `docs/stage1_evidence/raw/control_check_A_20261126.json`.
+
+| Behavior | control − single (AUROC) | 95% interval | Flag |
+|---|---|---|---|
+| Structural | −0.020 | [−0.030, −0.011] | fires |
+| Entities | +0.002 | [−0.002, +0.007] | no |
+| Language switch | −0.006 | [−0.010, −0.002] | fires |
+
+How to read it: the control is a separately regularised probe with about four times as many inputs and it picked a different regularisation strength, so scoring lower out of sample does not by itself show an error. G is computed against the larger of the two probes inside every resample, so for these behaviors G is measured against the single probe and is unchanged by the flag. The check changes no verdict. The CSV has no column for it (the schema is frozen), so it is reported here and in the saved JSON. The deduped model was not re-run for this check.
+
 ## What we found about the test itself
 
 After the run, a review by a separate reviewer session looked at whether the test could have answered the question at all:

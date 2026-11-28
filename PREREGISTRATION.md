@@ -287,7 +287,17 @@ decision is on
 ρ   = ΔE / A_shuffled          (relative, so it does not depend on loss units)
 ```
 
-over 3 seed pairs, each pair sharing a seed.
+over 5 seed pairs, each pair sharing a seed, defined exactly as follows.
+
+- **Runs.** K=8, M=2048 (`param_matched`), **k=2.5** (20 effective writes at K=8; `batch_topk` rounds `k·B·L`), Pythia-160M layer 8,
+  50M tokens, `log_every=1`, 5 seed pairs (seeds 0–4), `data.shuffle_from=7`.
+- **Shuffled arm.** Permutes only the positions the loss scores, `s ∈ [K−1, L)`, so both orders score the same vectors at every step.
+  The permutation uses its own generator; the stream of windows is identical in both arms.
+- **Area.** `A` is **signed** (a curve that dips under its own `L_f` counts negative; no clipping) and integrates the **mse term only** (AuxK excluded; `loss` is reported alongside), by the trapezoid rule over tokens seen,
+  from the first logged step. The final loss `L_f` is the mean mse over the last 1% of steps.
+- **Refused runs.** A run whose log shows a resume, or whose token count, step count or lr schedule differs from its pair, is refused.
+- **Interval.** `ρ_i` per pair, `ρ̄` their mean, and the 95% interval is a t-interval over the 5 values (4 degrees of freedom, t = 2.776).
+  "CI excludes 0" therefore needs `ρ̄ / se > 2.776`.
 
 | ρ (95% CI over seed pairs) | Decision |
 |---|---|
@@ -304,6 +314,68 @@ token count, step count or lr schedule (#16).
 (#34). It does **not** gate the Stage 3 architecture work — #25–#29, #32, #33
 are correctness tickets with their own gates and proceed regardless; a no-go
 means they are finished and published at the 50M scale.
+
+**The threshold, as a number (#47).** The decision statistic is the unit-free `ρ`;
+go needs `ρ̄ ≥ 0.10` with the 95% t-interval over the 5 seed pairs excluding 0
+(`ρ̄ / se > 2.776`). `ΔE` is reported beside it in mse × tokens-seen units; it is not
+thresholded, because it depends on loss units.
+To read `epiplexity.csv`: `ρ̄` is the mean of the `rho` column over the 5 rows (one per seed pair); `ci_lo`, `ci_hi` and `decision` are the across-pair
+values, repeated on every row. A single row's `rho` is not compared with 0.10.
+
+**Borderline (#47). [PROPOSED, owners to confirm before merge.]** The Stage 1 and Stage 3
+owners decide together, on the third-of-the-grid evidence in the table above, and record
+the call as a row in §10 within 3 working days of that run finishing; if they disagree,
+the Stage 2 owner breaks the tie. No other evidence is admitted, and the threshold is not moved
+after the number is seen.
+
+### 6.1 Secondary and descriptive statistics (exploratory; cannot decide on their own, #44)
+
+| Role | Statistic | Column in `results/stage1/epiplexity.csv` | Threshold |
+|---|---|---|---|
+| secondary | S1: `ρ` with both areas started at the first step whose logged lr is at its peak, i.e. the end of that run's lr warmup (logged step 611 of 12,207; step 101 of 2,000), `L_f` unchanged | `rho_post_warmup` | decides only under the insensitivity rule |
+| descriptive | S2: `1 − L_f,nat / L_f,shuf`, per pair | `final_gap` | none |
+
+### 6.2 Calibration, fixed before it is run
+
+All calibration runs use the same loop, config and statistics as the real runs.
+
+- **C0 (K=1 identity), as pre-registered: FAILED, kept on record.** K=1 natural vs shuffled (`shuffle_from=0`) on the real cached activations,
+  forced onto CPU in a batch job, 300 steps, seed 0. Pass was `max |mse_nat − mse_shuf| / mse_nat ≤ 1e-5` at every step. Observed: step 1 agrees to
+  7.65e-8; about 1e-7 or exactly 0 through step 50; 4e-5 at step 75; between 8e-6 and 3e-4 afterwards (max 5.98e-4 at step 266); 227 of 300 steps
+  exceed 1e-5. The reading is float-summation-order noise amplified by training, not a different set of scored vectors, but that is an
+  interpretation, not something this run proves.
+- **C0′ (K=1 forward identity), specified after the C0 result was seen.** The same two runs: `|mse_nat − mse_shuf| / mse_nat ≤ 1e-6` at **step 1**
+  (the forward pass at the shared initial weights, before any update). Observed 7.65e-8: pass. C0′ replaces C0 as the working check; C0 is not
+  deleted. It changes no ρ threshold and no decision rule, and is logged in §10 as a post-hoc respecification.
+- **C1 (no structure).** K=8 on i.i.d. Gaussian windows (`N(0, I)` scaled to `‖x‖ = √d`), 3 seeds, 2000 steps. Pass: `|ρ̄| < 0.02` and the t-interval (2 df) contains 0.
+- **C2 (planted motifs).** K=8 motifs added to real cached activations after scaling: 64 motifs, each 8 independent random directions
+  (`N(0, I)`, normalised) scaled to `λ · √d` per vector; each position starts a motif with probability 1/12 (overlaps add);
+  `λ ∈ {0.25, 0.5, 1.0, 2.0}`, 3 seeds per λ, 2000 steps, natural and shuffled arms.
+  C1 uses 32,000 generated windows and C2 the first 32,000 windows of the real cache (2000 steps x 16 windows = one epoch). The planting is fixed per λ
+  (planting seed 0) and written into the cache before the loader permutes, so the shuffled arm gets the motifs scrambled; the 3 seeds vary
+  the training seed (initialisation, window order) only, not the planted motifs. Same trainer, loader, config and statistics as the real runs.
+- **C3 (noise floor and no-plant reference).** Uses a λ=0 cache: the same 32,000 real windows and the same code path as C2, with nothing planted.
+  - **λ=0 pairs:** natural vs shuffled, seeds 0, 1, 2 (`ρ`, `S1`, `S2`). Reported descriptively: the part of each `ρ_λ` that is an order effect of the real
+    activations, not of the planting. It does not enter the insensitivity rule.
+  - **C3a:** for i = 0, 1, 2: shuffled (seed i, perm seed i) vs shuffled (seed i, perm seed i+100).
+  - **C3b:** natural seed i vs natural seed i+3, for i = 0, 1, 2.
+  Reported descriptively (the spread of `ρ` when there is no order effect); it does not change `n`, which is fixed at 5.
+
+**Insensitivity rule (fixed before any C2 run).** For each λ let `S2_λ` and `ρ_λ` be the means over its 3 seeds.
+- If some λ has `S2_λ ≥ 0.05` and `ρ_λ < 0.10`, the frozen `ρ` is declared **insensitive**, and S1 decides using the same
+  go / no-go / borderline table.
+- If S1 is also `< 0.10` at that λ, the test is declared **uninformative** and the borderline action runs.
+- If no λ reaches `S2_λ ≥ 0.05`, the calibration is **inconclusive** and the frozen `ρ` decides unchanged.
+- If some λ has `S2_λ ≥ 0.05` and every such λ has `ρ_λ ≥ 0.10`, `ρ` is **sensitive** and the frozen `ρ` decides.
+- With several λ having `S2_λ ≥ 0.05` and `ρ_λ < 0.10`, the test is declared **uninformative** if S1 is `< 0.10` at any one of them ("that λ" is read as any qualifying λ); otherwise S1 decides.
+- The rule is resolved from calibration alone, before any real pair is run.
+
+- **Limitation (not a rule).** `dead_after_tokens` is 10M and a calibration run is 8.2M tokens, so AuxK cannot fire in calibration; the insensitivity rule is
+  resolved in a regime without AuxK, and the real runs pass 10M.
+- **Implementation notes (no number changed).** 2000 steps x 16 windows = 32,000 windows, but the loader keeps a 4,096-window shuffle buffer and cycles,
+  so about 4,096 windows are read a second time near the end; identical in both arms. Every run is keyed by its condition and refuses to start if a result or checkpoint for
+  that key exists (never resumes, never overwrites). The shuffle generator has its own `perm_seed`, which C3 varies while the window stream
+  is held fixed. A calibration seed never shares a checkpoint directory with a real-run seed.
 
 ---
 
@@ -362,6 +434,8 @@ ticket that creates it is named.
 | `results/stage1/epiplexity.csv` | `ci_hi` | 95% upper bound on `rho` | #16 |
 | `results/stage1/epiplexity.csv` | `seed` | the seed shared by the pair | #16 |
 | `results/stage1/epiplexity.csv` | `decision` | go / no-go / borderline | #16 |
+| `results/stage1/epiplexity.csv` | `rho_post_warmup` | S1 (secondary): `rho` with areas started at the end of lr warmup | #16 |
+| `results/stage1/epiplexity.csv` | `final_gap` | S2 (descriptive): `1 − L_f,nat / L_f,shuf` | #16 |
 | `results/stage2/arms.csv` | `arm` | 1–8, as numbered in `PLAN.md` 3.2 | #21 |
 | `results/stage2/arms.csv` | `behavior` | behavior the arm was graded on | #21 |
 | `results/stage2/arms.csv` | `K` | injection window length | #21 |
@@ -431,3 +505,9 @@ and none of them is droppable (`CONTRIBUTOR_TASKS.md` §1).
 | 2026-11-11 | H1's rule recorded as pre-existing, not new: thresholds (`G ≥ 0.03`, ceiling 0.97, floor 0.65, `PRIMARY_K = 4`, confirmatory family {structural, entities}) were frozen in `measure/gap.py` before the run and are transcribed here unchanged. The Stage 1 run of the same date returned **inconclusive**; the bar was not moved afterwards. | #5, `docs/stage1_results.md` |
 | 2026-11-11 | Added: an H1 redo is exploratory unless the planted-gain sensitivity check passes first. | the Stage 1 note found the test's sensitivity was never demonstrated |
 | 2026-11-11 | Recorded per-behavior K=4 alignment, named `entities` as the conditional H2/H4 primary behavior, and retained K=6 as a descriptive/secondary row with its param and sparsity rounding. | #46; K=4 was already frozen as `PRIMARY_K` before the Stage 1 run; the behavior is fixed before Stage 2 generation; K=6 remains subject to the existing measured-write gate. |
+| 2026-11-21 | §6: definitions made explicit (mse not loss; permute `[K−1, L)`; `log_every=1`; resumed runs refused; t-interval, now 5 seed pairs; k=2.5); S1 and S2 added as secondary/descriptive; calibration C0–C3 and the insensitivity rule written; §8 rows for S1 and S2. | #16 design review; written before any 50M-token run exists. |
+| 2026-11-22 | §6: C0 recorded as FAILED as written; C0′ (step-1 forward agreement ≤ 1e-6) added; C3 pinned (λ=0 cache, C3a, C3b); signed area, S1 start (first peak-lr step), multi-λ and "sensitive" cases of the insensitivity rule made explicit. | C0 was mis-specified; C0′ and C3 were written after the C0 result was seen (post-hoc); the area sign, S1 start and rule clarifications after the metric-code review, before any C1–C3 result was read. |
+| 2026-11-22 | §6: C1 recorded as FAILED as written (ρ̄ = +0.088 against `\|ρ̄\| < 0.02`); no consequence attached; the calibration verdict is "sensitive: frozen ρ decides". All calibration runs are 2,000 steps; the real runs are 12,207. | The C1 pass bar was fixed before C1 ran and was not met; its reading as sampling noise is unproven. |
+| 2026-11-23 | Order of work: the 5 real seed pairs were run **before** this text was merged, on the owner's decision, under the v2 text frozen by hash on the cluster (sha256 `73f61964…3ee7`, `~/stsae_epi/epiplexity_amendment_draft.frozen_v2.md`) and after the calibration was resolved. The v2 text's own order of work said merge first. Only the #47 paragraphs and the joining sentences were added afterwards (next row). | the merge was waiting on review while GPU time was available; recorded here so the sequence is not reconstructed from memory |
+| 2026-11-26 | §6: added the threshold-as-a-number paragraph, how to read `epiplexity.csv`, and a PROPOSED borderline decision owner and window (#47). Written **after** the #16 result (go) was known. No threshold or decision rule changed; the borderline clause cannot affect #16, because a go does not reach it. | #47 |
+| 2026-11-26 | Added a report-only check `measure/control_check.py` (97.5% bound of the paired cluster-bootstrap difference, control − single at τ*, below 0 → `control_below_single`). `gap.py` is unchanged (its sha256 is pinned by `tests/test_run_behavior.py`); the check reuses gap.py's cluster draws and feeds no verdict rule, `passed` or p-value. Added **after** the Stage 1 result: the rule was fixed before the check was read on the saved scores, but the committed recompute output (control below single for structural, point estimates) had been seen. Re-running the unchanged frozen `gap.py` on the saved non-deduped scores first reproduced every G, S, D_L8, D_L0, CI bound and p-value of the committed `gap_A_v1_20261109.json` exactly. | #12 must-fail ("a control probe scoring below the best single position is flagged") |

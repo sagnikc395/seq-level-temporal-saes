@@ -72,6 +72,8 @@ Conventions, all five files:
 | `ci_hi` | num | yes | 95% upper bound on `rho` | #16 |
 | `seed` | num | yes | the seed shared by the pair | #16 |
 | `decision` | txt | yes | go / no-go / borderline | #16 |
+| `rho_post_warmup` | num | yes | S1 (secondary): `rho` with the areas started at the end of that run's lr warmup | #16 |
+| `final_gap` | num | yes | S2 (descriptive): `1 - L_f,natural / L_f,shuffled`, per pair | #16 |
 | `git_sha` | txt | no | provenance | #6 |
 
 ## `results/stage2/arms.csv`
