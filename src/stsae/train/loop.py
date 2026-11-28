@@ -19,6 +19,7 @@ import yaml
 from safetensors.torch import save_file
 
 from ..data.activations import build_loader
+from ..eval.motifs import energy_profile, log_onset, motif_fractions
 from ..models import build_model
 from ..models.sparsity import check_write_budget
 from ..positions import g_region, index_to_position
@@ -46,8 +47,16 @@ def cosine_lr(step: int, total: int, base_lr: float, warmup_frac: float = 0.05) 
     return base_lr * 0.5 * (1 + math.cos(math.pi * min(progress, 1.0)))
 
 
+def checkpoint_step(path: Path) -> int:
+    return int(path.stem.removeprefix("step_"))
+
+
+def checkpoints(ckpt_dir: Path) -> list[Path]:
+    return sorted(ckpt_dir.glob("step_*.pt"), key=checkpoint_step)
+
+
 def latest_checkpoint(ckpt_dir: Path) -> Path | None:
-    ckpts = sorted(ckpt_dir.glob("step_*.pt"), key=lambda p: int(p.stem.split("_")[1]))
+    ckpts = checkpoints(ckpt_dir)
     return ckpts[-1] if ckpts else None
 
 
@@ -159,15 +168,15 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
                 run.log(last, step=state.step)
 
         if state.step % ckpt_every == 0:
-            _save_ckpt(ckpt_dir, model, opt, state)
+            _save_ckpt(ckpt_dir, model, opt, state, rid)
 
-    _save_ckpt(ckpt_dir, model, opt, state)
+    _save_ckpt(ckpt_dir, model, opt, state, rid)
     save_dictionary(model, out_dir, cfg)
     # A requeue that resumes an already-finished run never enters the loop, so
     # take the position axis from a batch in that case.
     seq_len = seq_len if seq_len is not None else next(it).shape[1]
     region = g_region(seq_len, k_max)
-    metrics = {**last, "run_id": rid, "arm": cfg["arm"], "kernel_width": cfg["model"].get("kernel_width", 1),
+    metrics = {**last, "step": state.step, "run_id": rid, "arm": cfg["arm"], "kernel_width": cfg["model"].get("kernel_width", 1),
                "n_atoms": cfg["model"]["n_atoms"], "k": cfg["model"]["k"], "seed": cfg.get("seed", 0),
                # The position set every number above was measured on (#26), in both
                # indices: s for the tensors, p = s + 1 for anything compared against
@@ -190,12 +199,19 @@ def train(cfg: dict, results_root: str | Path, ckpt_root: str | Path | None = No
     return out_dir
 
 
-def _save_ckpt(ckpt_dir: Path, model, opt, state: TrainState) -> None:
+def _save_ckpt(ckpt_dir: Path, model, opt, state: TrainState, run_id: str) -> None:
+    first = not checkpoints(ckpt_dir)
     tmp = ckpt_dir / f"step_{state.step}.pt.tmp"
     torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "state": vars(state)}, tmp)
     tmp.rename(ckpt_dir / f"step_{state.step}.pt")
-    for old in sorted(ckpt_dir.glob("step_*.pt"), key=lambda p: int(p.stem.split("_")[1]))[:-2]:
+    # Keep the first checkpoint alongside the last two used for resume.
+    for old in checkpoints(ckpt_dir)[1:-2]:
         old.unlink(missing_ok=True)
+    if first:
+        kernels = model.kernels()
+        if kernels.shape[1] > 1:
+            profile = energy_profile(kernels.float()).cpu()
+            log_onset(run_id, state.step, kernels.shape[1], motif_fractions(profile)["motif_frac_onset"])
 
 
 def _init_wandb(cfg: dict, rid: str):

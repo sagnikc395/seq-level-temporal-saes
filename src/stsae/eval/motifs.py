@@ -13,6 +13,7 @@ import torch
 from torch import Tensor
 
 CLASSES = ("onset", "offset", "sustained", "ramp", "oscillatory")
+ONSET_LIMIT = 0.90
 
 
 def energy_profile(kernels: Tensor) -> Tensor:
@@ -33,7 +34,7 @@ def effective_duration(profile: Tensor) -> Tensor:
 
 
 def participation_ratio(kernels: Tensor) -> Tensor:
-    """PR of each kernel's singular values: 1 = a single direction rotating in
+    """PR of each kernel's singular values: 1 = one direction scaled over
     time (rank-1), >1 = genuinely multi-directional (PLAN.md 3.4)."""
     s = torch.linalg.svdvals(kernels.float())  # [M, min(K, d)]
     s2 = s.pow(2)
@@ -53,6 +54,8 @@ def classify(profile: Tensor, flat_tol: float = 0.15, n_sign_changes: int = 2) -
     if kw == 1:
         return ["onset"] * m
     uniform = 1.0 / kw
+    # At K=2, twice uniform would make an endpoint label unreachable.
+    endpoint_mass = min(2 * uniform, 0.75)
     deadband = 0.01 * uniform
     labels = []
     diffs = profile[:, 1:] - profile[:, :-1]
@@ -62,10 +65,10 @@ def classify(profile: Tensor, flat_tol: float = 0.15, n_sign_changes: int = 2) -
         if float((p - uniform).abs().max()) < flat_tol * uniform:
             labels.append("sustained")
             continue
-        if argmax == 0 and float(p[0]) > 2 * uniform:
+        if argmax == 0 and float(p[0]) > endpoint_mass:
             labels.append("onset")
             continue
-        if argmax == kw - 1 and float(p[-1]) > 2 * uniform:
+        if argmax == kw - 1 and float(p[-1]) > endpoint_mass:
             labels.append("offset")
             continue
         # Deadbanded sign of the first difference: float noise on a flat tail
@@ -87,21 +90,35 @@ def taxonomy(kernels: Tensor) -> dict:
     """Full motif report for one dictionary.  Flat keys, so it drops straight
     into ``metrics.json``."""
     profile = energy_profile(kernels)
-    labels = classify(profile)
-    counts = Counter(labels)
-    n = max(len(labels), 1)
     dur = effective_duration(profile)
     pr = participation_ratio(kernels)
-    out = {f"motif_frac_{c}": counts.get(c, 0) / n for c in CLASSES}
+    out = motif_fractions(profile)
     out.update(
         {
-            "motif_n": n,
+            "motif_n": max(len(profile), 1),
             "tau_entropy_mean": float(tau_entropy(profile).mean()),
             "effective_duration_mean": float(dur.mean()),
             "effective_duration_median": float(dur.median()),
             "participation_ratio_mean": float(pr.mean()),
             "energy_at_tau0_mean": float(profile[:, 0].mean()),
-            "collapsed_to_K1": counts.get("onset", 0) / n > 0.9,
+            "collapsed_to_K1": out["motif_frac_onset"] > ONSET_LIMIT,
         }
     )
     return out
+
+
+def motif_fractions(profile: Tensor) -> dict[str, float]:
+    counts = Counter(classify(profile))
+    return {f"motif_frac_{kind}": counts[kind] / max(len(profile), 1) for kind in CLASSES}
+
+
+def log_onset(run_id: str, step: int | None, width: int, fraction: float) -> bool:
+    print(f"[temporal-use] {run_id} step={step} K={width} onset_fraction={fraction:.6f}", flush=True)
+    collapsed = width > 1 and fraction > ONSET_LIMIT
+    if collapsed:
+        print(
+            f"WARNING: {run_id} step={step} K={width}: {fraction:.2%} onset exceeds "
+            f"{ONSET_LIMIT:.0%}. Temporal-use gate failed.",
+            flush=True,
+        )
+    return collapsed
