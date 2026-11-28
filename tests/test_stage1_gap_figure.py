@@ -64,3 +64,16 @@ def test_figure_draws_the_csv_cells_and_the_bar(tmp_path):
     assert fig.axes[0].get_title() == "entities, layer 8"                                        # the headline layer comes first
     _write(tmp_path, rows)
     assert render(tmp_path, tmp_path / "fig").stat().st_size > 1000
+
+
+def test_descriptive_points_are_hollow_and_the_verdict_point_is_filled():
+    """known answer: a blank verdict (K = 2, 6, 8, other layers) draws hollow so it cannot be read as a gated result; the verdict row draws filled."""
+    pytest.importorskip("matplotlib")
+    from analysis.figures.stage1_gap import draw
+
+    desc = _row("structural", 8, "0.067", "0.052", "0.082")
+    desc["verdict"] = ""
+    fig = draw(panel_data([_row("structural", 4, "0.0287", "0.0150", "0.0421"), desc]))
+    ax = next(a for a in fig.axes if a.get_title() == "structural, layer 8")
+    faces = {tuple(l.get_xdata()): l.get_markerfacecolor() for l in ax.lines if l.get_marker() == "o"}
+    assert faces[(4.0,)] == "C0" and faces[(8.0,)] == "white"
