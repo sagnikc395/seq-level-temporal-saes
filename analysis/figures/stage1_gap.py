@@ -50,7 +50,11 @@ def draw(data: dict[tuple[str, int], list[dict[str, float | str]]]):
             if pts is None:
                 ax.set_axis_off()
                 continue
-            ax.errorbar([p["K"] for p in pts], [p["G"] for p in pts], yerr=[[p["G"] - p["ci_lo"] for p in pts], [p["ci_hi"] - p["G"] for p in pts]], fmt="o", capsize=4)
+            for gated, label in ((True, "carries a verdict (K = 4, layer 8)"), (False, "descriptive, no verdict")):
+                sub = [p for p in pts if bool(p["verdict"]) == gated]
+                if sub:
+                    ax.errorbar([p["K"] for p in sub], [p["G"] for p in sub], yerr=[[p["G"] - p["ci_lo"] for p in sub], [p["ci_hi"] - p["G"] for p in sub]],
+                                fmt="o", capsize=4, color="C0", mfc="C0" if gated else "white", label=label)
             ax.axhline(bar, linestyle="--", color="black", label=f"pass bar {bar:g}")
             ax.axhline(0, color="grey", linewidth=0.8)
             ax.set(title=f"{b}, layer {ly}", xlabel="window length K", xticks=[p["K"] for p in pts])
