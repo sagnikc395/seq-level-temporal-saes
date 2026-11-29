@@ -1,0 +1,3 @@
+run_id,step,motif_frac_onset,effective_duration_mean,participation_ratio_mean,across_lag_cosine_median
+dummy-batchtopk-K1-M512-k20-s0,,1.0,1.0,1.0,
+dummy-conv-K4-M128-k5-s0,,0.0,3.999023914337158,3.977661371231079,-0.0012927185744047165

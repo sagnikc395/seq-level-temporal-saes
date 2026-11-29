@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import csv
 import subprocess
 import sys
 
+import pytest
 import torch
 
 from stsae.steer.clamping import ARMS, build_trajectory
 from stsae.eval.motifs import classify, effective_duration, energy_profile, participation_ratio, taxonomy
+from stsae.eval.temporal_use import across_lag_cosine_median
 
 
 def _planted(kind: str, m: int = 8, kw: int = 8, d: int = 16) -> torch.Tensor:
@@ -31,6 +34,8 @@ def test_classify_recovers_planted_shapes():
     for kind in ("onset", "offset", "sustained", "ramp", "oscillatory"):
         labels = classify(energy_profile(_planted(kind)))
         assert labels.count(kind) >= 6, f"{kind}: {labels}"
+    for kind in ("onset", "offset"):
+        assert classify(energy_profile(_planted(kind, kw=2))) == [kind] * 8
 
 
 def test_effective_duration_bounds():
@@ -52,6 +57,58 @@ def test_participation_ratio_detects_rank_one():
 def test_taxonomy_flags_collapse():
     assert taxonomy(_planted("onset", m=32))["collapsed_to_K1"] is True
     assert taxonomy(_planted("sustained", m=32))["collapsed_to_K1"] is False
+
+
+def test_across_lag_cosine_uses_signed_nonzero_pairs():
+    kernels = torch.tensor([[[1., 0.], [2., 0.], [0., 0.]],
+                            [[1., 0.], [0., 1.], [-1., 0.]]])
+    assert across_lag_cosine_median(kernels) == pytest.approx(0)
+    assert across_lag_cosine_median(kernels[:1]) == pytest.approx(1)
+    assert across_lag_cosine_median(kernels[:, :1]) is None
+
+
+@pytest.mark.parametrize(("onset_count", "exit_code"), [(9, 0), (10, 1)])
+def test_first_checkpoint_reports_and_gates_onset(tmp_path, capsys, onset_count, exit_code):
+    from stsae.train.loop import TrainState, _save_ckpt
+
+    run_dir = tmp_path / "fixture-conv"
+    run_dir.mkdir()
+    ckpt_dir = tmp_path / "external"
+    ckpt_dir.mkdir()
+    model = torch.nn.Module()
+    # Conv checkpoint layout is [M, d, K].
+    model.W_dec = torch.nn.Parameter(torch.ones(10, 3, 4))
+    model.kernels = lambda: model.W_dec.detach().transpose(1, 2)
+    opt = torch.optim.Adam(model.parameters())
+    with torch.no_grad():
+        model.W_dec[:onset_count, :, 1:] = 0.02
+    _save_ckpt(ckpt_dir, model, opt, TrainState(step=2), run_dir.name)
+    with torch.no_grad():
+        model.W_dec.fill_(1.0)
+    for step in (5, 10, 11):
+        _save_ckpt(ckpt_dir, model, opt, TrainState(step=step), run_dir.name)
+    assert {p.name for p in ckpt_dir.iterdir()} == {"step_2.pt", "step_10.pt", "step_11.pt"}
+    train_log = capsys.readouterr().out
+    assert f"step=2 K=4 onset_fraction={onset_count / 10:.6f}" in train_log
+    assert ("Temporal-use gate failed" in train_log) == bool(exit_code)
+
+    result = subprocess.run(
+        [sys.executable, "-m", "stsae.evaluate", "--results", str(tmp_path),
+         "--first-checkpoint", "--runs", run_dir.name, "--ckpt-dir", str(ckpt_dir)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == exit_code, result.stdout + result.stderr
+    assert ("Temporal-use gate failed" in result.stdout) == bool(exit_code)
+    assert f"onset_fraction={onset_count / 10:.6f}" in result.stdout
+    stage = tmp_path / "stage3"
+    with (stage / "temporal_use.csv").open() as stream:
+        row, = csv.DictReader(stream)
+    assert row["run_id"] == run_dir.name
+    assert row["step"] == "2"
+    assert float(row["motif_frac_onset"]) == pytest.approx(onset_count / 10)
+    assert float(row["participation_ratio_mean"]) == pytest.approx(1)
+    assert float(row["across_lag_cosine_median"]) == pytest.approx(1)
+    assert (stage / "effective_duration.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 
 
 def test_clamping_arms_are_norm_matched():

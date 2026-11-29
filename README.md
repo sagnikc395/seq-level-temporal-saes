@@ -268,7 +268,7 @@ results/<run_id>/
   config.yaml             # fully-resolved config
   metrics.json            # flat {metric: value}, includes seed + git_sha + provenance
   dictionary.safetensors  # W_enc [M,d,K], W_dec [M,K,d], b_enc, b_dec, threshold
-  ckpt/step_*.pt          # last two only; resume is the default path
+  ckpt/step_*.pt          # first checkpoint and the latest two; resume uses the latest
 
 results/stage1/{gap,epiplexity}.csv                      # frozen columns: results/SCHEMA.md
 results/stage2/{arms,regeneration}.csv
@@ -281,3 +281,25 @@ every cell copied verbatim, and rejects a CSV whose header does not match
 `results/SCHEMA.md` — naming the column. A tiny example CSV is committed at each
 of those paths, so table code runs on a fresh checkout with no runs (its rows
 carry `git_sha: example` and are warned about like `results/dummy-*/`).
+
+## Stage 3 temporal use
+
+```sh
+uv run python -m stsae.evaluate --temporal-use --results results
+uv run python -m stsae.evaluate --first-checkpoint --results results --runs RUN_ID
+```
+
+The first command reads finished dictionaries. The second reads the earliest
+available checkpoint and works while the selected run is still training.
+For a run with checkpoints on a separate scratch path, add `--ckpt-dir PATH`
+with one run ID. Older runs may only have late checkpoints if training already
+pruned the earlier files.
+
+Both commands write `results/stage3/temporal_use.csv` and
+`results/stage3/effective_duration.png`, replacing the previous report. The
+figure pools kernel durations by width. With no explicit run selection, the
+report uses dummy runs only when they are the sole inputs.
+For K > 1, an onset fraction above 90%
+prints a warning and gives the evaluation command exit status 1 after the
+report is written. Training prints the same warning on its first checkpoint
+and continues. K=1 is reported as a control.

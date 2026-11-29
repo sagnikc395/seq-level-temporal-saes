@@ -176,7 +176,7 @@ threshold `θ` and is.
   mid-sprint; `runs: []` at the bottom is where new rows go.
 - **`results/<run_id>/` is a frozen schema** (`config.yaml`, flat
   `metrics.json`, `dictionary.safetensors` with `W_enc [M,d,K]` / `W_dec [M,K,d]`
-  / `threshold`, `ckpt/step_*.pt` last two only). `analysis/make_tables.py` and
+  / `threshold`, `ckpt/step_*.pt` first and latest two). `analysis/make_tables.py` and
   `eval/core.py:load_run` read only this. Changing it breaks both plus the
   committed `results/dummy-*/` dirs that laptop development builds against.
   Stage CSVs under `results/stage{1,2,3}/` are frozen the same way

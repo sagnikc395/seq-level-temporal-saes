@@ -131,3 +131,17 @@ Conventions, all five files:
 | `ci_hi` | num | yes | 95% upper bound over seeds | #31 |
 | `n_tests` | num | yes | family size used for the BH correction over the Stage 3 secondary family (K x arm); empty on the primary row | #44 |
 | `git_sha` | txt | yes | provenance | #31 |
+
+## `results/stage3/temporal_use.csv`
+
+`python -m stsae.evaluate --temporal-use` writes this diagnostic CSV separately
+from the paper tables. Each row describes one dictionary or checkpoint.
+
+| Column | Meaning |
+|---|---|
+| `run_id` | The `results/<run_id>/` directory |
+| `step` | Checkpoint step or final step from `metrics.json`. Blank if unknown |
+| `motif_frac_onset` | Fraction of kernels classified as onset |
+| `effective_duration_mean` | Mean of exp(entropy) over the normalized lag-norm profiles |
+| `participation_ratio_mean` | Mean participation ratio of squared singular values |
+| `across_lag_cosine_median` | Median signed cosine over all distinct nonzero slice pairs within an atom, pooled over atoms. Blank if there are no such pairs |

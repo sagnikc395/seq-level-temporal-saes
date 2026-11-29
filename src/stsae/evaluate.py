@@ -1,4 +1,4 @@
-"""``python -m stsae.evaluate`` -- core metrics + motif taxonomy for finished runs.
+"""``python -m stsae.evaluate`` -- core metrics, motif taxonomy and temporal-use diagnostics.
 
 Reads and writes only the frozen ``results/<run_id>/`` schema (PLAN.md 6.1), so
 it works identically against real runs and the committed dummy directory.
@@ -16,6 +16,7 @@ import torch
 from .data.activations import CachedShardLoader
 from .eval.core import dictionary_stability, evaluate, load_run, write_metrics
 from .eval.motifs import taxonomy
+from .eval.temporal_use import report_temporal_use
 
 
 def _runs(results_root: Path, only: list[str] | None) -> list[Path]:
@@ -35,11 +36,29 @@ def main() -> None:
     ap.add_argument("--n-batches", type=int, default=64)
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--runs", nargs="*", default=None)
+    ap.add_argument("--temporal-use", action="store_true", help="write Stage 3 temporal-use diagnostics")
+    ap.add_argument("--first-checkpoint", action="store_true",
+                    help="report temporal use from the earliest available checkpoint of each run")
+    ap.add_argument("--ckpt-dir", type=Path, help="external checkpoint directory for one selected run")
     ap.add_argument("--skip-downstream", action="store_true")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
     results_root = Path(args.results)
+    if args.ckpt_dir is not None and (not args.first_checkpoint or len(args.runs or []) != 1):
+        ap.error("--ckpt-dir requires --first-checkpoint and exactly one run in --runs")
+    if args.temporal_use or args.first_checkpoint:
+        try:
+            passed = report_temporal_use(
+                results_root, args.runs, first_checkpoint=args.first_checkpoint,
+                checkpoint_dir=args.ckpt_dir,
+            )
+        except ValueError as exc:
+            ap.error(str(exc))
+        if not passed:
+            raise SystemExit(1)
+        return
+
     by_family: dict[tuple, list[tuple[int, Path, torch.Tensor]]] = {}
 
     for run_dir in _runs(results_root, args.runs):
