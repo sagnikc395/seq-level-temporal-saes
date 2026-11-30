@@ -1,0 +1,13 @@
+{
+ "run_id": "workshop-structural-fresh-v1",
+ "data_file": "runs/workshop/rep01/data/structural_v1.jsonl",
+ "data_sha256": "618276561e12bcbdd49a533238c3ccd3d9d3b06c3a511c22ea14e54c05328c01",
+ "freeze_note": "docs/workshop_analysis_freeze.md",
+ "freeze_note_sha256": "ac43d271a765f69b5502748e247601bdaa50c81f67830613f17ed3d33a91d76c",
+ "model_name": "EleutherAI/pythia-160m-deduped",
+ "model_revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+ "hook": 9,
+ "seed": 42,
+ "stsae_file": "~/stsae_stage1/src/stsae/measure/probes.py",
+ "ledger_dir": "~/stsae_stage1/runs/workshop-structural-fresh-v1"
+}
