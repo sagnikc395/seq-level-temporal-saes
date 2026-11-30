@@ -33,13 +33,14 @@ def _model(causal: bool = True, k: int = K) -> ConvSAE:
     return model
 
 
-def _run(tmp_path, model: ConvSAE, *, causal: bool = True, drop: str | None = None):
+def _run(tmp_path, model: ConvSAE, *, causal: bool = True, drop: str | None = None, **metric_overrides):
     """A results/<run_id>/ dir shaped like a real run's (metrics fields as ``train/loop.py`` writes them)."""
     run = tmp_path / "results" / "run-x"
     run.mkdir(parents=True)
     save_dictionary(model, run, {"seed": 0, "arm": "conv", "data": {"layer": 8}})
     metrics = {"run_id": "run-x", "arm": "conv", "kernel_width": model.cfg.kernel_width, "n_atoms": M, "k": 5, "effective_l0": 20.0,
-               "scale_c": 7.58, "burn_in": 14, "model_name": "EleutherAI/pythia-160m", "model_revision": "a" * 40, "git_sha": "abc123"}
+               "scale_c": 7.58, "burn_in": 14, "model_name": "EleutherAI/pythia-160m", "model_revision": "a" * 40, "git_sha": "abc123",
+               "drop_sink": True, **metric_overrides}
     if drop:
         metrics.pop(drop)
     (run / "metrics.json").write_text(json.dumps(metrics))
@@ -60,8 +61,10 @@ def test_exported_kernels_are_byte_equal_to_the_source_and_unit_norm(tmp_path):
     assert torch.equal(exported, model.kernels())                      # kernels() is the one permutation
     assert norm_violations(exported) == []
     assert set(META_FIELDS) <= set(meta)
-    assert (meta["K"], meta["M"], meta["layer"], meta["scale_c"], meta["burn_in"]) == (K, M, 8, 7.58, 14)
-    assert meta["hidden_states_index"] == 8 and "output of transformer block 7" in meta["depth"]
+    assert (meta["K"], meta["M"], meta["hidden_states_index"], meta["scale_c"], meta["burn_in"]) == (K, M, 8, 7.58, 14)
+    assert "layer" not in meta                                          # one depth field, so two meanings cannot sit side by side
+    assert "output of transformer block 7" in meta["depth"] and "not checked" in meta["hidden_states_index_source"]
+    assert "s + 1 + tau" in meta["position"]
 
 
 @pytest.mark.parametrize("causal", [True, False])
@@ -90,10 +93,10 @@ def test_load_kernels_rejects_a_shape_that_disagrees_with_meta(tmp_path):
 
 # --- must fail --------------------------------------------------------------
 
-@pytest.mark.parametrize("field", ["scale_c", "model_name", "git_sha", "burn_in", "k"])
+@pytest.mark.parametrize("field", ["scale_c", "model_name", "git_sha", "burn_in", "k", "drop_sink"])
 def test_a_run_whose_meta_cannot_be_filled_raises_naming_the_field(tmp_path, field):
     run = _run(tmp_path, _model(), drop=field)
-    with pytest.raises(ExportError, match=field):
+    with pytest.raises(ExportError, match=rf"missing field '{field}'"):
         export_run(run, tmp_path / "out")
     assert not (tmp_path / "out").exists()
 
@@ -120,5 +123,60 @@ def test_the_committed_dummy_run_is_refused():
     from pathlib import Path
 
     dummy = Path(__file__).resolve().parents[1] / "results" / "dummy-conv-K4-M128-k5-s0"
-    with pytest.raises(ExportError):
+    with pytest.raises(ExportError, match="dummy run"):
         export_run(dummy, Path("/nonexistent-should-not-be-written"))
+    assert not Path("/nonexistent-should-not-be-written").exists()
+
+
+def test_a_run_that_kept_the_sink_is_refused_because_p_is_not_s_plus_one(tmp_path):
+    run = _run(tmp_path, _model(), drop_sink=False)
+    with pytest.raises(ExportError, match="p = s \\+ 1 does not hold"):
+        export_run(run, tmp_path / "out")
+
+
+def test_an_unknown_git_sha_is_refused(tmp_path):
+    run = _run(tmp_path, _model(), git_sha="unknown")
+    with pytest.raises(ExportError, match="not be traceable"):
+        export_run(run, tmp_path / "out")
+
+
+def test_an_existing_export_is_never_overwritten(tmp_path):
+    run = _run(tmp_path, _model())
+    out = export_run(run, tmp_path / "out")
+    before = (out / "kernels.safetensors").read_bytes()
+    with pytest.raises(ExportError, match="already holds an export"):
+        export_run(run, out)
+    assert (out / "kernels.safetensors").read_bytes() == before
+
+
+def _with_cache(run, tmp_path, cache_layer):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "meta.json").write_text(json.dumps({"layer": cache_layer}))
+    cfg = yaml.safe_load((run / "config.yaml").read_text())
+    cfg["data"] = {"root": str(cache)}
+    (run / "config.yaml").write_text(yaml.safe_dump(cfg))
+
+
+def test_a_layer_label_that_disagrees_with_the_activation_cache_is_refused(tmp_path):
+    run = _run(tmp_path, _model())
+    _with_cache(run, tmp_path, cache_layer=9)
+    with pytest.raises(ExportError, match="built at layer 9"):
+        export_run(run, tmp_path / "out")
+
+
+def test_a_layer_label_equal_to_the_cache_is_recorded_as_checked(tmp_path):
+    run = _run(tmp_path, _model())
+    _with_cache(run, tmp_path, cache_layer=8)
+    _, meta = load_kernels(export_run(run, tmp_path / "out"))
+    assert "equal to the activation cache" in meta["hidden_states_index_source"]
+
+
+def test_schema_md_names_exactly_the_meta_fields():
+    """The backticked list in results/SCHEMA.md and META_FIELDS cannot drift apart."""
+    import re
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "results" / "SCHEMA.md").read_text()
+    block = text.split("- `meta.json`:")[1].split("Every field is filled")[0]
+    assert tuple(re.findall(r"`([a-z_A-Z0-9]+)`", block)) == tuple(f for f in META_FIELDS) + ()  # same order as the code

@@ -18,9 +18,14 @@ left to a reader of the training code:
   when atom ``m`` fires at ``s``.  ``dec_offset`` is 0 for a causal run (tau = 0
   lands on the firing position) and ``(K - 1) // 2`` for a non-causal one.
 * ``position``: SAE index ``s`` and original token position ``p`` are related by
-  ``p = s + 1`` (#41).  Stage 2 injects at ``p``.
+  ``p = s + 1`` (#41) because the run dropped the attention sink (``drop_sink``);
+  the export raises for a run that did not.  Tap ``tau`` of an atom firing at
+  ``s`` therefore lands on original position ``s + 1 + tau - dec_offset``.
+  Stage 2 injects at the original position.
 * ``hidden_states_index``: which residual-stream depth the kernels were trained on, as an index into the model's ``hidden_states``
   (``hidden_states[i]`` is the output of block ``i - 1``).  Stage 1's "layer 8" is ``hidden_states[9]``, so compare this field, not the word "layer".
+  It is the run's configured ``data.layer``; ``hidden_states_index_source`` says
+  whether it was also checked against the activation cache's own ``meta.json``.
 * ``space``: kernels are in scaled space, ``x = scale_c * h``.  A vector to add to
   the residual stream is ``kernel / scale_c``.
 
@@ -48,7 +53,7 @@ KERNELS_KEY = "kernels"
 
 #: Every field ``meta.json`` carries.  The export fails if one cannot be filled.
 META_FIELDS = (
-    "run_id", "arm", "model", "model_revision", "layer", "hidden_states_index", "depth", "K", "M", "k_bar", "effective_l0",
+    "run_id", "arm", "model", "model_revision", "hidden_states_index", "hidden_states_index_source", "depth", "K", "M", "k_bar", "effective_l0",
     "scale_c", "burn_in", "threshold", "causal", "dec_offset", "tap_lag", "position", "space",
     "shape", "dtype", "git_sha", "source_sha256",
 )
@@ -99,14 +104,24 @@ def build_meta(run_dir: Path, kernels: torch.Tensor, threshold: torch.Tensor, he
     if "n_atoms" in metrics and int(metrics["n_atoms"]) != m:
         raise ExportError(f"{rid}: metrics.json says M={metrics['n_atoms']} but the kernels have M={m}")
     causal = bool(_require(mcfg, "causal", f"{rid}/config.yaml model"))
-    if metrics.get("DUMMY"):
-        raise ExportError(f"{rid}: a dummy run (no real scale, model or layer); nothing to export")
+    if _require(metrics, "drop_sink", f"{rid}/metrics.json") is not True:
+        raise ExportError(f"{rid}: drop_sink is not true, so p = s + 1 does not hold and the position rule would be wrong")
+    git_sha = _require(metrics, "git_sha", f"{rid}/metrics.json")
+    if git_sha == "unknown":
+        raise ExportError(f"{rid}: git_sha is 'unknown' (train/loop.py:git_sha failed); the export would not be traceable")
 
     layer = header.get("layer")
     if layer in (None, ""):
         layer = (config.get("data") or {}).get("layer")
     if layer in (None, ""):
         raise ExportError(f"{rid}: no layer in the safetensors metadata or config data.layer")
+    layer, source = int(layer), "config data.layer; the activation cache's meta.json was not reachable, so not checked"
+    root = (config.get("data") or {}).get("root")
+    if root and (Path(root) / "meta.json").exists():
+        cache_layer = int(json.loads((Path(root) / "meta.json").read_text())["layer"])
+        if cache_layer != layer:
+            raise ExportError(f"{rid}: config data.layer={layer} but the activation cache at {root} was built at layer {cache_layer}")
+        source = "config data.layer, equal to the activation cache's meta.json layer"
 
     off = dec_offset(causal, k)
     meta = {
@@ -114,12 +129,11 @@ def build_meta(run_dir: Path, kernels: torch.Tensor, threshold: torch.Tensor, he
         "arm": _require(metrics, "arm", f"{rid}/metrics.json"),
         "model": _require(metrics, "model_name", f"{rid}/metrics.json"),
         "model_revision": _require(metrics, "model_revision", f"{rid}/metrics.json"),
-        "layer": int(layer),
         # The cache and the loader take ``hidden_states[layer]`` (data/activations.py), so ``layer`` is that index, not a block number:
         # hidden_states[i] is the output of block i - 1 and hidden_states[0] is the embedding.  Stage 1 calls hidden_states[9] "layer 8".
-        "hidden_states_index": int(layer),
-        "depth": f"hidden_states[{int(layer)}] = output of transformer block {int(layer) - 1}"
-                 + ("" if int(layer) else " (the embedding)"),
+        "hidden_states_index": layer,
+        "hidden_states_index_source": source,
+        "depth": f"hidden_states[{layer}] = " + (f"output of transformer block {layer - 1}" if layer else "the embedding"),
         "K": k,
         "M": m,
         "k_bar": float(_require(metrics, "k", f"{rid}/metrics.json")),
@@ -131,11 +145,11 @@ def build_meta(run_dir: Path, kernels: torch.Tensor, threshold: torch.Tensor, he
         "dec_offset": off,
         "tap_lag": f"kernels[m, tau] is written at SAE index s + tau - {off} when atom m fires at s"
                    + (" (tau = 0 lands on the firing position)" if off == 0 else ""),
-        "position": "SAE index s and original token position p satisfy p = s + 1 (#41); inject at p",
+        "position": "the attention sink was dropped, so SAE index s is original position p = s + 1 (#41); tap tau lands on original position s + 1 + tau - dec_offset",
         "space": "scaled: x = scale_c * h; the vector to add to the residual stream is kernel / scale_c",
         "shape": [m, k, d],
         "dtype": "float32",
-        "git_sha": _require(metrics, "git_sha", f"{rid}/metrics.json"),
+        "git_sha": git_sha,
         "source_sha256": None,
     }
     return meta
@@ -147,6 +161,9 @@ def export_run(run_dir: str | Path, out_dir: str | Path) -> Path:
     src = run_dir / "dictionary.safetensors"
     if not src.exists():
         raise ExportError(f"{run_dir.name}: no dictionary.safetensors")
+    metrics_path = run_dir / "metrics.json"
+    if metrics_path.exists() and json.loads(metrics_path.read_text()).get("DUMMY"):
+        raise ExportError(f"{run_dir.name}: a dummy run (no real scale, model or layer); nothing to export")
     tensors = load_file(str(src))
     if "W_dec" not in tensors or tensors["W_dec"].ndim != 3:
         raise ExportError(f"{run_dir.name}: W_dec must be [M, K, d], got "
@@ -170,6 +187,8 @@ def export_run(run_dir: str | Path, out_dir: str | Path) -> Path:
     if missing:                                    # cannot happen unless META_FIELDS and build_meta drift apart
         raise ExportError(f"{run_dir.name}: meta.json fields unfilled: {missing}")
 
+    if (out_dir / KERNELS_FILE).exists() or (out_dir / META_FILE).exists():
+        raise ExportError(f"{out_dir} already holds an export; results are never overwritten (use a new directory)")
     out_dir.mkdir(parents=True, exist_ok=True)
     save_file({KERNELS_KEY: kernels}, str(out_dir / KERNELS_FILE))
     (out_dir / META_FILE).write_text(json.dumps(meta, indent=2) + "\n")
