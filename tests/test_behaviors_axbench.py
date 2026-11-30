@@ -96,3 +96,20 @@ def test_records_pass_the_frozen_schema_and_start_inside_G(tmp_path):
     recs = read_jsonl(tmp_path / "ax.jsonl")
     kept, dropped = filter_spans_in_G(recs, "axbench")
     assert dropped == [] and len(kept) == len(recs) and {r["behavior"] for r in recs} == {"axbench"}
+
+
+def test_run_behavior_loader_reads_the_axbench_file_with_instruction_clusters(tmp_path):
+    """known answer: cluster = the instruction hash (doc_id), pair and record keys come from the file, nothing is dropped (t = 63 >= 15).
+    must fail: with the documented counts of the frozen v3 build, a synthetic file is refused; a record without doc_id is refused."""
+    from stsae.measure.run_behavior import load_behavior_dataset
+
+    ax.build_dataset(_frame(), tmp_path / "ax.jsonl", FakeTok(), n_control=8, n_donor=8, trunc_len=64, seed=1)
+    recs = [json.loads(l) for l in (tmp_path / "ax.jsonl").read_text().splitlines()]
+    res = load_behavior_dataset("axbench", tmp_path / "ax.jsonl", check_documented_counts=False)
+    assert res.drop_stats["dropped_records"] == 0 and set(res.t) == {63}
+    assert list(res.cluster) == [r["doc_id"] for r in recs] and list(res.record_key) == [r["record_key"] for r in recs]
+    with pytest.raises(ValueError, match="Count mismatch"):
+        load_behavior_dataset("axbench", tmp_path / "ax.jsonl", check_documented_counts=True)
+    (tmp_path / "bad.jsonl").write_text("".join(json.dumps({k: v for k, v in r.items() if k != "doc_id"}) + "\n" for r in recs))
+    with pytest.raises(KeyError, match="doc_id"):
+        load_behavior_dataset("axbench", tmp_path / "bad.jsonl", check_documented_counts=False)
