@@ -70,3 +70,20 @@ Not "H1 is refuted" and not "no multi-position information exists". The honest s
 - Code and settings: commit `f5f67f1`, merged to `main` in PR #57. Locked settings: `FREEZE.yaml` (non-deduped) and `FREEZE.deduped.yaml` (deduped). Models pinned by commit hash.
 - Deduped model: `EleutherAI/pythia-160m-deduped` @ `582159a2`. Non-deduped: `EleutherAI/pythia-160m` @ `50f5173d`.
 - Result files and logs are kept on the COOK cluster and in Deepesh's local notes; ask if you want a copy.
+
+## AxBench control (#10), read once on 2026-11-30
+
+The control set is 2,970 texts about topics (16 control concepts against 16 donor concepts from the same generator, matched on length). We expect no gap on it, so a window reader that beats the best single position here would mean our gap measurement is biased. The rule for reading it was written into `PREREGISTRATION.md` section 10 on 2026-11-30, before any probe was fit; the test split was read once (non-deduped model, hook 9, K = 4, same probes, seeds and bootstrap as the main run). Raw output: `docs/stage1_evidence/raw/axbench_control_v3_20261130.json`.
+
+| Quantity | Value | 95% interval |
+|---|---|---|
+| G (governing: D_L8 − D_L0) | −0.058 | −0.111 to −0.001 |
+| D_L8 alone (descriptive) | +0.013 | −0.013 to +0.038 |
+| D_L0 (subtracted in G) | +0.071 | +0.018 to +0.120 |
+| best single position on the select split | 0.723 | |
+
+The pre-registered reading is **clean**: the upper bound of G (−0.001) is below 0.03, and the best single position (0.723) is between the floor and the ceiling.
+
+Two things limit how much that reading says. First, G is negative mostly because of the layer-0 term: at the embedding layer a four-token window already beats the best single token by 0.071, because the two classes are different texts, and the governing rule subtracts that. Without the subtraction the gap is +0.013, and its upper bound (+0.038) is above 0.03, so on D_L8 alone the control would be inconclusive, not clean. We fixed the subtraction before the run for the reason given in the amendment row, and we report D_L8 here so the choice is visible. Second, many layer-0 probes ended at the edge of the regularisation grid, so the D_L0 term may be imprecise.
+
+What follows for H1: the control does not show contamination (no gap of 0.03 or more with a lower bound above zero), so it gives no reason to discount the structural result. It also does not turn the inconclusive H1 into a result, as the amendment row says. Nothing here changes `gap.py`, a threshold or `results/stage1/gap.csv`.
