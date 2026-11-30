@@ -5,6 +5,8 @@ max(single, control) inside every resample, so the control is part of every plot
 The 0.03 pass bar is drawn in every panel.  A (behavior, layer) with no row at the primary K (gap.PRIMARY_K) is refused: its headline point would be missing.
 
 Layer 8 carries the K curve (K = 2, 4, 6, 8); layers 4 and 11 have K = 4 only.  Only the K = 4, layer-8 rows carry a verdict; the rest are descriptive.
+Layer labels are the CSV's: layer 8 is hidden_states hook 9 (the output of block 8); layers 4 and 11 are hooks 4 and 11 (the outputs of blocks 3 and 10),
+so the three layers are not evenly spaced.  For K > 4 the window also sees offsets 4 to 7, which the single baseline (offsets 0 to 3) does not, so G grows with K by construction.
 """
 
 from __future__ import annotations
@@ -55,12 +57,16 @@ def draw(data: dict[tuple[str, int], list[dict[str, float | str]]]):
                 if sub:
                     ax.errorbar([p["K"] for p in sub], [p["G"] for p in sub], yerr=[[p["G"] - p["ci_lo"] for p in sub], [p["ci_hi"] - p["G"] for p in sub]],
                                 fmt="o", capsize=4, color="C0", mfc="C0" if gated else "white", label=label)
+                    if gated:
+                        for p in sub:
+                            ax.annotate(str(p["verdict"]), (p["K"], p["G"]), textcoords="offset points", xytext=(8, 6), fontsize=8)
             ax.axhline(bar, linestyle="--", color="black", label=f"pass bar {bar:g}")
             ax.axhline(0, color="grey", linewidth=0.8)
             ax.set(title=f"{b}, layer {ly}", xlabel="window length K", xticks=[p["K"] for p in pts])
             if i == 0 and j == 0:
                 ax.legend()
         axes[i][0].set_ylabel("control-adjusted gap G (AUROC)")
+    fig.supxlabel("layer 8 = hidden_states hook 9; layers 4 and 11 = hooks 4 and 11.  For K > 4 the window sees offsets 4 to 7 that the single baseline does not.", fontsize=8)
     return fig
 
 
