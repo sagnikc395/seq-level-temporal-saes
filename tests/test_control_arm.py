@@ -54,6 +54,8 @@ def test_reading_clean_contaminated_uninformative():
 def test_check_against_names_the_field_that_differs():
     r = gap_from_metadata(_meta(), "entities", B, SEED)
     assert check_against(r, dict(r)) == []
+    held = dict(r, primary_gap_G=dict(r["primary_gap_G"], holm_p=0.001))       # Holm is applied later, across the family
+    assert check_against(r, held) == []
     other = dict(r, select_best_single=0.5)
     assert any("select_best_single" in x for x in check_against(r, other))
 

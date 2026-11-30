@@ -72,8 +72,11 @@ def check_against(res: dict[str, Any], committed: dict[str, Any]) -> list[str]:
     """Fields of ``res`` that differ from a committed gap entry (empty list = exact reproduction)."""
     bad = []
     for key in ("primary_gap_G", "D_L8", "select_best_single", "tau_star_L8"):
-        if res[key] != committed[key]:
-            bad.append(f"{key}: {res[key]!r} != {committed[key]!r}")
+        got, want = res[key], committed[key]
+        if isinstance(got, dict):                       # holm_p is set later, across the family, by analyze_gap; the bootstrap leaves it None
+            got, want = {k: v for k, v in got.items() if k != "holm_p"}, {k: v for k, v in want.items() if k != "holm_p"}
+        if got != want:
+            bad.append(f"{key}: {got!r} != {want!r}")
     return bad
 
 
