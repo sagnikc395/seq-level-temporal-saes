@@ -452,3 +452,20 @@ def test_e_man_manifest_fields_and_unknown(tiny_gptneox_model: torch.nn.Module, 
     assert prov["revision"] == "unpinned (streamed)"
     assert prov["jsonl_sha256"] == sha
 
+
+
+def test_axbench_is_extractable_with_pinned_provenance_and_stays_out_of_the_freeze_table():
+    """known answer: the control set has a pinned sha and no UNKNOWN provenance field, and the table the locked
+    FREEZE files are compared against (run_behavior, final mode) is unchanged."""
+    from stsae.measure.extract import (
+        CONTROL_PROVENANCE_TABLE,
+        DATASET_PROVENANCE_TABLE,
+        DEFAULT_BEHAVIOR_FILENAMES,
+        get_dataset_provenance,
+    )
+
+    assert "axbench" in ALLOWED_BEHAVIORS and FROZEN_DATASET_SHA256["axbench"] and "axbench" in DEFAULT_BEHAVIOR_FILENAMES
+    assert "UNKNOWN" not in get_dataset_provenance("axbench").values()
+    assert get_dataset_provenance("axbench")["jsonl_sha256"] == FROZEN_DATASET_SHA256["axbench"]
+    assert set(DATASET_PROVENANCE_TABLE) == {"entities", "structural", "langswitch", "persistence"}
+    assert set(CONTROL_PROVENANCE_TABLE) == {"axbench"}
