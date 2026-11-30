@@ -19,6 +19,8 @@ left to a reader of the training code:
   lands on the firing position) and ``(K - 1) // 2`` for a non-causal one.
 * ``position``: SAE index ``s`` and original token position ``p`` are related by
   ``p = s + 1`` (#41).  Stage 2 injects at ``p``.
+* ``hidden_states_index``: which residual-stream depth the kernels were trained on, as an index into the model's ``hidden_states``
+  (``hidden_states[i]`` is the output of block ``i - 1``).  Stage 1's "layer 8" is ``hidden_states[9]``, so compare this field, not the word "layer".
 * ``space``: kernels are in scaled space, ``x = scale_c * h``.  A vector to add to
   the residual stream is ``kernel / scale_c``.
 
@@ -46,7 +48,7 @@ KERNELS_KEY = "kernels"
 
 #: Every field ``meta.json`` carries.  The export fails if one cannot be filled.
 META_FIELDS = (
-    "run_id", "arm", "model", "model_revision", "layer", "K", "M", "k_bar", "effective_l0",
+    "run_id", "arm", "model", "model_revision", "layer", "hidden_states_index", "depth", "K", "M", "k_bar", "effective_l0",
     "scale_c", "burn_in", "threshold", "causal", "dec_offset", "tap_lag", "position", "space",
     "shape", "dtype", "git_sha", "source_sha256",
 )
@@ -113,6 +115,11 @@ def build_meta(run_dir: Path, kernels: torch.Tensor, threshold: torch.Tensor, he
         "model": _require(metrics, "model_name", f"{rid}/metrics.json"),
         "model_revision": _require(metrics, "model_revision", f"{rid}/metrics.json"),
         "layer": int(layer),
+        # The cache and the loader take ``hidden_states[layer]`` (data/activations.py), so ``layer`` is that index, not a block number:
+        # hidden_states[i] is the output of block i - 1 and hidden_states[0] is the embedding.  Stage 1 calls hidden_states[9] "layer 8".
+        "hidden_states_index": int(layer),
+        "depth": f"hidden_states[{int(layer)}] = output of transformer block {int(layer) - 1}"
+                 + ("" if int(layer) else " (the embedding)"),
         "K": k,
         "M": m,
         "k_bar": float(_require(metrics, "k", f"{rid}/metrics.json")),

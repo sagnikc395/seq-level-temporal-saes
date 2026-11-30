@@ -49,14 +49,14 @@ Not a CSV, so `make_tables.py` does not read it. `python -m stsae.export --run
 - `kernels.safetensors`: one float32 tensor `kernels`, `[M, K, d]`. It is
   byte-equal to the run's `W_dec`; the permutation from the model's `[M, d, K]`
   parameter was applied when the run was saved (`ConvSAE.kernels()`).
-- `meta.json`: `run_id`, `arm`, `model`, `model_revision`, `layer`, `K`, `M`,
+- `meta.json`: `run_id`, `arm`, `model`, `model_revision`, `layer`, `hidden_states_index`, `depth`, `K`, `M`,
   `k_bar` (traces per position), `effective_l0`, `scale_c`, `burn_in`,
   `threshold`, `causal`, `dec_offset`, `tap_lag`, `position`, `space`, `shape`,
   `dtype`, `git_sha`, `source_sha256`. Every field is filled from the run's own
   `metrics.json`, `config.yaml` and `dictionary.safetensors`, or the export
   raises naming the missing one.
 
-Three facts a reader must not guess: **lag**, `kernels[m, tau]` is written at SAE
+Four facts a reader must not guess: **depth**, `hidden_states_index` is an index into the model's `hidden_states` (`hidden_states[i]` is the output of block `i - 1`), and Stage 1's "layer 8" is `hidden_states[9]`, so compare the index, not the word; **lag**, `kernels[m, tau]` is written at SAE
 index `s + tau - dec_offset` when atom `m` fires at `s`, with `dec_offset = 0`
 for a causal run and `(K - 1) // 2` otherwise; **index**, `p = s + 1` (#41), and
 Stage 2 injects at `p`; **space**, kernels are in scaled space `x = scale_c * h`,

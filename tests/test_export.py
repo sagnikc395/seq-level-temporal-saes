@@ -61,6 +61,7 @@ def test_exported_kernels_are_byte_equal_to_the_source_and_unit_norm(tmp_path):
     assert norm_violations(exported) == []
     assert set(META_FIELDS) <= set(meta)
     assert (meta["K"], meta["M"], meta["layer"], meta["scale_c"], meta["burn_in"]) == (K, M, 8, 7.58, 14)
+    assert meta["hidden_states_index"] == 8 and "output of transformer block 7" in meta["depth"]
 
 
 @pytest.mark.parametrize("causal", [True, False])
