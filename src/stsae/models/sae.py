@@ -70,7 +70,7 @@ class BatchTopKSAE(nn.Module):
         pre = self.encode_pre(x)
         if use_threshold is None:
             use_threshold = not self.training
-        if use_threshold and float(self.threshold) > 0:
+        if use_threshold:
             return threshold_acts(pre, float(self.threshold))
         return batch_topk(pre, self.cfg.k)
 
@@ -82,7 +82,7 @@ class BatchTopKSAE(nn.Module):
 
     def forward(self, x: Tensor, compute_aux: bool = True) -> SAEOutput:
         pre = self.encode_pre(x)
-        if self.training or float(self.threshold) == 0:
+        if self.training:
             acts = batch_topk(pre, self.cfg.k)
             self._update_threshold(pre)
         else:

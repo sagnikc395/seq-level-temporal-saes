@@ -111,14 +111,17 @@ def test_fdr_data_without_order_gives_no_discoveries(seed):
     assert min(r["q"] for r in rows) >= Q_FDR, sorted(r["q"] for r in rows)[:5]
 
 
-def test_must_fail_threshold_zero_is_refused():
+def test_window_codes_use_relu_when_threshold_is_zero():
     import torch
 
     from stsae.eval.core import load_run
+    from stsae.positions import g_region
+
     model, _ = load_run("results/dummy-batchtopk-K1-M512-k20-s0")
     model.threshold.zero_()
-    with pytest.raises(ValueError, match="threshold"):
-        window_codes(model, torch.randn(1, 255, 768))
+    x = torch.randn(1, 255, 768)
+    expected = (model.encode_pre(x)[..., g_region(x.shape[1], 8)] > 0).transpose(1, 2).numpy()
+    np.testing.assert_array_equal(window_codes(model, x), expected)
 
 
 def test_shuffled_null_mean_and_spread_match_the_closed_form():

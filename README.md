@@ -262,6 +262,14 @@ is the default.
 
 ## Results schema (frozen)
 
+For each training batch, the threshold estimator takes the smallest positive
+activation kept by BatchTopK, or zero if none fire. The first positive estimate
+initializes the scalar, and subsequent batches update its exponential moving
+average with `model.threshold_beta` (default `0.999`). Training saves the final
+value as `threshold`. Evaluation requires that tensor and uses its fixed value
+at every position and for every batch. A code keeps its ReLU activation exactly
+when it exceeds the threshold, so a threshold of zero gives ordinary ReLU.
+
 ```
 results/<run_id>/
   config.yaml             # fully-resolved config
