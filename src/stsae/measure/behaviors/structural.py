@@ -15,7 +15,6 @@ import os
 import random
 import time
 from collections import Counter, defaultdict
-from pathlib import Path
 from typing import Any, Iterator
 
 import numpy as np
@@ -24,6 +23,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from stsae.data._hashing import compute_file_sha256
 
 WINDOW_LEN = 256
 DEFAULT_SEED = 20261106
@@ -551,8 +552,7 @@ def build_dataset(
         for r in all_records:
             f.write(json.dumps(r) + "\n")
 
-    with open(jsonl_path, "rb") as f:
-        jsonl_sha256 = hashlib.sha256(f.read()).hexdigest()
+    jsonl_sha256 = compute_file_sha256(jsonl_path)
 
     # Write structural_v1.hashes.txt
     used_hashes = sorted(set(r["doc_id"] for r in all_records))
@@ -744,7 +744,7 @@ def main():
     jsonl_path = os.path.join(args.output_dir, "structural_v1.jsonl")
 
     if args.sanity_only:
-        sanity = run_sanity_probes(jsonl_path, seed=args.seed)
+        run_sanity_probes(jsonl_path, seed=args.seed)
         return
 
     # Build dataset
@@ -756,15 +756,13 @@ def main():
     )
 
     # Freeze: compute SHA256 before sanity probes
-    with open(res["jsonl_path"], "rb") as f:
-        pre_sha256 = hashlib.sha256(f.read()).hexdigest()
+    pre_sha256 = compute_file_sha256(res["jsonl_path"])
 
     # Run sanity probes
-    sanity = run_sanity_probes(res["jsonl_path"], seed=args.seed)
+    run_sanity_probes(res["jsonl_path"], seed=args.seed)
 
     # Freeze: compute SHA256 after sanity probes (must be identical)
-    with open(res["jsonl_path"], "rb") as f:
-        post_sha256 = hashlib.sha256(f.read()).hexdigest()
+    post_sha256 = compute_file_sha256(res["jsonl_path"])
     assert pre_sha256 == post_sha256, "CRITICAL: SHA256 changed after sanity evaluation!"
 
     print(f"\n[Structural v1] Final frozen SHA256: {post_sha256}")

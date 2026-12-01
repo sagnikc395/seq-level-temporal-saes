@@ -132,10 +132,11 @@ Conventions, all five files:
 | `n_tests` | num | yes | family size used for the BH correction over the Stage 3 secondary family (K x arm); empty on the primary row | #44 |
 | `git_sha` | txt | yes | provenance | #31 |
 
-## `results/stage3/temporal_use.csv`
+## Stage 3 temporal-use diagnostics
 
-`python -m stsae.evaluate --temporal-use` writes this diagnostic CSV separately
-from the paper tables. Each row describes one dictionary or checkpoint.
+`python -m stsae.evaluate --temporal-use` writes the diagnostic CSV
+`results/stage3/temporal_use.csv`. Each row describes one dictionary or
+checkpoint.
 
 | Column | Meaning |
 |---|---|

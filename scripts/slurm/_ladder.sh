@@ -63,13 +63,12 @@ log_dir() {  # log_dir <stage> -> echoes the dir, having created it
 #          dictionary. Every conv row is param_matched, which keeps 2*M*K*d
 #          constant, so the baselines (M=16384 at K=1) set the ceiling.
 #
-# size_for <arm> <K> <M> <block> -> sets MEM / TIME / GRES
+# size_for <arm> <K> <M> -> sets MEM / TIME
 
 size_for() {
-  local arm="$1" kw="$2" n_atoms="$3" block="${4:-}"
+  local arm="$1" kw="$2" n_atoms="$3"
   MEM=64G
   TIME=08:00:00
-  GRES="${STSAE_GRES:-gpu:1}"
 
   # A row with a dictionary bigger than the param-matched budget allows (an
   # appended M=16384 row at K>1) is the only place memory is a real question.
@@ -83,13 +82,6 @@ size_for() {
   if [[ "$arm" == "tsae" ]]; then
     TIME=10:00:00
   fi
-
-  # The pareto block sweeps k down to 1; those rows are not cheaper in wall
-  # clock (same token budget) but they are the ones most likely to be requeued,
-  # since they are submitted last.
-  case "$block" in
-    conv_pareto) TIME="${TIME}" ;;
-  esac
 
   MEM="${STSAE_MEM:-$MEM}"
   TIME="${STSAE_TIME:-$TIME}"

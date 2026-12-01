@@ -16,13 +16,16 @@ DEFAULT_DATASET = "monology/pile-uncopyrighted"
 
 def pack_windows(token_ids: Iterator[list[int]], window_len: int, eos_id: int) -> Iterator[np.ndarray]:
     """Concatenate documents (EOS-separated) and emit full windows only."""
+    if window_len < 1:
+        raise ValueError("window_len must be positive")
     buf: list[int] = []
     for doc in token_ids:
         buf.extend(doc)
         buf.append(eos_id)
-        while len(buf) >= window_len:
-            yield np.asarray(buf[:window_len], dtype=np.int32)
-            buf = buf[window_len:]
+        consumed = len(buf) // window_len * window_len
+        for start in range(0, consumed, window_len):
+            yield np.asarray(buf[start : start + window_len], dtype=np.int32)
+        del buf[:consumed]
 
 
 def stream_windows(

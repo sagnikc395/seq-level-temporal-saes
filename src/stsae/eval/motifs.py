@@ -90,13 +90,14 @@ def taxonomy(kernels: Tensor) -> dict:
     """Full motif report for one dictionary.  Flat keys, so it drops straight
     into ``metrics.json``."""
     profile = energy_profile(kernels)
-    dur = effective_duration(profile)
+    entropy = tau_entropy(profile)
+    dur = entropy.exp()
     pr = participation_ratio(kernels)
     out = motif_fractions(profile)
     out.update(
         {
             "motif_n": max(len(profile), 1),
-            "tau_entropy_mean": float(tau_entropy(profile).mean()),
+            "tau_entropy_mean": float(entropy.mean()),
             "effective_duration_mean": float(dur.mean()),
             "effective_duration_median": float(dur.median()),
             "participation_ratio_mean": float(pr.mean()),

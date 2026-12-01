@@ -11,12 +11,8 @@ against confirmatory gap results without leaking PASS/FAIL or raw p-values.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import os
 import re
-import subprocess
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,8 +20,9 @@ from typing import Any
 import numpy as np
 import yaml
 
+from stsae.data._hashing import compute_file_sha256
 from stsae.measure import gap
-from stsae.measure.extract import compute_file_sha256, get_git_info
+from stsae.measure.extract import get_git_info
 
 
 def validate_no_leak_or_verdict_strings(obj: Any) -> None:

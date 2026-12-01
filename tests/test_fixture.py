@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from stsae.data.activations import load_fixture
-from stsae.data.windows import doc_ids
+from stsae.data.windows import doc_ids, pack_windows
 
 REPO = Path(__file__).resolve().parents[1]
 FIXTURE = REPO / "tests" / "fixtures" / "tiny_acts.npz"
@@ -67,6 +67,14 @@ def test_doc_ids_counts_eos_as_part_of_its_own_document():
     # known answer: "a b <eos> c" -> docs 0 0 0 1
     ids = np.array([[7, 8, 0, 9]], dtype=np.int32)
     assert doc_ids(ids, 0).tolist() == [[0, 0, 0, 1]]
+
+
+def test_pack_windows_keeps_document_boundaries_and_drops_partial_window():
+    windows = list(pack_windows(iter([[1, 2, 3, 4], [5, 6, 7]]), 3, eos_id=0))
+    assert [window.tolist() for window in windows] == [[1, 2, 3], [4, 0, 5], [6, 7, 0]]
+    assert [window.tolist() for window in pack_windows(iter([[1, 2, 3]]), 3, 0)] == [[1, 2, 3]]
+    with pytest.raises(ValueError, match="window_len must be positive"):
+        list(pack_windows(iter([[1]]), 0, eos_id=0))
 
 
 def test_fixture_without_token_ids_raises(tmp_path):

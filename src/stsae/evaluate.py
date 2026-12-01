@@ -83,7 +83,8 @@ def main() -> None:
                 write_target=float(acct.get("effective_l0_target", 20)) if enforced else None,
                 write_tol=float(acct.get("write_tolerance", 0.1)),
             ))
-        metrics.update(taxonomy(model.kernels()))
+        kernels = model.kernels()
+        metrics.update(taxonomy(kernels))
 
         if args.acts and not args.skip_downstream:
             metrics.update(_downstream(args, model))
@@ -92,7 +93,7 @@ def main() -> None:
         print(f"[ok] {run_dir.name}: {json.dumps(metrics)}")
 
         key = (cfg["arm"], cfg["model"].get("kernel_width", 1), cfg["model"]["n_atoms"], cfg["model"]["k"])
-        by_family.setdefault(key, []).append((cfg.get("seed", 0), run_dir, model.kernels().cpu()))
+        by_family.setdefault(key, []).append((cfg.get("seed", 0), run_dir, kernels.cpu()))
 
     # Cross-seed dictionary stability, once per (arm, K, M, k) family.  Averaged
     # over ordered pairs: dictionary_stability is asymmetric.

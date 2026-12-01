@@ -80,9 +80,13 @@ TODO_FLAG=(--todo)
 (( DRY )) && TODO_FLAG=()
 
 ROWS=()
-while IFS= read -r line; do
-  [[ -n "$line" ]] && ROWS+=("$line")
-done < <(python "$HERE/gridinfo.py" --select "${SELECT[@]}" "${TODO_FLAG[@]+"${TODO_FLAG[@]}"}" --tsv | tail -n +2)
+ROW_TABLE=$(python "$HERE/gridinfo.py" --select "${SELECT[@]}" "${TODO_FLAG[@]+"${TODO_FLAG[@]}"}" --tsv)
+{
+  IFS= read -r _header
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && ROWS+=("$line")
+  done
+} <<<"$ROW_TABLE"
 if [[ ${#ROWS[@]} -eq 0 ]]; then
   echo "nothing to submit: every selected row is done, running or pending."
   echo "  FORCE=1 to resubmit anyway;  python scripts/slurm/gridinfo.py  to see why."
@@ -92,10 +96,10 @@ fi
 # Group rows into size classes so a 96G row does not force every row to 96G,
 # and a 64G row does not get 8h when it needs 12.
 KEYS=()
-declare -a PAIRS=()
+PAIRS=()
 for row in "${ROWS[@]}"; do
-  IFS=$'\t' read -r idx block run_id arm kw n_atoms k seed state note <<<"$row"
-  size_for "$arm" "$kw" "$n_atoms" "$block"
+  IFS=$'\t' read -r idx _block _run_id arm kw n_atoms _rest <<<"$row"
+  size_for "$arm" "$kw" "$n_atoms"
   KEYS+=("${MEM}|${TIME}")
   PAIRS+=("${MEM}|${TIME}"$'\t'"$idx")
 done

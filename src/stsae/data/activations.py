@@ -18,7 +18,6 @@ Layout on disk::
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import random
@@ -32,6 +31,8 @@ import numpy as np
 import torch
 from safetensors.torch import load_file, save_file
 
+from ..config import PINNABLE_FIELDS as PINNABLE_FIELDS
+from ._hashing import compute_file_sha256
 
 @dataclass
 class CacheMeta:
@@ -86,9 +87,6 @@ PROVENANCE_FIELDS = (
     "dataset_revision",
     "split",
 )
-
-# Fields a run config may pin; each is compared against the cache's at load.
-PINNABLE_FIELDS = ("model_name", "model_revision", "dataset", "dataset_revision")
 
 _COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
@@ -367,14 +365,6 @@ MANIFEST = "manifest.json"
 _FIXTURE = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "tiny_acts.npz"
 
 
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 24), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def build_manifest(root: str | Path) -> dict:
     """``meta.json`` plus size and sha256 of every shard -> ``manifest.json``.
 
@@ -385,7 +375,7 @@ def build_manifest(root: str | Path) -> dict:
     missing = [shard_path(root, i).name for i in range(meta.n_shards) if not shard_path(root, i).exists()]
     if missing:
         raise FileNotFoundError(f"{root}: {len(missing)}/{meta.n_shards} shards missing, e.g. {missing[:3]}")
-    shards = {p.name: {"bytes": p.stat().st_size, "sha256": _sha256(p)}
+    shards = {p.name: {"bytes": p.stat().st_size, "sha256": compute_file_sha256(p)}
               for p in sorted(root.glob("shard_*.safetensors"))}
     manifest = {**asdict(meta), "shards": shards}
     (root / MANIFEST).write_text(json.dumps(manifest, indent=2))
@@ -411,7 +401,7 @@ def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int 
             problems.append(f"{name}: missing")
         elif p.stat().st_size != want["bytes"]:
             problems.append(f"{name}: {p.stat().st_size} bytes, manifest says {want['bytes']} (truncated or rewritten)")
-        elif (got := _sha256(p)) != want["sha256"]:
+        elif (got := compute_file_sha256(p)) != want["sha256"]:
             problems.append(f"{name}: sha256 {got[:12]}... != manifest {want['sha256'][:12]}...")
     extra = sorted(p.name for p in root.glob("shard_*.safetensors") if p.name not in manifest["shards"])
     if extra:

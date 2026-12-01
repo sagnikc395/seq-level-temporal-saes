@@ -19,9 +19,9 @@ from typing import Any
 import numpy as np
 import yaml
 
+from stsae.data._hashing import compute_file_sha256
 from stsae.measure import gap
 from stsae.measure.control_report import require_strict_int, validate_no_leak_or_verdict_strings
-from stsae.measure.extract import compute_file_sha256
 from stsae.measure.gap import fast_auroc
 from stsae.measure.run_behavior import get_git_commit
 

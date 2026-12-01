@@ -36,7 +36,7 @@ sys.path.insert(0, str(REPO / "src"))
 
 try:
     import yaml
-    from stsae.train.config import expand_grid, load_config, run_id as make_run_id
+    from stsae.train.config import expand_grid, merge_config, resolve_derived, run_id as make_run_id
 except ImportError as exc:  # pragma: no cover - a login node without the venv
     sys.exit(f"cannot import stsae ({exc}).\nRun  source env.sh  first, or  uv sync --extra dev.")
 
@@ -50,14 +50,14 @@ ALIASES = {
 
 def rows(config: Path, grid: Path) -> list[dict]:
     """Every grid row, fully resolved, in index order."""
-    raw = expand_grid(yaml.safe_load(grid.read_text()))
+    base = yaml.safe_load(config.read_text())
     out = []
-    for i, _ in enumerate(raw):
-        cfg = load_config(config, grid=grid, index=i)
+    for i, row in enumerate(expand_grid(yaml.safe_load(grid.read_text()))):
+        cfg = resolve_derived(merge_config(base, row))
         out.append(
             {
                 "index": i,
-                "block": raw[i].get("_block", "runs"),
+                "block": row.get("_block", "runs"),
                 "run_id": make_run_id(cfg),
                 "arm": cfg["arm"],
                 "K": cfg["model"]["kernel_width"],
