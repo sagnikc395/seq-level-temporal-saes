@@ -46,3 +46,13 @@ useful, for example `feat(stage3): enforce the write budget (#27)`.
 Link the issue in the PR and summarize the change and checks run. Follow the PR
 template by adding a `CHANGELOG.md` entry with the merge date, issue number,
 one-sentence summary, and owner.
+
+## Ponytail Pre-Review
+
+Before handing off a change or requesting PR review, apply
+[the vendored Ponytail review skill](.claude/skills/ponytail-review/SKILL.md)
+to the full diff against the target branch, including local changes intended
+for the handoff. Trace affected callers and tests. Run `/ponytail-review` with
+that scope if available. Otherwise, read the vendored skill and follow it
+directly. Address or explain each **Must fix** finding before requesting
+review. Preserve experimental controls and report which checks ran.
