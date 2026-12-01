@@ -1,0 +1,121 @@
+{
+ "note": "descriptive layer profile, non-deduped model, K=4, B=10000, seed=20261111; layer ell is passed to gap.bootstrap_gap_single_behavior as its L8 sweep with layer 0 as L0; no p-values",
+ "behaviors": {
+  "structural": {
+   "test_metadata_sha256": "5756b6558a75f7a997cc1895b90536041c58ab18e5f810bb1c135bc194b45651",
+   "L4": {
+    "tau_star": 3,
+    "select_best_single": 0.84462,
+    "G": 0.01848799999999995,
+    "ci_2_5": 0.003939899999999947,
+    "ci_97_5": 0.03310460000000001,
+    "S": -0.020872,
+    "D_L8": 0.01848799999999995,
+    "flags": {
+     "bias_G": false,
+     "bias_S": false,
+     "skip_rate": false,
+     "unconverged": false,
+     "c_at_edge": true,
+     "ceiling": false,
+     "floor": false
+    }
+   },
+   "L8": {
+    "tau_star": 3,
+    "select_best_single": 0.778944,
+    "G": 0.028683999999999932,
+    "ci_2_5": 0.014959499999999973,
+    "ci_97_5": 0.04211250000000003,
+    "S": -0.016203999999999996,
+    "D_L8": 0.028683999999999932,
+    "flags": {
+     "bias_G": false,
+     "bias_S": false,
+     "skip_rate": false,
+     "unconverged": false,
+     "c_at_edge": true,
+     "ceiling": false,
+     "floor": false
+    }
+   },
+   "L11": {
+    "tau_star": 3,
+    "select_best_single": 0.747776,
+    "G": 0.03193999999999997,
+    "ci_2_5": 0.017988000000000004,
+    "ci_97_5": 0.045811999999999964,
+    "S": -0.012295999999999974,
+    "D_L8": 0.03193999999999997,
+    "flags": {
+     "bias_G": false,
+     "bias_S": false,
+     "skip_rate": false,
+     "unconverged": false,
+     "c_at_edge": true,
+     "ceiling": false,
+     "floor": false
+    }
+   }
+  },
+  "entities": {
+   "test_metadata_sha256": "7929974f2817ed0a36713aecaf78cdaa9487b20b21d5880221e86d9cba6b9552",
+   "L4": {
+    "tau_star": 0,
+    "select_best_single": 0.9744499462672447,
+    "G": -0.037202196417676525,
+    "ci_2_5": -0.05692994035807576,
+    "ci_97_5": -0.018715617655228788,
+    "S": 0.012713230589133984,
+    "D_L8": 0.00028273669277434355,
+    "flags": {
+     "bias_G": false,
+     "bias_S": false,
+     "skip_rate": false,
+     "unconverged": false,
+     "c_at_edge": true,
+     "ceiling": true,
+     "floor": false
+    }
+   },
+   "L8": {
+    "tau_star": 0,
+    "select_best_single": 0.9746401962145401,
+    "G": -0.0405206323381333,
+    "ci_2_5": -0.06430589500472998,
+    "ci_97_5": -0.018624815323393502,
+    "S": 0.02007430518697828,
+    "D_L8": -0.0030356992276824313,
+    "flags": {
+     "bias_G": false,
+     "bias_S": false,
+     "skip_rate": false,
+     "unconverged": false,
+     "c_at_edge": true,
+     "ceiling": true,
+     "floor": false
+    }
+   },
+   "L11": {
+    "tau_star": 0,
+    "select_best_single": 0.9655647595394923,
+    "G": -0.032494878497626445,
+    "ci_2_5": -0.0612679094490791,
+    "ci_97_5": -0.006912334519612202,
+    "S": 0.021770725343624342,
+    "D_L8": 0.004990054612824424,
+    "flags": {
+     "bias_G": false,
+     "bias_S": false,
+     "skip_rate": false,
+     "unconverged": false,
+     "c_at_edge": true,
+     "ceiling": false,
+     "floor": false
+    }
+   }
+  }
+ },
+ "B": 10000,
+ "seed": 20261111
+}
