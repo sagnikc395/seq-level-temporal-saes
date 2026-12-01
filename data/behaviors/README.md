@@ -28,14 +28,14 @@ before any pipeline run exists.
 
 Builders live in `src/stsae/measure/behaviors/` — issues #7–#10.
 
-## Why AxBench is the control (`axbench_concept.jsonl`, #10)
+## Why AxBench is the control (`axbench_concept_v3.jsonl`, #10)
 
 The AxBench concepts are the arm where we expect **no** information gap, so that
 a positive gap elsewhere is not just the probe's extra inputs. Each concept is a
 property of the whole text, so a causal model can gather it into the one readout
 position (`t = 63`); nothing ties it to the order of the last four tokens. A
-window reader beating a single-position reader on it would mean the gap
-measurement itself is biased. Positives are 16 control concepts from
+window reader beating a single-position reader on it is something we would
+read as bias in the gap measurement. Positives are 16 control concepts from
 `pyvene/axbench-concept500` (commit `ad8a5d60c4616b599c24dd6689f05f696ec610f3`,
 `text` genre); negatives are texts of 16 other concepts written by the same
 generator and matched to the positives on length (within 10%), not the

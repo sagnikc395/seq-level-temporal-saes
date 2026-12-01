@@ -1,4 +1,11 @@
-"""Build the AxBench negative-control dataset on COOK (text only; no activations).  Usage: python axbench_build.py --root ~/corpora/axbench --out runs/axbench/v1/axbench_concept_v1.jsonl"""
+"""Build the AxBench negative-control dataset on COOK (text only; no activations).
+
+Usage (the frozen v3 set, see axbench_build_v3.sbatch):
+    python scripts/stage1_cook/axbench_build.py --root ~/corpora/axbench --out runs/axbench/v3/axbench_concept_v3.jsonl
+Needs pandas and pyarrow (``read_parquet``) in the environment, and MODEL_B_NAME / MODEL_B_REV from env.sh (the tokenizer the builder counts length with).
+``--root`` holds the parquet files of pyvene/axbench-concept500; ``--hf-commit`` is recorded in the audit, not checked against the files, so download at that commit.
+The extractor reads data/behaviors/axbench_concept_v3.jsonl: copy the output there by hand and compare its sha256 with the audit's ``jsonl_sha256`` before extracting.
+"""
 import argparse, os
 from pathlib import Path
 import pandas as pd

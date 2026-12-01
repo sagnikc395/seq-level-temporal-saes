@@ -1,0 +1,70 @@
+# COOK logs for the AxBench control (#10), copied verbatim on 2026-11-30 from ~/stsae_axbench/logs/ (stdout of each sbatch job).
+# TEST_READ and artifact shas are from runs/s1-axbench-v3_20261130/ on COOK. Job 3994 failed on purpose-of-record: the reproduction check compared holm_p, which analyze_gap sets later; fixed in 0b7cb8e before any AxBench probe was fit.
+
+===== axextract-3984.out
+git_head=219e3d77046b92c32a1991da62a1c9a177e1f7f0 node=cook039.cs.umass.edu
+tokenizer_check records=2970 differing=0
+Loading EleutherAI/pythia-160m (revision=50f5173d932e8e61f858120bcb800b97af589f46) in float32 on device: cuda...
+`torch_dtype` is deprecated! Use `dtype` instead!
+Extracting 2970 records across 93 batches (batch_size=32, d=768, hooks=[0, 4, 9, 11])...
+Extraction completed successfully. Output written to runs/acts/s1-axbench-v3_20261130/axbench
+extract_seconds=248
+8.8G	runs/acts/s1-axbench-v3_20261130
+
+===== axprep-3994.out
+git_head=3ef52d7faae26583dfebd8b564bb184f62224344
+reproduce structural (rule structural): MISMATCH primary_gap_G: {'point_estimate': 0.028683999999999932, 'ci_2_5': 0.014959499999999973, 'ci_97_5': 0.04211250000000003, 'ci_lower_95': 0.01703979999999995, 'raw_p': 9.999000099990002e-05, 'holm_p': None, 'bias': 2.2899200000071895e-05, 'passed': False} != {'point_estimate': 0.028683999999999932, 'ci_2_5': 0.014959499999999973, 'ci_97_5': 0.04211250000000003, 'ci_lower_95': 0.01703979999999995, 'raw_p': 9.999000099990002e-05, 'holm_p': 0.00019998000199980003, 'bias': 2.2899200000071895e-05, 'passed': False}
+
+===== axprep-3996.out
+git_head=0b7cb8ec230df63e64dc3f897341631d3d7b4a8c
+reproduce structural (rule structural): EXACT
+reproduce entities (rule entities): EXACT
+[axbench] Windows reaching p < 15: K=4: 0, K=8: 0.
+=== DRYRUN MODE: axbench ===
+Records: 2970, Hidden dimension: 768
+  Split 'fit': 1506 records (pos=753, neg=753)
+  Split 'select': 742 records (pos=371, neg=371)
+  Split 'test': 722 records (pos=361, neg=361)
+L8 fitted probes: ['single_tau_0', 'single_tau_1', 'single_tau_2', 'single_tau_3', 'window_untied_K_4', 'window_tied_K_4', 'control_K_4']
+L8 tau*: 1
+L8 converged flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': True, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': True}
+L8 c_at_edge flags: {'single_tau_0': False, 'single_tau_1': False, 'single_tau_2': False, 'single_tau_3': False, 'window_untied_K_4': False, 'window_tied_K_4': False, 'control_K_4': False}
+L0 fitted probes: ['single_tau_0', 'single_tau_1', 'single_tau_2', 'single_tau_3', 'window_untied_K_4', 'window_tied_K_4', 'control_K_4']
+L0 tau*: 0
+L0 converged flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': True, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': True}
+L0 c_at_edge flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': False, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': False}
+L4 fitted probes: ['single_tau_0', 'single_tau_1', 'single_tau_2', 'single_tau_3', 'window_untied_K_4', 'window_tied_K_4', 'control_K_4']
+L4 tau*: 1
+L4 converged flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': True, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': True}
+L11 fitted probes: ['single_tau_0', 'single_tau_1', 'single_tau_2', 'single_tau_3', 'window_untied_K_4', 'window_tied_K_4', 'control_K_4']
+L11 tau*: 1
+L11 converged flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': True, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': True}
+prep done 2026-11-30T21:10:22Z
+
+===== axfinal-4005.out
+git_head=0b7cb8ec230df63e64dc3f897341631d3d7b4a8c scoring_commit; start=2026-11-30T21:11:04Z
+[axbench] Windows reaching p < 15: K=4: 0, K=8: 0.
+=== FINAL MODE: axbench (run_id=s1-axbench-v3_20261130) ===
+Records: 2970, seed: 42
+Final run completed successfully.
+test_metadata.json written to: runs/s1-axbench-v3_20261130/test_metadata.json
+L8 converged flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': True, 'single_tau_4': True, 'single_tau_5': True, 'single_tau_6': True, 'single_tau_7': True, 'window_untied_K_2': True, 'window_tied_K_2': True, 'control_K_2': True, 'control_samedoc_K_2': True, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': True, 'control_samedoc_K_4': True, 'window_untied_K_6': True, 'window_tied_K_6': True, 'control_K_6': True, 'control_samedoc_K_6': True, 'window_untied_K_8': True, 'window_tied_K_8': True, 'control_K_8': True, 'control_samedoc_K_8': True}
+L8 c_at_edge flags: {'single_tau_0': False, 'single_tau_1': False, 'single_tau_2': False, 'single_tau_3': False, 'single_tau_4': False, 'single_tau_5': False, 'single_tau_6': False, 'single_tau_7': False, 'window_untied_K_2': False, 'window_tied_K_2': False, 'control_K_2': False, 'control_samedoc_K_2': False, 'window_untied_K_4': False, 'window_tied_K_4': False, 'control_K_4': False, 'control_samedoc_K_4': False, 'window_untied_K_6': False, 'window_tied_K_6': False, 'control_K_6': False, 'control_samedoc_K_6': False, 'window_untied_K_8': False, 'window_tied_K_8': False, 'control_K_8': False, 'control_samedoc_K_8': False}
+L0 converged flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': True, 'single_tau_4': True, 'single_tau_5': True, 'single_tau_6': True, 'single_tau_7': True, 'window_untied_K_2': True, 'window_tied_K_2': True, 'control_K_2': True, 'control_samedoc_K_2': True, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': True, 'control_samedoc_K_4': True, 'window_untied_K_6': True, 'window_tied_K_6': True, 'control_K_6': True, 'control_samedoc_K_6': True, 'window_untied_K_8': True, 'window_tied_K_8': True, 'control_K_8': True, 'control_samedoc_K_8': True}
+L0 c_at_edge flags: {'single_tau_0': True, 'single_tau_1': True, 'single_tau_2': True, 'single_tau_3': False, 'single_tau_4': True, 'single_tau_5': True, 'single_tau_6': False, 'single_tau_7': False, 'window_untied_K_2': True, 'window_tied_K_2': True, 'control_K_2': False, 'control_samedoc_K_2': False, 'window_untied_K_4': True, 'window_tied_K_4': True, 'control_K_4': False, 'control_samedoc_K_4': True, 'window_untied_K_6': True, 'window_tied_K_6': False, 'control_K_6': False, 'control_samedoc_K_6': True, 'window_untied_K_8': True, 'window_tied_K_8': False, 'control_K_8': False, 'control_samedoc_K_8': False}
+metrics.json written to: runs/s1-axbench-v3_20261130/metrics.json
+
+Proposed docs/experiment_log.md entry (NOT written):
+| 2026-11-30 | s1-axbench-v3_20261130 | axbench | dataset_sha=7dfc9e0a61... | acts_sha=8a19a81cb8... | commit=0b7cb8ec | hooks=0,4,9,11 | dtype=fp32 | seed=42 | cuda:NVIDIA GeForce GTX TITAN X |
+
+{"reading": "clean", "rule_for_layer0": "entities"} G {'point_estimate': -0.058194765233538726, 'ci_2_5': -0.1107298237862881, 'ci_97_5': -0.0013231894454018133, 'ci_lower_95': -0.10214807697334065, 'raw_p': 0.977002299770023, 'holm_p': None, 'bias': 0.0019147941249956918, 'passed': False} D_L8 {'point_estimate': 0.012622677849310593, 'ci_2_5': -0.012856490833451105, 'ci_97_5': 0.03765071374468019} select_best_single 0.7230984953611206
+final done 2026-11-30T21:29:05Z
+
+===== runs/s1-axbench-v3_20261130/TEST_READ
+TEST_READ timestamp=2026-11-30T21:28:02.580612+00:00 run_id=s1-axbench-v3_20261130 status=in_progress
+TEST_READ completed timestamp=2026-11-30T21:28:04.908132+00:00
+
+===== sha256 of the run artifacts on COOK
+94dd53ef7c1cc5aded4395993ad0c1aee55992340cfe6f93e33797eab70b6ab1  test_metadata.json
+bf0e55f40a73bdb439e3cb5a62d6211058fb5a9c5c5fae6feab6c2596de916fd  metrics.json
+24647310614ed11ee4f11ec22e4b014881a4fb089462adca487d47a82c454afe  axbench_control.json

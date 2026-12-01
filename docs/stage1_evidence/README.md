@@ -14,6 +14,15 @@ This folder holds the raw outputs of the first probing experiment and the explor
 - Each file holds, per behavior (structural, entities, language switch): the K=4 gap `G`, the secondary gap `S`, the layer-8 gap `D_L8`, the best single probe, intervals and Holm-corrected p-values, and the verdict text. Both say `h1_status: inconclusive`. Structural: A +0.0287, B +0.0181 (both below the 0.03 bar). Entities is excluded at the ceiling (best single probe 0.975 / 0.973). Language switch is descriptive only.
 - The `c_at_edge` flag in these files comes from the layer-0 sanity probes, not from the layer-8 numbers that decide the result.
 
+### AxBench control (#10), read once on 2026-11-30
+
+| File | What it is |
+|---|---|
+| `axbench_control_v3_20261130.json` | The control reading: `G`, `D_L8`, `D_L0`, `S`, best single probe and the reading, from `control_arm.py` |
+| `axbench_final_metrics_v3_20261130.json` | `metrics.json` of the final run. Its `git_commit` (219e3d7) is the extraction commit, inherited from the activation manifest; the scoring commit was 0b7cb8e (see the logs) |
+| `axbench_concept_v3.audit.json` | The builder's audit of the frozen v3 set: control and donor concepts, length AUROC (overall and by split), records and clusters per split, the jsonl sha256 |
+| `axbench_cook_logs_v3_20261130.txt` | The four COOK job logs (extract 3984, prep 3994 and 3996, final 4005), the `TEST_READ` ledger and the sha256 of the run artifacts. Shows the tokenizer check, both reproduction lines, the per-probe `converged` and `c_at_edge` flags and the start and end times |
+
 ## Exploratory checks (`diagnostics/`)
 
 All exploratory. None changes the verdict or the 0.03 bar. Scripts import `stsae.measure` and were run on the cluster against the saved run folders (the `.sbatch` files show how); two lines were edited when moving them here (a docstring wording change in `calib.py` and the input directory in `recompute.py`, now a command-line argument).

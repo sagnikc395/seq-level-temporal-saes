@@ -1,4 +1,5 @@
 #!/bin/bash
+# HISTORICAL (v2 draw): run with the v2 EXCLUDE_WORDS, which the module no longer has (the additions are listed in docs/stage1_results.md), so this does not rebuild v2. Kept as the record of what was read and when. The frozen set is built by axbench_build_v3.sbatch.
 # AxBench control dataset (text only). Run from ~/stsae_stage1.
 #SBATCH --job-name=s1-axbuild2
 #SBATCH --partition=gtx

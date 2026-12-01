@@ -1,0 +1,398 @@
+{
+ "seed": 20261129,
+ "hf_commit": "ad8a5d60c4616b599c24dd6689f05f696ec610f3",
+ "tokenizer": "EleutherAI/pythia-160m-deduped@582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+ "trunc_len": 64,
+ "control_concepts": [
+  63,
+  157,
+  164,
+  170,
+  194,
+  218,
+  243,
+  265,
+  318,
+  359,
+  371,
+  378,
+  400,
+  401,
+  402,
+  421
+ ],
+ "donor_concepts": [
+  2,
+  90,
+  91,
+  94,
+  102,
+  104,
+  125,
+  312,
+  319,
+  334,
+  336,
+  403,
+  474,
+  477,
+  489,
+  493
+ ],
+ "concept_descriptions": {
+  "2": "references to video and multimedia content",
+  "63": "references to textures and texture-related properties in a technical context",
+  "90": "technical specifications related to electronic displays and devices",
+  "91": "references to movie industry events and cinema-related discussions",
+  "94": "temporal expressions and references to specific timeframes",
+  "102": "references to legal standards and judicial decisions",
+  "104": "topics related to interfaith and interracial relationships",
+  "125": "references to specific elements or details within legal and procedural contexts",
+  "157": "specific time-related references and periods in narrative text",
+  "164": "complex scientific concepts and hypotheses related to disease mechanisms",
+  "170": "references to columns and their attributes in a tabular context",
+  "194": "references to hypocrisy and moral inconsistency",
+  "218": "chemical compounds and biological entities",
+  "243": "mentions of newspapers and their reports",
+  "265": "the beginning of a document",
+  "312": "queries related to data retrieval and filtering parameters",
+  "318": "discussions about causes and factors related to events or conditions",
+  "319": "details about the lives and activities of a couple",
+  "334": "elements related to scientific or experimental conclusions",
+  "336": "expressions of emotional or humorous sentiments",
+  "359": "ingredients and measurements in food recipes",
+  "371": "elements related to actions and processes concerning order placements and experiences in family planning contexts",
+  "378": "references to figures and patents in technical documents",
+  "400": "geographical locations and regions",
+  "401": "sections and their corresponding descriptions in academic papers",
+  "402": "references to the quality of life and care metrics",
+  "403": "elements related to naming and categorization in various contexts",
+  "421": "elements related to research and academic studies",
+  "474": "references to notable figures or concepts within various contexts, particularly in entertainment and engineering",
+  "477": "concepts and discussions related to various cultural traditions and their influences",
+  "489": "concepts related to economics and public policy",
+  "493": "mentions of criminal activity and associated political figures"
+ },
+ "dropped_shorter_than_trunc": {
+  "control": 176,
+  "donor": 163,
+  "control_share": 0.10226612434631029,
+  "donor_share": 0.09476744186046511
+ },
+ "dropped_shorter_by_concept": {
+  "194": {
+   "dropped": 9,
+   "of": 107
+  },
+  "378": {
+   "dropped": 6,
+   "of": 108
+  },
+  "402": {
+   "dropped": 13,
+   "of": 108
+  },
+  "371": {
+   "dropped": 8,
+   "of": 108
+  },
+  "318": {
+   "dropped": 6,
+   "of": 108
+  },
+  "421": {
+   "dropped": 6,
+   "of": 107
+  },
+  "265": {
+   "dropped": 34,
+   "of": 106
+  },
+  "359": {
+   "dropped": 10,
+   "of": 108
+  },
+  "401": {
+   "dropped": 1,
+   "of": 108
+  },
+  "164": {
+   "dropped": 3,
+   "of": 108
+  },
+  "243": {
+   "dropped": 7,
+   "of": 107
+  },
+  "400": {
+   "dropped": 23,
+   "of": 107
+  },
+  "157": {
+   "dropped": 8,
+   "of": 108
+  },
+  "63": {
+   "dropped": 4,
+   "of": 108
+  },
+  "170": {
+   "dropped": 14,
+   "of": 108
+  },
+  "218": {
+   "dropped": 24,
+   "of": 107
+  },
+  "319": {
+   "dropped": 2,
+   "of": 108
+  },
+  "2": {
+   "dropped": 10,
+   "of": 108
+  },
+  "477": {
+   "dropped": 3,
+   "of": 106
+  },
+  "91": {
+   "dropped": 4,
+   "of": 108
+  },
+  "403": {
+   "dropped": 21,
+   "of": 108
+  },
+  "125": {
+   "dropped": 8,
+   "of": 108
+  },
+  "94": {
+   "dropped": 18,
+   "of": 108
+  },
+  "474": {
+   "dropped": 0,
+   "of": 107
+  },
+  "493": {
+   "dropped": 13,
+   "of": 106
+  },
+  "104": {
+   "dropped": 8,
+   "of": 107
+  },
+  "312": {
+   "dropped": 28,
+   "of": 107
+  },
+  "489": {
+   "dropped": 12,
+   "of": 107
+  },
+  "102": {
+   "dropped": 5,
+   "of": 108
+  },
+  "334": {
+   "dropped": 14,
+   "of": 108
+  },
+  "336": {
+   "dropped": 8,
+   "of": 108
+  },
+  "90": {
+   "dropped": 9,
+   "of": 108
+  }
+ },
+ "excluded_concepts": {},
+ "length_auroc": 0.4989320817603646,
+ "length_auroc_by_split": {
+  "fit": 0.49984568146184627,
+  "select": 0.5039559433599,
+  "test": 0.4925146369349529
+ },
+ "records": 2970,
+ "per_split": {
+  "fit": {
+   "records": 1506,
+   "clusters": 749
+  },
+  "select": {
+   "records": 742,
+   "clusters": 360
+  },
+  "test": {
+   "records": 722,
+   "clusters": 361
+  }
+ },
+ "per_concept_split_counts": {
+  "63": {
+   "fit": 56,
+   "select": 22,
+   "test": 22
+  },
+  "477": {
+   "fit": 45,
+   "select": 28,
+   "test": 20
+  },
+  "164": {
+   "fit": 54,
+   "select": 27,
+   "test": 20
+  },
+  "319": {
+   "fit": 43,
+   "select": 23,
+   "test": 35
+  },
+  "265": {
+   "fit": 28,
+   "select": 18,
+   "test": 21
+  },
+  "125": {
+   "fit": 44,
+   "select": 18,
+   "test": 34
+  },
+  "489": {
+   "fit": 51,
+   "select": 23,
+   "test": 13
+  },
+  "194": {
+   "fit": 44,
+   "select": 27,
+   "test": 25
+  },
+  "104": {
+   "fit": 47,
+   "select": 29,
+   "test": 21
+  },
+  "243": {
+   "fit": 51,
+   "select": 23,
+   "test": 23
+  },
+  "493": {
+   "fit": 51,
+   "select": 17,
+   "test": 21
+  },
+  "318": {
+   "fit": 57,
+   "select": 20,
+   "test": 24
+  },
+  "90": {
+   "fit": 54,
+   "select": 18,
+   "test": 27
+  },
+  "378": {
+   "fit": 44,
+   "select": 27,
+   "test": 29
+  },
+  "157": {
+   "fit": 45,
+   "select": 31,
+   "test": 20
+  },
+  "371": {
+   "fit": 50,
+   "select": 22,
+   "test": 20
+  },
+  "2": {
+   "fit": 45,
+   "select": 26,
+   "test": 25
+  },
+  "400": {
+   "fit": 38,
+   "select": 19,
+   "test": 21
+  },
+  "91": {
+   "fit": 49,
+   "select": 26,
+   "test": 26
+  },
+  "94": {
+   "fit": 44,
+   "select": 27,
+   "test": 17
+  },
+  "401": {
+   "fit": 57,
+   "select": 27,
+   "test": 19
+  },
+  "359": {
+   "fit": 45,
+   "select": 22,
+   "test": 24
+  },
+  "402": {
+   "fit": 45,
+   "select": 19,
+   "test": 26
+  },
+  "102": {
+   "fit": 57,
+   "select": 22,
+   "test": 21
+  },
+  "312": {
+   "fit": 35,
+   "select": 19,
+   "test": 23
+  },
+  "170": {
+   "fit": 52,
+   "select": 15,
+   "test": 24
+  },
+  "421": {
+   "fit": 46,
+   "select": 26,
+   "test": 27
+  },
+  "336": {
+   "fit": 46,
+   "select": 30,
+   "test": 17
+  },
+  "218": {
+   "fit": 41,
+   "select": 26,
+   "test": 16
+  },
+  "474": {
+   "fit": 57,
+   "select": 16,
+   "test": 19
+  },
+  "403": {
+   "fit": 42,
+   "select": 21,
+   "test": 22
+  },
+  "334": {
+   "fit": 43,
+   "select": 28,
+   "test": 20
+  }
+ },
+ "instructions_in_more_than_one_split": 0,
+ "jsonl_sha256": "7dfc9e0a61b035d6fc594e1b54ebee4de9e92ceb5e9c2a9617e9e0e353313590"
+}
