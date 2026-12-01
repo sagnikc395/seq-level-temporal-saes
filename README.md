@@ -199,10 +199,9 @@ Codex, …). Nothing to install.
 | `/ponytail-audit` | the same pass over a whole directory — your own stage, end of sprint |
 | `/ponytail-debt` | collect every `shortcut: <limit>, <when to upgrade>` comment into a ledger |
 
-The merge rule: `/ponytail-review` on the branch, every *Must fix* resolved or
-answered, before it goes into `main`. Not a replacement for the three gates
-below — a cheap pass that catches the bloat the gates do not look at. What
-ponytail is **not** allowed to cut is a control; see `CLAUDE.md` for why.
+Run the [Ponytail pre-review](AGENTS.md#ponytail-pre-review) before handing
+off a change or requesting PR review. Address or explain every **Must fix**
+finding, preserve experimental controls, and run the applicable gates below.
 
 ## The three standing gates
 

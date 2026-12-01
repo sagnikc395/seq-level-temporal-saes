@@ -7,6 +7,11 @@ grid is exactly the 36 rows its header comment claims, in the documented order.
 
 from __future__ import annotations
 
+import os
+import shlex
+import subprocess
+import sys
+
 import pytest
 import yaml
 
@@ -73,6 +78,35 @@ def test_grid_is_the_shape_its_comment_claims():
     assert counts == EXPECTED_BLOCKS
     # Cut at #4: the proposal claims neither ablation.
     assert not any(r.get("_block", "").startswith(("conv_feature_matched", "conv_tied")) for r in rows)
+
+
+def test_grid_launcher_distinguishes_empty_selection_from_invalid_selector(tmp_path, monkeypatch):
+    for command, body in {
+        "python": f'exec {shlex.quote(sys.executable)} "$@"',
+        "sbatch": "exit 99",
+        "squeue": "printf '%s\\n' '12345_0|stsae-train|PENDING'",
+    }.items():
+        executable = tmp_path / command
+        executable.write_text(f"#!/bin/sh\n{body}\n")
+        executable.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setenv("STSAE_ROOT", str(tmp_path))
+    monkeypatch.setenv("STSAE_RESULTS", str(tmp_path / "results"))
+    monkeypatch.setenv("STSAE_LOGS", str(tmp_path / "logs"))
+    monkeypatch.setenv("STSAE_PI", "pi_test")
+    monkeypatch.setenv("NO_PREFLIGHT", "1")
+    monkeypatch.setenv("PRINT_ONLY", "1")
+    monkeypatch.delenv("FORCE", raising=False)
+    monkeypatch.delenv("STSAE_REPO", raising=False)
+
+    launcher = ["bash", "scripts/slurm/train_grid.sh"]
+    empty = subprocess.run([*launcher, "0"], capture_output=True, text=True, check=True)
+    assert "nothing to submit" in empty.stdout
+    ready = subprocess.run([*launcher, "6"], capture_output=True, text=True, check=True)
+    assert "array=6" in ready.stdout
+    invalid = subprocess.run([*launcher, "unknown"], capture_output=True, text=True)
+    assert invalid.returncode != 0
+    assert "is not a block, an index or a range" in invalid.stderr
 
 
 def test_an_index_past_the_end_is_refused_naming_it():

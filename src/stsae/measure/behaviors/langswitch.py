@@ -15,7 +15,7 @@ import random
 import re
 import urllib.request
 from collections import Counter, defaultdict
-from typing import Any, Callable, Dict, Iterator, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -369,7 +369,6 @@ def build_dataset_v2(
     records: List[Dict[str, Any]] = []
     used_article_ids: Set[str] = set()
     global_quad_id = 0
-    global_pair_id = 0
 
     preview_positives: List[Dict[str, Any]] = []
     preview_negatives: List[Dict[str, Any]] = []

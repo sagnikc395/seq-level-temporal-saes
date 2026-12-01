@@ -11,7 +11,6 @@ tau_max=7, include_samedoc=True, and executes probes.score_test() atomically in 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import subprocess
@@ -22,6 +21,8 @@ from typing import Any
 import numpy as np
 import yaml
 
+from stsae.config import DEFAULT_BEHAVIOR_FILENAMES as DEFAULT_BEHAVIOR_FILENAMES
+from stsae.data._hashing import compute_file_sha256 as compute_file_sha256
 from stsae.measure import probes
 from stsae.measure.features import RecordBatch
 from stsae.positions import G_MIN_P
@@ -113,14 +114,6 @@ ORIGINAL_SPLIT_COUNTS: dict[str, dict[str, dict[str, int]]] = {
     },
 }
 
-DEFAULT_BEHAVIOR_FILENAMES: dict[str, str] = {
-    "entities": "multitoken_entity_v2.jsonl",
-    "structural": "structural_v1.jsonl",
-    "langswitch": "language_switch_v2.jsonl",
-    "persistence": "persistence_v3.jsonl",
-    "axbench": "axbench_concept_v3.jsonl",
-}
-
 REQUIRED_FREEZE_KEYS = (
     "freeze_id",
     "model_name",
@@ -140,15 +133,6 @@ REQUIRED_FREEZE_KEYS = (
     "bh_family",
     "dataset_provenance",
 )
-
-
-def compute_file_sha256(filepath: str | Path) -> str:
-    """Compute SHA256 checksum of a file in streaming chunks."""
-    h = hashlib.sha256()
-    with open(filepath, "rb") as f:
-        while chunk := f.read(65536):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def check_git_clean_src_configs(repo_root: Path | None = None) -> bool:
@@ -621,7 +605,6 @@ def run_behavior(
 
     # Step 3: Execution based on mode
     if mode == "dryrun":
-        eff_run_id = run_id or f"dryrun_{behavior}"
         print(f"=== DRYRUN MODE: {behavior} ===", flush=True)
         print(f"Records: {batch_l8.n_records}, Hidden dimension: {batch_l8.d}", flush=True)
         for sp in ("fit", "select", "test"):
@@ -837,7 +820,7 @@ def run_behavior(
 
     target_run_dir = runs_root / run_id
     meta_path = target_run_dir / "test_metadata.json"
-    print(f"Final run completed successfully.", flush=True)
+    print("Final run completed successfully.", flush=True)
     print(f"test_metadata.json written to: {meta_path}", flush=True)
     conv_l8 = {name: p.converged for name, p in sw_l8.probes.items()}
     edge_l8 = {name: p.c_at_edge for name, p in sw_l8.probes.items()}

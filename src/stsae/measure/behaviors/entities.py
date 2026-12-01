@@ -17,9 +17,8 @@ import re
 import string
 import time
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass
-from pathlib import Path
-from typing import Any, Iterator
+from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import spacy
@@ -28,6 +27,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from stsae.data._hashing import compute_file_sha256
 
 KEPT_LABELS = {"PERSON", "ORG", "GPE", "LOC", "FAC", "PRODUCT"}
 DROPPED_LABELS = {
@@ -185,7 +186,6 @@ def run_handcheck_and_comparison(
         offsets_256 = d["offsets_256"]
         seq_tokens = d["seq_tokens"]
 
-        doc_sm = nlp_sm(text_ner)
         ents, _ = mine_entity_spans(
             text_ner, tok, nlp_sm, window_len=WINDOW_LEN,
             offsets_256=offsets_256, seq_tokens=seq_tokens,
@@ -649,8 +649,7 @@ def build_dataset(
             f.write(h + "\n")
 
     # Compute JSONL SHA256 checksum
-    with open(jsonl_path, "rb") as f:
-        jsonl_sha256 = hashlib.sha256(f.read()).hexdigest()
+    jsonl_sha256 = compute_file_sha256(jsonl_path)
 
     print(f"Wrote {total_records} records to {jsonl_path} (SHA256: {jsonl_sha256}).")
     print(f"Wrote {len(sorted_hashes)} document hashes to {hashes_path}.")
@@ -849,8 +848,7 @@ def main():
         if args.part_b:
             jsonl_path = os.path.join(args.output_dir, "multitoken_entity_v2.jsonl")
             expected_sha256 = "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b"
-            with open(jsonl_path, "rb") as f:
-                actual_sha256 = hashlib.sha256(f.read()).hexdigest()
+            actual_sha256 = compute_file_sha256(jsonl_path)
             print(f"[Part B] Verifying {jsonl_path} SHA256...")
             print(f"  Expected: {expected_sha256}")
             print(f"  Actual:   {actual_sha256}")
@@ -880,8 +878,7 @@ def main():
             else:
                 print(f"[GATE PASS] Layer-0 at t AUROC {sanity['layer0_at_t_auc_pooled']:.4f} within [0.4950, 0.5050].")
 
-            with open(jsonl_path, "rb") as f:
-                post_sha256 = hashlib.sha256(f.read()).hexdigest()
+            post_sha256 = compute_file_sha256(jsonl_path)
             assert post_sha256 == expected_sha256, "CRITICAL: SHA256 changed after running sanity probes!"
             print(f"[Part B] Post-run SHA256 verified identical: {post_sha256}")
             return
@@ -1162,7 +1159,6 @@ def run_smoke_step_v2(
             counts["surviving"] += 1
             surviving_per_len[span_len] += 1
 
-    agreement_rate = counts["agreed"] / counts["normalized_trf"] if counts["normalized_trf"] > 0 else 0.0
     agreement_drop_rate = counts["drop_agreement"] / counts["normalized_trf"] if counts["normalized_trf"] > 0 else 0.0
 
     # Scanned-text bytes projection (CLARIFICATION 2026-11-05)
@@ -1639,8 +1635,7 @@ def build_dataset_v2(
         for h in sorted_hashes:
             f.write(h + "\n")
 
-    with open(jsonl_path, "rb") as f:
-        jsonl_sha256 = hashlib.sha256(f.read()).hexdigest()
+    jsonl_sha256 = compute_file_sha256(jsonl_path)
 
     print(f"[Part A] Wrote {total_records} records to {jsonl_path} (SHA256: {jsonl_sha256}).")
     print(f"[Part A] Wrote {len(sorted_hashes)} hashes to {hashes_path}.")

@@ -10,9 +10,7 @@ other hooks are extracted from model output_hidden_states in a single forward pa
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -22,20 +20,15 @@ from typing import Any
 import numpy as np
 import torch
 
+from stsae.config import DEFAULT_BEHAVIOR_FILENAMES as DEFAULT_BEHAVIOR_FILENAMES
+from stsae.data._hashing import compute_file_sha256 as compute_file_sha256
+
 FROZEN_DATASET_SHA256: dict[str, str | None] = {
     "entities": "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b",
     "structural": "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1",
     "langswitch": "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083",
     "persistence": "d9f820148d1e96e827bb003bcbd1532c222f7f3fd975238b6186a9636fe8fced",
     "axbench": "7dfc9e0a61b035d6fc594e1b54ebee4de9e92ceb5e9c2a9617e9e0e353313590",
-}
-
-DEFAULT_BEHAVIOR_FILENAMES: dict[str, str] = {
-    "entities": "multitoken_entity_v2.jsonl",
-    "structural": "structural_v1.jsonl",
-    "langswitch": "language_switch_v2.jsonl",
-    "persistence": "persistence_v3.jsonl",
-    "axbench": "axbench_concept_v3.jsonl",
 }
 
 EXPECTED_SEQUENCE_LENGTH = 256
@@ -122,15 +115,6 @@ def get_dataset_provenance(behavior: str) -> dict[str, str]:
         else:
             res[k] = str(val)
     return res
-
-
-def compute_file_sha256(filepath: str | Path) -> str:
-    """Compute SHA256 checksum of a file in streaming chunks."""
-    h = hashlib.sha256()
-    with open(filepath, "rb") as f:
-        while chunk := f.read(65536):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def get_git_info(repo_root: Path | None = None) -> tuple[str, bool]:

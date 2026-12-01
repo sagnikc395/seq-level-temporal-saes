@@ -9,12 +9,14 @@ from typing import Any
 
 import yaml
 
+from ..config import PINNABLE_FIELDS
 
-def _deep_merge(base: dict, override: dict) -> dict:
+
+def merge_config(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
     for k, v in override.items():
         if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = _deep_merge(out[k], v)
+            out[k] = merge_config(out[k], v)
         else:
             out[k] = copy.deepcopy(v)
     return out
@@ -55,8 +57,7 @@ def expand_grid(grid: dict) -> list[dict]:
         base = block.get("base", {})
         sweep = block.get("sweep", {})
         keys = list(sweep)
-        combos = list(itertools.product(*(sweep[k] for k in keys))) if keys else [()]
-        for combo in combos:
+        for combo in itertools.product(*sweep.values()):
             row = copy.deepcopy(base)
             for k, v in zip(keys, combo):
                 set_path(row, k, copy.deepcopy(v))
@@ -78,7 +79,7 @@ def load_config(
         rows = expand_grid(yaml.safe_load(Path(grid).read_text()))
         if index is None or not (0 <= index < len(rows)):
             raise IndexError(f"grid index {index} out of range (0..{len(rows) - 1})")
-        cfg = _deep_merge(cfg, rows[index])
+        cfg = merge_config(cfg, rows[index])
     if overrides:
         cfg = apply_overrides(cfg, overrides)
     return resolve_derived(cfg)
@@ -145,10 +146,7 @@ def resolve_derived(cfg: dict) -> dict:
         )
 
     # Provenance pin (#45): validated here, where a typo is a config error rather
-    # than a key the loader silently never compares. Imported inside the function
-    # so this module stays torch-free for the login-node tools (gridinfo.py).
-    from ..data.activations import PINNABLE_FIELDS
-
+    # than a key the loader silently never compares.
     pin = d.setdefault("pin", {})
     if not isinstance(pin, dict):
         raise ValueError(f"data.pin must be a mapping of {list(PINNABLE_FIELDS)}, got {pin!r}")

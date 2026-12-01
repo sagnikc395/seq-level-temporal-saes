@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from analysis.make_tables import read_stage_csv, require_prompting_arm
+from analysis.make_tables import group, read_stage_csv, require_prompting_arm
 
 
 def _figure(behavior: str, rows: list[dict[str, str]]):
@@ -48,12 +48,9 @@ def _figure(behavior: str, rows: list[dict[str, str]]):
 def render(results: Path, out: Path) -> list[Path]:
     rows = read_stage_csv(results, "stage2/arms.csv")
     require_prompting_arm(rows)
-    by_behavior: dict[str, list[dict[str, str]]] = defaultdict(list)
-    for row in rows:
-        by_behavior[row["behavior"]].append(row)
     out.mkdir(parents=True, exist_ok=True)
     paths = []
-    for behavior, behavior_rows in sorted(by_behavior.items()):
+    for (behavior,), behavior_rows in sorted(group(rows, ("behavior",)).items()):
         path = out / f"{behavior}.png"
         fig = _figure(behavior, behavior_rows)
         fig.savefig(path, dpi=160)

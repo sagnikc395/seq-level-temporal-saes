@@ -15,10 +15,12 @@ from pathlib import Path
 import pytest
 
 from stsae.measure.gap import PRIMARY_K
-from stsae.measure.gap_csv import COLUMNS, check_unique, rows_from_json, write_csv
+from stsae.measure.gap_csv import COLUMNS, check_unique, rows_from_bh, rows_from_json, rows_from_layers, write_csv
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_A = ROOT / "docs/stage1_evidence/raw/gap_A_v1_20261109.json"
+BH_A = ROOT / "docs/stage1_evidence/raw/bh_A_v1_20261109.json"
+LAYERS_A = ROOT / "docs/stage1_evidence/raw/gap_layers_A_20261126.json"
 
 
 def _make_tables():
@@ -64,3 +66,24 @@ def test_must_fail_duplicate_rows():
     check_unique(a)
     with pytest.raises(ValueError, match="duplicate"):
         check_unique(a + b)                   # the two model variants share (behavior, layer, K, seed): never pooled into one CSV
+
+
+def test_k_rows_from_the_saved_bh_output_and_layer_rows_have_no_verdict_and_no_holm():
+    base = rows_from_json(RAW_A, "f5f67f1")
+    k = {(r["behavior"], r["K"]): r for r in rows_from_bh(BH_A, base)}
+    s8 = k[("structural", 8)]
+    assert round(s8["G"], 6) == 0.067268 and s8["layer"] == 8 and s8["n_tests"] == 6 and s8["git_sha"] == "f5f67f1"
+    assert s8["holm_p"] is None and s8["verdict"] is None and s8["S"] is None          # a BH q must never sit in holm_p; S exists only at K = 4
+    assert s8["select_best_single"] == next(r for r in base if r["behavior"] == "structural")["select_best_single"]
+    layers = rows_from_layers(LAYERS_A, "286829e")
+    assert {(r["behavior"], r["layer"]) for r in layers} == {("structural", 4), ("structural", 11), ("entities", 4), ("entities", 11)}
+    assert all(r["K"] == 4 and r["raw_p"] is None and r["holm_p"] is None and r["verdict"] is None for r in layers)
+    check_unique(base + list(k.values()) + layers)                                    # 12 rows, no collision
+
+
+def test_extended_csv_passes_the_frozen_schema(tmp_path):
+    base = rows_from_json(RAW_A, "f5f67f1")
+    out = tmp_path / "stage1"
+    out.mkdir()
+    write_csv(base + rows_from_bh(BH_A, base) + rows_from_layers(LAYERS_A, "286829e"), out / "gap.csv")
+    assert len(_make_tables().read_stage_csv(tmp_path, "stage1/gap.csv")) == 12

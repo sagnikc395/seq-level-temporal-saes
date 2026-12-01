@@ -129,7 +129,6 @@ def test_static_tau0_arm_is_actually_constant():
 
 
 def test_make_tables_runs_against_dummy_results(tmp_path):
-    subprocess.run([sys.executable, "scripts/make_dummy_results.py"], check=True)
     out = subprocess.run(
         [sys.executable, "analysis/make_tables.py", "--results", "results", "--out", str(tmp_path)],
         check=True, capture_output=True, text=True,

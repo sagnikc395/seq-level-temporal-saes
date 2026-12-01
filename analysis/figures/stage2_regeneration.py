@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
@@ -13,24 +12,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from analysis.make_tables import read_stage_csv
+from analysis.make_tables import group, read_stage_csv
 
 
 def render(results: Path, out: Path) -> list[Path]:
     rows = read_stage_csv(results, "stage2/regeneration.csv")
-    by_behavior: dict[str, list[dict[str, str]]] = defaultdict(list)
-    for row in rows:
-        by_behavior[row["behavior"]].append(row)
-
     out.mkdir(parents=True, exist_ok=True)
     paths = []
-    for behavior, behavior_rows in sorted(by_behavior.items()):
+    for (behavior,), behavior_rows in sorted(group(rows, ("behavior",)).items()):
         fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
-        by_seed: dict[str, list[dict[str, str]]] = defaultdict(list)
-        for row in behavior_rows:
-            by_seed[row["seed"]].append(row)
 
-        for seed, seed_rows in sorted(by_seed.items()):
+        for (seed,), seed_rows in sorted(group(behavior_rows, ("seed",)).items()):
             seed_rows.sort(key=lambda row: float(row["tau"]))
             tau = [float(row["tau"]) for row in seed_rows]
             profile = [float(row["R_tau"]) for row in seed_rows]

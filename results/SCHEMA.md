@@ -39,6 +39,35 @@ Conventions, all five files:
 - Example CSVs live at these exact paths so `--stage N` works on a fresh
   checkout with no runs; a real run overwrites them.
 
+## Exported kernels (`results/stage3/kernels/<run_id>/`, #33)
+
+Not a CSV, so `make_tables.py` does not read it. `python -m stsae.export --run
+<run_id> --out results/stage3/kernels/<run_id>/` writes two files from
+`results/<run_id>/`, and Stage 2's kernel arm reads them with
+`stsae.export.load_kernels`:
+
+- `kernels.safetensors`: one float32 tensor `kernels`, `[M, K, d]`. It is
+  byte-equal to the run's `W_dec`; the permutation from the model's `[M, d, K]`
+  parameter was applied when the run was saved (`ConvSAE.kernels()`).
+- `meta.json`: `run_id`, `arm`, `model`, `model_revision`, `hidden_states_index`, `hidden_states_index_source`, `depth`, `K`, `M`,
+  `k_bar` (traces per position), `effective_l0`, `scale_c`, `burn_in`,
+  `threshold`, `causal`, `dec_offset`, `tap_lag`, `position`, `space`, `shape`,
+  `dtype`, `git_sha`, `source_sha256`. Every field is filled from the run's own
+  `metrics.json`, `config.yaml` and `dictionary.safetensors`, or the export
+  raises naming the missing one.
+
+Four facts a reader must not guess: **depth**, `hidden_states_index` is an index into the model's `hidden_states` (`hidden_states[i]` is the output of block `i - 1`), and Stage 1's "layer 8" is `hidden_states[9]`, so compare the index, not the word. It is the run's configured `data.layer`; `hidden_states_index_source` says whether the export also checked it against the activation cache's own `meta.json` (it raises on a disagreement, and says "not checked" when the cache is not reachable from the config's `data.root`); **lag**, `kernels[m, tau]` is written at SAE
+index `s + tau - dec_offset` when atom `m` fires at `s`, with `dec_offset = 0`
+for a causal run and `(K - 1) // 2` otherwise; **index**, the run dropped the attention sink, so `p = s + 1` (#41) and tap `tau` lands on
+original position `s + 1 + tau - dec_offset`; the export raises for a run with `drop_sink` false; **space**, kernels are in scaled space `x = scale_c * h`,
+so the vector to add to the residual stream is `kernel / scale_c`.
+
+Every `[K, d]` slice must have Frobenius norm 1 within 1e-5. A slice that does
+not is reported by raising; it is never renormalised. An export never
+overwrites an earlier one, and a run with `git_sha` `unknown` or a dummy run is refused. Any run whose
+`W_dec` is `[M, K, d]` exports, including a `K = 1` baseline; the caller checks
+`K` against the behavior's window (`steer/kernel_arm.py:assert_kernel_window_k`).
+
 ## `results/stage1/gap.csv`
 
 | Column | Type | Required | Meaning | Ticket |
@@ -132,10 +161,11 @@ Conventions, all five files:
 | `n_tests` | num | yes | family size used for the BH correction over the Stage 3 secondary family (K x arm); empty on the primary row | #44 |
 | `git_sha` | txt | yes | provenance | #31 |
 
-## `results/stage3/temporal_use.csv`
+## Stage 3 temporal-use diagnostics
 
-`python -m stsae.evaluate --temporal-use` writes this diagnostic CSV separately
-from the paper tables. Each row describes one dictionary or checkpoint.
+`python -m stsae.evaluate --temporal-use` writes the diagnostic CSV
+`results/stage3/temporal_use.csv`. Each row describes one dictionary or
+checkpoint.
 
 | Column | Meaning |
 |---|---|

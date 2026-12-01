@@ -18,10 +18,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import random
 import re
-import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -31,6 +29,8 @@ import torch
 from datasets import load_dataset
 from sklearn.metrics import roc_auc_score
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from stsae.data._hashing import compute_file_sha256
 
 from stsae.measure.behaviors.structural import load_blacklists
 from stsae.measure.extract import ModelWrapper
@@ -1771,8 +1771,7 @@ def run_pipeline_v3(
         for r in records:
             f.write(json.dumps(r) + "\n")
 
-    with open(jsonl_path, "rb") as f:
-        jsonl_sha256 = hashlib.sha256(f.read()).hexdigest()
+    jsonl_sha256 = compute_file_sha256(jsonl_path)
     print(f"Wrote {len(records)} records to {jsonl_path} (SHA256: {jsonl_sha256}).")
 
     # Write persistence_v3.hashes.txt
