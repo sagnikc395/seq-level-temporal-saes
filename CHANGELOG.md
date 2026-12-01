@@ -18,4 +18,5 @@ the tracked work (— means the PR had no linked issue).
 - 2026-11-24 — #42 — Added GitHub Actions checks for causality, K=1 identity, the example tables, and the full test suite. — Sagnik Chatterjee (PR #78)
 - 2026-11-26 — #41 — Named the one position-index contract (p / s / G) and made both stages filter spans against it. — Sagnik Chatterjee (PR #85)
 - 2026-11-26 — #45 — Pinned dataset and model provenance (repo, config, revision sha, split) in the cache manifest, copied it into every run's metrics.json, and made a mismatched `data.pin` refuse the cache at load. — Sagnik Chatterjee (PR #86)
-- Unreleased — #28 — Applied the saved global threshold in evaluation and added gates for causal inference and missing thresholds. — Sagnik Chatterjee
+- 2026-12-01 — #28 — Applied the saved global threshold in evaluation and added gates for causal inference and missing thresholds. — Sagnik Chatterjee (PR #123)
+- Unreleased — #29 — Checked K=1 identity on the fixed-scale region `G` and exposed the trained-pair gate in the evaluation CLI. — Sagnik Chatterjee
