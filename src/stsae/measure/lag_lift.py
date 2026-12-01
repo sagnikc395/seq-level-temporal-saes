@@ -45,8 +45,6 @@ def window_codes(model, x, k_max: int = 8) -> np.ndarray:
     """x [B, L, d] (already scaled) -> bool [B, L_G, M]: which atoms fire, on G only."""
     import torch
 
-    if float(model.threshold) <= 0:
-        raise ValueError("model.threshold <= 0: encode() would fall back to the batch-wide training top-k, which is not causal")
     with torch.no_grad():
         acts = model.encode(x, use_threshold=True)             # [B, M, L]
     keep = torch.from_numpy(burn_in_mask(acts.shape[-1], k_max))

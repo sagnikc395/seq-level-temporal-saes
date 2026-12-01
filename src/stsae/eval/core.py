@@ -26,7 +26,10 @@ def load_run(run_dir: str | Path, device: str = "cpu"):
     """Rebuild a trained model from a schema-valid ``results/<run_id>/`` dir."""
     run_dir = Path(run_dir)
     cfg = yaml.safe_load((run_dir / "config.yaml").read_text())
-    tensors = load_file(str(run_dir / "dictionary.safetensors"))
+    dictionary = run_dir / "dictionary.safetensors"
+    tensors = load_file(str(dictionary))
+    if "threshold" not in tensors:
+        raise ValueError(f"{dictionary} is missing the required threshold tensor")
     d_model = tensors["b_dec"].shape[0]
     model = build_model(cfg["arm"], d_model=d_model, **cfg["model"])
     W_enc = tensors["W_enc"]
@@ -126,7 +129,7 @@ def loss_recovered(lm, tokenizer_ids: Tensor, layer: int, model, scale: float = 
     # fed what it was trained on and position 0 is not its problem (#25).
     x = XConvention(scale, drop_sink=True, d_model=hidden.shape[-1],
                     context=f"loss_recovered L{layer}")(hidden.float())
-    recon = model.decode(model.encode(x)) / scale
+    recon = model.decode(model.encode(x, use_threshold=True)) / scale
 
     def patched_ce(replacement: Tensor) -> tuple[float, Tensor]:
         def hook(_mod, _inp, out):
