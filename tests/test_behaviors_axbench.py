@@ -82,6 +82,23 @@ def test_nothing_matchable_raises(tmp_path):
         ax.build_dataset(_frame(long_concepts=tuple(chosen[:8])), tmp_path / "ax.jsonl", FakeTok(), n_control=8, n_donor=8, trunc_len=64, seed=1)
 
 
+def test_a_failed_length_check_raises_and_leaves_no_dataset_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(ax, "LENGTH_BAND", 1e-9)                         # any real draw is further than this from 0.5
+    with pytest.raises(ValueError, match="length check failed"):
+        ax.build_dataset(_frame(), tmp_path / "ax.jsonl", FakeTok(), n_control=8, n_donor=8, trunc_len=64, seed=1)
+    assert not (tmp_path / "ax.jsonl").exists()                          # no valid-looking file for a retry to trip over
+    assert (tmp_path / "ax.audit.failed.json").exists()
+    monkeypatch.undo()
+    ax.build_dataset(_frame(), tmp_path / "ax.jsonl", FakeTok(), n_control=8, n_donor=8, trunc_len=64, seed=1)   # the retry works
+
+
+def test_audit_sha_is_the_sha_of_the_written_file(tmp_path):
+    import hashlib
+
+    audit = ax.build_dataset(_frame(), tmp_path / "ax.jsonl", FakeTok(), n_control=8, n_donor=8, trunc_len=64, seed=1)
+    assert audit["jsonl_sha256"] == hashlib.sha256((tmp_path / "ax.jsonl").read_bytes()).hexdigest()
+
+
 def test_refuses_to_overwrite(tmp_path):
     ax.build_dataset(_frame(), tmp_path / "ax.jsonl", FakeTok(), n_control=8, n_donor=8, seed=1)
     with pytest.raises(FileExistsError):

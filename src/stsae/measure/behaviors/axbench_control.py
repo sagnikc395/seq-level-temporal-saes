@@ -178,9 +178,12 @@ def build_dataset(df, out_path: str | Path, tok, *, n_control: int = 16, n_donor
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         raise FileExistsError(f"{out} exists; never overwrite")
-    out.write_text("".join(json.dumps(r) + "\n" for r in records))
-    audit["jsonl_sha256"] = hashlib.sha256(out.read_bytes()).hexdigest()
-    out.with_suffix(".audit.json").write_text(json.dumps(audit, indent=1))
+    body = "".join(json.dumps(r) + "\n" for r in records)
+    audit["jsonl_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     if abs(auc - 0.5) > LENGTH_BAND or any(abs(v - 0.5) > LENGTH_BAND for v in audit["length_auroc_by_split"].values()):
-        raise ValueError(f"length check failed: AUROC of untruncated length {auc:.3f} (by split {audit['length_auroc_by_split']}) is outside 0.5 +- {LENGTH_BAND}; see {out.with_suffix('.audit.json')}")
+        failed = out.with_suffix(".audit.failed.json")                  # the dataset itself is not written, so a retry is not blocked by a bad file
+        failed.write_text(json.dumps(audit, indent=1))
+        raise ValueError(f"length check failed: AUROC of untruncated length {auc:.3f} (by split {audit['length_auroc_by_split']}) is outside 0.5 +- {LENGTH_BAND}; see {failed}")
+    out.write_text(body)
+    out.with_suffix(".audit.json").write_text(json.dumps(audit, indent=1))
     return audit

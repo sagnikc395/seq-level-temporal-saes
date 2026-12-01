@@ -40,6 +40,10 @@ def gap_from_metadata(meta: dict, rule: str, B: int, seed: int, behavior: str | 
         for ly in ("L8", "L0"):
             if ly not in meta.get(key, {}):
                 raise ValueError(f"test_metadata has no {key!r} for layer {ly!r}")
+    for ly in ("L8", "L0"):                                                     # the same guard analyze_gap applies to the selected single probe
+        name = f"single_tau_{int(meta['tau_star'][ly])}"
+        if meta["confirmatory"][ly].get(name) is not True or meta["probe_type"][ly].get(name) != "single":
+            raise ValueError(f"{name} in {ly} must be a confirmatory single-position probe")
     sel = meta["select_aurocs"]["L8"]
     best_single = max(float(sel[f"single_tau_{t}"]) for t in range(CONFIRMATORY_TAU_MAX + 1))
     pick = lambda key: {"L8": meta[key]["L8"], "L0": meta[key]["L0"]}           # noqa: E731

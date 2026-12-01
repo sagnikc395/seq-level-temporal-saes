@@ -51,6 +51,25 @@ def test_reading_clean_contaminated_uninformative():
     assert read_control(gap_from_metadata(_meta(best=0.60), "entities", B, SEED)) == "uninformative"
 
 
+@pytest.mark.parametrize("best, g, lo, hi, want", [
+    (0.7, 0.02, -0.01, 0.05, "inconclusive"),        # not clean (upper bound above 0.03), not contaminated (G below 0.03)
+    (0.7, 0.01, -0.02, 0.03, "inconclusive"),        # upper bound exactly 0.03 is not clean
+    (0.7, 0.00, -0.02, 0.0299, "clean"),
+    (0.97, 0.00, -0.02, 0.0, "uninformative"),       # the ceiling is inclusive
+    (0.9699, 0.00, -0.02, 0.0, "clean"),
+    (0.65, 0.00, -0.02, 0.0, "clean"),               # the floor is exclusive
+    (0.6499, 0.00, -0.02, 0.0, "uninformative"),
+    (0.7, 0.03, 0.001, 0.08, "contaminated"),        # G exactly at the bar with a positive lower bound
+    (0.7, 0.05, -0.01, 0.10, "inconclusive"),        # large G but the lower bound crosses zero
+    (0.7, 0.0299, 0.001, 0.08, "inconclusive"),      # lower bound above zero but G under the bar
+    (0.98, 0.05, 0.02, 0.10, "uninformative"),       # uninformative outranks contaminated
+])
+def test_read_control_table_at_the_boundaries(best, g, lo, hi, want):
+    """Every branch and boundary of the pre-registered reading, on plain numbers (no bootstrap)."""
+    res = {"select_best_single": best, "primary_gap_G": {"point_estimate": g, "ci_2_5": lo, "ci_97_5": hi}}
+    assert read_control(res) == want
+
+
 def test_check_against_names_the_field_that_differs():
     r = gap_from_metadata(_meta(), "entities", B, SEED)
     assert check_against(r, dict(r)) == []
@@ -58,6 +77,13 @@ def test_check_against_names_the_field_that_differs():
     assert check_against(r, held) == []
     other = dict(r, select_best_single=0.5)
     assert any("select_best_single" in x for x in check_against(r, other))
+
+
+def test_must_fail_selected_single_probe_not_confirmatory():
+    m = _meta()
+    m["confirmatory"]["L8"]["single_tau_0"] = False
+    with pytest.raises(ValueError, match="single_tau_0 in L8 must be a confirmatory"):
+        gap_from_metadata(m, "entities", B, SEED)
 
 
 def test_must_fail_missing_layer_and_wrong_rule(tmp_path):
@@ -72,3 +98,19 @@ def test_must_fail_missing_layer_and_wrong_rule(tmp_path):
     (run / "test_metadata.json").write_text(json.dumps(_meta()))
     with pytest.raises(SystemExit, match="pre-registered rule"):
         main(["--run-id", "r", "--runs-dir", str(tmp_path / "runs"), "--rule", "structural", "--B", "50"])
+
+
+def test_axbench_freeze_loads_and_differs_from_the_locked_freeze_only_where_stated():
+    """The header says everything but the id, behaviors, expected sha and provenance is copied from the locked FREEZE.yaml; this makes it true."""
+    from pathlib import Path
+
+    import yaml
+
+    from stsae.measure.run_behavior import load_and_verify_freeze_file
+
+    root = Path(__file__).resolve().parents[1] / "configs" / "stage1"
+    ax = load_and_verify_freeze_file(root / "FREEZE.axbench.yaml")
+    locked = yaml.safe_load((root / "FREEZE.yaml").read_text())
+    differing = {k for k in set(ax) | set(locked) if ax.get(k) != locked.get(k)}
+    assert differing == {"freeze_id", "behaviors", "expected_dataset_sha256", "dataset_provenance"}
+    assert ax["behaviors"] == ["axbench"] and ax["freeze_id"] == "v3_20261130"
