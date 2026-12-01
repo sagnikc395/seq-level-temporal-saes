@@ -13,8 +13,9 @@ from pathlib import Path
 
 import torch
 
-from .data.activations import CachedShardLoader
+from .data.activations import CachedShardLoader, assert_provenance_matches
 from .eval.core import dictionary_stability, evaluate, load_run, write_metrics
+from .eval.k1_identity import check_k1_identity
 from .eval.motifs import taxonomy
 from .eval.temporal_use import report_temporal_use
 
@@ -27,6 +28,46 @@ def _runs(results_root: Path, only: list[str] | None) -> list[Path]:
     return dirs
 
 
+def _k1_identity(args, results_root: Path) -> None:
+    run_dirs = _runs(results_root, args.runs)
+    if len(run_dirs) != 2:
+        raise ValueError("both selected runs must contain dictionary.safetensors")
+    loader = CachedShardLoader(args.acts, batch_size=args.batch_size, device=args.device,
+                               dtype=torch.float32, seed=1234, shuffle_buffer=max(4096, args.batch_size))
+    models = {}
+    training = set()
+    for run_dir in run_dirs:
+        model, cfg = load_run(run_dir, device=args.device)
+        arm = cfg["arm"]
+        if arm not in ("batchtopk", "conv") or arm in models or model.cfg.kernel_width != 1:
+            raise ValueError("select one BatchTopK run and one Conv-SAE run, both K=1")
+        if model.cfg.d_model != loader.d_model:
+            raise ValueError(f"{run_dir.name}: d_model differs from the activation cache")
+        data = cfg.get("data", {})
+        assert_provenance_matches(loader.meta, data.get("pin") or {}, where=run_dir.name)
+        record = json.loads((run_dir / "metrics.json").read_text())
+        if record.get("scale_c") != loader.x.scale or record.get("drop_sink") is not True:
+            raise ValueError(f"{run_dir.name}: expected scale_c={loader.x.scale:g} and drop_sink=true")
+        for field, expected in {**loader.provenance, "layer": loader.meta.layer}.items():
+            actual = data.get(field) if field == "layer" else record.get(field)
+            if actual is not None and actual != expected:
+                raise ValueError(f"{run_dir.name}: {field} differs from the activation cache")
+        models[arm] = model
+        training.add((cfg.get("seed", 0), record.get("step")))
+    if len(training) != 1:
+        raise ValueError("K=1 identity requires matching training seeds and step counts")
+
+    try:
+        scores = check_k1_identity(models["batchtopk"], models["conv"], loader, args.n_batches)
+    except AssertionError:
+        for run_dir in run_dirs:
+            write_metrics(run_dir, {"k1_identity_passed": False})
+        raise
+    for run_dir in run_dirs:
+        write_metrics(run_dir, {"k1_identity_passed": True})
+    print(f"[ok] K=1 identity on G: {json.dumps(scores)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="stsae.evaluate")
     ap.add_argument("--results", required=True)
@@ -36,6 +77,7 @@ def main() -> None:
     ap.add_argument("--n-batches", type=int, default=64)
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--runs", nargs="*", default=None)
+    ap.add_argument("--k1-identity", action="store_true", help="compare two matched K=1 runs on G")
     ap.add_argument("--temporal-use", action="store_true", help="write Stage 3 temporal-use diagnostics")
     ap.add_argument("--first-checkpoint", action="store_true",
                     help="report temporal use from the earliest available checkpoint of each run")
@@ -47,6 +89,18 @@ def main() -> None:
     results_root = Path(args.results)
     if args.ckpt_dir is not None and (not args.first_checkpoint or len(args.runs or []) != 1):
         ap.error("--ckpt-dir requires --first-checkpoint and exactly one run in --runs")
+    if args.k1_identity:
+        if not args.acts or len(args.runs or []) != 2 or args.temporal_use or args.first_checkpoint:
+            ap.error("--k1-identity requires --acts and exactly two --runs, with no temporal-use flags")
+        if args.batch_size < 1 or args.n_batches < 1:
+            ap.error("--k1-identity requires positive --n-batches and --batch-size")
+        try:
+            _k1_identity(args, results_root)
+        except AssertionError as exc:
+            ap.exit(1, f"{exc}\n")
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+        return
     if args.temporal_use or args.first_checkpoint:
         try:
             passed = report_temporal_use(

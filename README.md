@@ -214,6 +214,23 @@ finding, preserve experimental controls, and run the applicable gates below.
 Every ticket has its own gate on top of these, with a known-answer case and a
 must-fail case (PLAN.md 8).
 
+To check a trained K=1 pair, pass the two run directory names and their
+activation cache to the same evaluator:
+
+```bash
+python -m stsae.evaluate --k1-identity --results "$STSAE_RESULTS" --acts "$STSAE_ACTS" \
+  --runs batchtopk-K1-M16384-k20-s0 conv-K1-M16384-k20-s0
+```
+
+The fixture tests compare codes and reconstructions with shared weights. The
+CLI compares the trained dictionaries' FVE, trace L0, effective L0, and alive
+fraction over `G`, using the same batches and the cache's fixed scale for both
+runs. Use matching seeds, training step counts, dictionary sizes, sparsity
+targets, and burn-in settings. The absolute tolerances are `1e-4` for FVE and
+both L0 metrics and `1e-6` for alive fraction, carried over from the CPU gate.
+The CLI writes `k1_identity_passed` to each run's `metrics.json` and exits with
+status 1 if a metric fails.
+
 ## Accounting, in one place
 
 `configs/base.yaml` holds the matching rules, resolved by
