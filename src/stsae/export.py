@@ -115,9 +115,9 @@ def build_meta(run_dir: Path, kernels: torch.Tensor, threshold: torch.Tensor, he
         layer = (config.get("data") or {}).get("layer")
     if layer in (None, ""):
         raise ExportError(f"{rid}: no layer in the safetensors metadata or config data.layer")
-    layer, source = int(layer), "config data.layer; the activation cache's meta.json was not reachable, so not checked"
+    layer, source = int(layer), "config data.layer; the activation cache's meta.json was not reachable (or data.root is relative), so not checked"
     root = (config.get("data") or {}).get("root")
-    if root and (Path(root) / "meta.json").exists():
+    if root and Path(root).is_absolute() and (Path(root) / "meta.json").exists():     # a relative root would resolve against wherever the export runs
         cache_layer = int(json.loads((Path(root) / "meta.json").read_text())["layer"])
         if cache_layer != layer:
             raise ExportError(f"{rid}: config data.layer={layer} but the activation cache at {root} was built at layer {cache_layer}")

@@ -172,6 +172,17 @@ def test_a_layer_label_equal_to_the_cache_is_recorded_as_checked(tmp_path):
     assert "equal to the activation cache" in meta["hidden_states_index_source"]
 
 
+def test_a_relative_data_root_is_not_checked_against_whatever_sits_at_that_path(tmp_path, monkeypatch):
+    run = _run(tmp_path, _model())
+    _with_cache(run, tmp_path, cache_layer=9)                             # would raise if it were read
+    cfg = yaml.safe_load((run / "config.yaml").read_text())
+    cfg["data"] = {"root": "cache"}
+    (run / "config.yaml").write_text(yaml.safe_dump(cfg))
+    monkeypatch.chdir(tmp_path)
+    _, meta = load_kernels(export_run(run, tmp_path / "out"))
+    assert "not checked" in meta["hidden_states_index_source"]
+
+
 def test_schema_md_names_exactly_the_meta_fields():
     """The backticked list in results/SCHEMA.md and META_FIELDS cannot drift apart."""
     import re
