@@ -1,0 +1,73 @@
+# FREEZE.axbench.yaml  CONTROL ARM (#10), approved by the Stage 1 owner on 2026-11-30 before extraction. PIPELINE A (non-deduped). One behavior: axbench.
+# Written before any AxBench probe was fit. The criterion is PREREGISTRATION.md section 10, rows of 2026-11-30. Everything except freeze_id, behaviors, expected sha and provenance is copied from the locked FREEZE.yaml. Do NOT edit after any result is seen.
+# Template configuration for Stage 1 final probe training and evaluation freeze.
+# The lead creates configs/stage1/FREEZE.yaml from this template before the final run.
+# All keys must be present and non-empty.
+
+# Unique identifier for the freeze (e.g. "v1_20261109")
+# Enforces run-id convention: s1-<behavior>-<freeze_id>
+freeze_id: "v3_20261130"  # locked; run ids are s1-<behavior>-<freeze_id>, so the AxBench run id is s1-axbench-v3_20261130
+
+# HuggingFace model identifier (pinned model)
+model_name: "EleutherAI/pythia-160m"
+
+# Pinned HuggingFace commit hash / revision string from snapshot
+model_revision: "50f5173d932e8e61f858120bcb800b97af589f46"
+
+# Numerical precision: strictly float32 (bf16/fp16 prohibited)
+dtype: "float32"
+
+# Hidden state indices to extract and score (e.g. [0, 9] for embedding and layer-8 output)
+hooks:
+  - 0
+  - 4
+  - 9
+  - 11
+
+# Context window sizes K evaluated in probe sweeps
+k_values:
+  - 2
+  - 4
+  - 6
+  - 8
+
+# Maximum single-probe offset tau (confirmatory search is pinned to 0..3; tau > 3 are descriptive)
+tau_max: 7
+
+# Version identifier for the hypothesis verdict rules
+verdict_rules_version: "v2"
+
+# Target behaviors for Stage 1 evaluation battery
+behaviors:
+  - "axbench"
+
+# Prefix convention for per-behavior run IDs (s1-<behavior>-<freeze_id>)
+run_id_prefix: "s1"
+
+# Global random seed for matched control donor assignment and probe training
+seed: 42
+
+# used by gap bootstrap and control_report; changing either after results are seen is forbidden
+bootstrap_B: 10000
+bootstrap_seed: 20261111
+
+# Expected SHA256 checksums of the frozen dataset jsonl files
+expected_dataset_sha256:
+  axbench: "7dfc9e0a61b035d6fc594e1b54ebee4de9e92ceb5e9c2a9617e9e0e353313590"
+
+# --- added 2026-11-09 after Opus review of issues #41/#44/#45 (provenance filled 2026-11-10 from the build reports) ---
+# Verified commit sha of EleutherAI/pythia-160m (local HF cache refs/main == HF API sha, lastModified 2023-07-09)
+model_commit_sha: "50f5173d932e8e61f858120bcb800b97af589f46"
+g_min_p: 15
+# Confirmatory family: one Holm family at hooks[9], K=4, untied G, m fixed at 2
+primary_family: [structural, entities]
+# Descriptive / BH family (reported as secondary): G at K in {2,6,8} per confirmatory behavior
+# S_K4 is governed by Holm in gap.py (Opus review 2026-11-10); BH here is descriptive only
+bh_family: ["G_K2", "G_K6", "G_K8"]
+
+# BH rate for the descriptive family: CONFIRMED by the user at lock (2026-11-10); changing it after results are seen is forbidden
+bh_q: 0.05
+# Must equal the manifest's dataset_provenance (extract.DATASET_PROVENANCE_TABLE) key for key (run_behavior final check).
+# Provenance-only correction 2026-11-11, before any result existed: added config/split, langswitch source filled, entities built_utc = file mtime (its report records no date).
+dataset_provenance:
+  axbench: {source_repo: "pyvene/axbench-concept500", config: "2b/l10 (train + test parquet)", split: "text genre, concept positives", revision: "ad8a5d60c4616b599c24dd6689f05f696ec610f3", built_utc: "2026-11-29", jsonl_sha256: "7dfc9e0a61b035d6fc594e1b54ebee4de9e92ceb5e9c2a9617e9e0e353313590"}

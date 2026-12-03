@@ -83,6 +83,12 @@ DOCUMENTED_SPLIT_COUNTS: dict[str, dict[str, dict[str, int]]] = {
         "select": {"records": 1000, "clusters": 1000},
         "test": {"records": 1000, "clusters": 1000},
     },
+    # AxBench control, frozen v3 build (the builder's audit file; #10)
+    "axbench": {
+        "fit": {"records": 1506, "clusters": 749},
+        "select": {"records": 742, "clusters": 360},
+        "test": {"records": 722, "clusters": 361},
+    },
 }
 
 ORIGINAL_SPLIT_COUNTS: dict[str, dict[str, dict[str, int]]] = {
@@ -193,7 +199,7 @@ def _get_unit_id(rec: dict[str, Any], behavior: str, idx: int) -> str:
         if "quad_id" in rec:
             return f"quad_{rec['quad_id']}"
         raise KeyError(f"Record {idx} missing 'quad_id' for langswitch")
-    elif behavior in ("entities", "structural"):
+    elif behavior in ("entities", "structural", "axbench"):
         if "pair_id" in rec:
             return f"pair_{rec['pair_id']}"
         raise KeyError(f"Record {idx} missing 'pair_id' for {behavior}")
@@ -376,6 +382,11 @@ def load_behavior_dataset(
         elif behavior == "persistence":
             if "doc_id" not in rec:
                 raise KeyError(f"Record {idx} missing 'doc_id' for persistence")
+            clust_val = str(rec["doc_id"])
+        elif behavior == "axbench":
+            # the builder's cluster is the instruction hash (records sharing an instruction share a split)
+            if "doc_id" not in rec:
+                raise KeyError(f"Record {idx} missing 'doc_id' for axbench")
             clust_val = str(rec["doc_id"])
         else:
             raise ValueError(f"Unknown behavior '{behavior}'")
@@ -871,7 +882,7 @@ def run_behavior(
 def main() -> None:
     """CLI entrypoint for run_behavior.py."""
     parser = argparse.ArgumentParser(description="Run probe sweeps and evaluation for a Stage 1 behavior.")
-    parser.add_argument("--behavior", type=str, required=True, choices=("entities", "structural", "langswitch", "persistence"), help="Behavior name")
+    parser.add_argument("--behavior", type=str, required=True, choices=("entities", "structural", "langswitch", "persistence", "axbench"), help="Behavior name")
     parser.add_argument("--acts-dir", type=str, required=True, help="Directory containing extractor outputs (manifest.json and hs*.npy)")
     parser.add_argument("--l8-hook", type=int, default=9, help="Layer 8 hidden_states hook index (default: 9)")
     parser.add_argument("--l0-hook", type=int, default=0, help="Layer 0 hidden_states hook index (default: 0)")

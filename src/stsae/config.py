@@ -8,6 +8,7 @@ DEFAULT_BEHAVIOR_FILENAMES = {
     "structural": "structural_v1.jsonl",
     "langswitch": "language_switch_v2.jsonl",
     "persistence": "persistence_v3.jsonl",
+    "axbench": "axbench_concept_v3.jsonl",
 }
 
 # Config resolution also runs on login nodes without PyTorch.

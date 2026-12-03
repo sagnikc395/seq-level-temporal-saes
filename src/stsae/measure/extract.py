@@ -28,10 +28,11 @@ FROZEN_DATASET_SHA256: dict[str, str | None] = {
     "structural": "417363101f97dec255caadee35af9e07f65deb9c4322a0ef11fd5890b4bea4c1",
     "langswitch": "ad5804e6d780ec8595ddca5140e71a03e6a73fb113179cddccdfc727da4ac083",
     "persistence": "d9f820148d1e96e827bb003bcbd1532c222f7f3fd975238b6186a9636fe8fced",
+    "axbench": "7dfc9e0a61b035d6fc594e1b54ebee4de9e92ceb5e9c2a9617e9e0e353313590",
 }
 
 EXPECTED_SEQUENCE_LENGTH = 256
-ALLOWED_BEHAVIORS = ("entities", "structural", "langswitch", "persistence")
+ALLOWED_BEHAVIORS = ("entities", "structural", "langswitch", "persistence", "axbench")
 
 # Dataset provenance table for Stage 1 frozen behaviors.
 # Missing or unpinned fields must be "UNKNOWN" or "unpinned (streamed)".
@@ -70,6 +71,19 @@ DATASET_PROVENANCE_TABLE: dict[str, dict[str, str]] = {
     },
 }
 
+# The control set is kept apart from the table above: the locked FREEZE files name exactly the four
+# confirmatory/descriptive behaviors there, and run_behavior's final mode compares them to this table (#10).
+CONTROL_PROVENANCE_TABLE: dict[str, dict[str, str]] = {
+    "axbench": {
+        "source_repo": "pyvene/axbench-concept500",
+        "config": "2b/l10 (train + test parquet)",
+        "split": "text genre, concept positives",
+        "revision": "ad8a5d60c4616b599c24dd6689f05f696ec610f3",
+        "built_utc": "2026-11-29",
+        "jsonl_sha256": "7dfc9e0a61b035d6fc594e1b54ebee4de9e92ceb5e9c2a9617e9e0e353313590",
+    },
+}
+
 REQUIRED_PROVENANCE_KEYS = (
     "source_repo",
     "config",
@@ -92,7 +106,7 @@ def get_dataset_provenance(behavior: str) -> dict[str, str]:
 
     If any field is missing or unknown, writes the literal string 'UNKNOWN'.
     """
-    prov = DATASET_PROVENANCE_TABLE.get(behavior, {})
+    prov = DATASET_PROVENANCE_TABLE.get(behavior) or CONTROL_PROVENANCE_TABLE.get(behavior, {})
     res: dict[str, str] = {}
     for k in REQUIRED_PROVENANCE_KEYS:
         val = prov.get(k)
