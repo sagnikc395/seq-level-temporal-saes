@@ -2,6 +2,24 @@
 
 **Start November 27, 2026.** Use December 8 as an internal result freeze and reserve the remaining days for writing and submission. The team supplied an approximate two-week horizon. Confirm the workshop's exact deadline, time zone, page limit, and anonymity requirements today. The scientific target is a replication of the structural-state result plus a sensitivity analysis. Probe training on frozen Pythia activations is the critical path. The full SAE grid can wait. [Paper plan](FLOW.md) · [Original registration](PREREGISTRATION.md)
 
+## Stage 3 cache and smoke on COOK
+
+Use a staged JSONL with one `{"text": ...}` row per document from the train split of a pinned `monology/pile-uncopyrighted` snapshot. The file needs enough text for 150M Pythia tokens, including EOS separators. Record the snapshot commit and the JSONL construction command. Keep the JSONL fixed across retries. The job logs its SHA-256 and records it in each shard. Stage the non-deduped Pythia-160M model and tokenizer at revision `50f5173d932e8e61f858120bcb800b97af589f46` in `${HF_HOME:-$HOME/hf_cache}` before submitting. Budget about 230 GB of writable scratch for the cache.
+
+On the COOK login node, set the paths and snapshot commit, then run the launcher. It prints both Slurm job IDs and queues smoke after the cache succeeds.
+
+```bash
+export TEXT=/path/to/pinned-pile-train.jsonl
+export PILE_REVISION='replace-with-the-40-character-Pile-snapshot-commit'
+export STSAE_ACTS=/path/to/scratch/acts/pythia160m-L8-150M
+export STSAE_RESULTS=/path/to/scratch/results
+bash scripts/stage1_cook/run_stage3.sh
+```
+
+If a cache job hits its time limit, rerun the launcher with the same paths and snapshot commit. It will reuse complete shards and queue smoke after the new cache job. Pass `cache` to submit only extraction, or `smoke` to verify and reuse an existing full cache. The smoke job checks cache identity, shard geometry and hashes before training. Its 1M-token budget uses 244 complete batches (999,424 tokens). Read the FVE verdict in `logs/stage3-<jobid>.out` and the run's metrics in `$STSAE_RESULTS/smoke/<jobid>/*/metrics.json`.
+
+The full grid needs a passing smoke result with **FVE > 0.50** and the recorded [#47 decision](https://github.com/sagnikc395/seq-level-temporal-saes/issues/47).
+
 ## Compute allocation for the two-week deadline
 
 **Use the second cluster to overlap work.** COOK already has the historical activation layout and pinned environment. Keep it as the reference for archived calibration and the fresh deduped Pythia result. Start Unity today on the independent work below. The main scheduling risk is getting a disjoint dataset and a verified scoring driver in time. Additional GPUs help once those two inputs are ready.

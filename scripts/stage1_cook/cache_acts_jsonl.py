@@ -19,14 +19,22 @@ import math
 import os
 import sys
 import time
+from itertools import islice
 from pathlib import Path
 
 import torch
+from safetensors import safe_open
 from safetensors.torch import save_file
 
 sys.path.insert(0, os.environ.get("STSAE_SRC", str(Path(__file__).resolve().parents[2] / "src")))
-from stsae.data.activations import CacheMeta, build_manifest, shard_path  # noqa: E402
-from stsae.data.windows import pack_windows  # noqa: E402
+from stsae.data._hashing import compute_file_sha256  # noqa: E402
+from stsae.data.activations import (  # noqa: E402
+    MANIFEST, CacheMeta, build_manifest, check_provenance, fixed_scale_c, shard_path,
+)
+from stsae.data.windows import DEFAULT_DATASET, pack_windows  # noqa: E402
+
+MODEL = "EleutherAI/pythia-160m"
+REVISION = "50f5173d932e8e61f858120bcb800b97af589f46"
 
 
 def docs(path: str, tok):
@@ -35,6 +43,68 @@ def docs(path: str, tok):
             text = json.loads(line).get("text")
             if text:
                 yield tok(text, add_special_tokens=False)["input_ids"]
+
+
+def cache_stage3(args, out, windows, acts_of, d_model):
+    """Commit each shard and its scale statistics together so retries can reuse it."""
+    if (out / MANIFEST).exists():
+        raise ValueError(f"{out}: manifest already exists; use the smoke job to verify the cache")
+    n_windows = args.tokens // args.window_len
+    meta = CacheMeta(
+        model_name=args.model, model_revision=args.revision, layer=args.layer,
+        window_len=args.window_len, d_model=d_model, n_windows=n_windows,
+        n_shards=math.ceil(n_windows / args.windows_per_shard),
+        n_tokens=n_windows * args.window_len,
+        dataset=DEFAULT_DATASET, dataset_config="default",
+        dataset_revision=args.stage3_dataset_revision, split="train",
+        command=list(sys.argv),
+    )
+    check_provenance(meta.provenance(), resolve=False)
+    identity = json.dumps({
+        **meta.provenance(), "layer": meta.layer, "window_len": meta.window_len,
+        "n_windows": meta.n_windows, "windows_per_shard": args.windows_per_shard,
+        "source_sha256": compute_file_sha256(args.text),
+    }, sort_keys=True)
+    print(f"[stage3 cache] {identity}", flush=True)
+    norm_sum = 0.0
+    for i in range(meta.n_shards):
+        path = shard_path(out, i)
+        count = min(args.windows_per_shard, meta.n_windows - i * args.windows_per_shard)
+        if path.exists():
+            with safe_open(path, framework="pt") as shard:
+                info = shard.metadata() or {}
+                shape = shard.get_slice("acts").get_shape()
+                if (info.get("stage3_source") != identity
+                        or shape != [count, meta.window_len, d_model]
+                        or shard.get_slice("acts").get_dtype() != "BF16"):
+                    raise ValueError(f"{path}: incompatible shard; choose a new cache directory")
+                shard_norm = float(info["norm_sum"])
+                if not math.isfinite(shard_norm) or shard_norm <= 0:
+                    raise ValueError(f"{path}: invalid activation norms")
+            if sum(1 for _ in islice(windows, count)) != count:
+                raise ValueError(f"{args.text}: source ended before shard {i}")
+        else:
+            chunk = list(islice(windows, count))
+            if len(chunk) != count:
+                raise ValueError(f"{args.text}: source ended at shard {i}; need {meta.n_tokens} tokens")
+            batches = []
+            for start in range(0, count, args.batch):
+                ids = torch.stack([torch.from_numpy(w).long() for w in chunk[start:start + args.batch]])
+                batches.append(acts_of(ids).to(device="cpu", dtype=torch.bfloat16))
+            acts = torch.cat(batches)
+            shard_norm = float(acts[:, 1:].float().norm(dim=-1).sum(dtype=torch.float64))
+            if not math.isfinite(shard_norm) or shard_norm <= 0:
+                raise ValueError(f"{path}: invalid activation norms")
+            tmp = path.with_suffix(".tmp")
+            save_file({"acts": acts}, str(tmp), metadata={
+                "stage3_source": identity, "norm_sum": str(shard_norm),
+            })
+            tmp.replace(path)
+            print(f"[stage3 cache] wrote {i + 1}/{meta.n_shards} shards", flush=True)
+        norm_sum += shard_norm
+    meta.scale = fixed_scale_c(d_model, norm_sum / (meta.n_windows * (meta.window_len - 1)))
+    meta.save(out)
+    print(f"[stage3 cache] {meta.n_tokens:,} tokens, sink-free scale={meta.scale:.6f}", flush=True)
 
 
 def main() -> None:
@@ -46,18 +116,23 @@ def main() -> None:
     ap.add_argument("--window-len", type=int, default=256)
     ap.add_argument("--windows-per-shard", type=int, default=4096)
     ap.add_argument("--batch", type=int, default=32)
-    ap.add_argument("--model", default="EleutherAI/pythia-160m")
-    ap.add_argument("--revision", default="50f5173d932e8e61f858120bcb800b97af589f46")
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--revision", default=REVISION)
     ap.add_argument("--check-trunc", action="store_true")
+    ap.add_argument("--stage3-dataset-revision", help="commit SHA backing the local Pile train JSONL")
     a = ap.parse_args()
+    if a.stage3_dataset_revision and (a.tokens < a.window_len or a.window_len < 2
+                                      or a.windows_per_shard < 1 or a.batch < 1 or a.check_trunc):
+        ap.error("Stage 3 needs valid window/shard/batch sizes and does not take --check-trunc")
 
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if a.stage3_dataset_revision and dev != "cuda":
+        sys.exit("Stage 3 activation extraction requires CUDA")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     tok = AutoTokenizer.from_pretrained(a.model, revision=a.revision)
     eos = tok.eos_token_id if tok.eos_token_id is not None else 0
-    full = AutoModelForCausalLM.from_pretrained(a.model, revision=a.revision, dtype=torch.float32).to(dev).eval()
     lm = AutoModelForCausalLM.from_pretrained(a.model, revision=a.revision, dtype=torch.float32).to(dev).eval()
     lm.gpt_neox.layers = lm.gpt_neox.layers[:a.layer]
     lm.gpt_neox.final_layer_norm = torch.nn.Identity()
@@ -65,7 +140,15 @@ def main() -> None:
 
     @torch.no_grad()
     def acts_of(ids):                                   # ids [B, L] long -> [B, L, d] float32, layer-L residual
-        return lm.gpt_neox(ids.to(dev), output_hidden_states=True).hidden_states[-1]
+        return lm.gpt_neox(ids.to(dev), output_hidden_states=True, use_cache=False).hidden_states[-1]
+
+    if a.stage3_dataset_revision:
+        cache_stage3(a, out, pack_windows(docs(a.text, tok), a.window_len, eos), acts_of, d)
+        return
+
+    full = None
+    if a.check_trunc:
+        full = AutoModelForCausalLM.from_pretrained(a.model, revision=a.revision, dtype=torch.float32).to(dev).eval()
 
     n_windows = a.tokens // a.window_len
     n_shards = math.ceil(n_windows / a.windows_per_shard)

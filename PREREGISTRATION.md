@@ -314,6 +314,20 @@ token count, step count or lr schedule (#16).
 (#34). It does **not** gate the Stage 3 architecture work — #25–#29, #32, #33
 are correctness tickets with their own gates and proceed regardless; a no-go
 means they are finished and published at the 50M scale.
+The 150M activation cache is shared input. Cache preparation, verification and
+the 1M-token smoke run can proceed before the grid decision.
+
+**Recorded result and proposed disposition (#47).** The five real seed pairs
+have `ρ̄ = 0.129`, 95% CI `[0.091, 0.167]`, which meets the registered GO rule.
+C1 (i.i.d. Gaussian) failed its prespecified `|ρ̄| < 0.02` criterion
+(`ρ̄ = 0.0881`, 95% CI `[−0.0533, 0.2295]`). The calibration text specifies
+no decision override for C1. The proposal for owner sign-off is to retain the
+registered GO, report the failed calibration as a limitation, and use the
+screen for compute allocation. Record owner agreement and confirmation of
+the borderline procedure before launching the grid or Gemma repeat.
+This section supersedes the [frozen draft](docs/epiplexity_amendment_draft.md),
+which is preserved byte-for-byte for the calibration record.
+[Real seed pairs](results/stage1/epiplexity.csv) · [Calibration record](docs/epiplexity_calibration_record.md)
 
 **The threshold, as a number (#47).** The decision statistic is the unit-free `ρ`;
 go needs `ρ̄ ≥ 0.10` with the 95% t-interval over the 5 seed pairs excluding 0

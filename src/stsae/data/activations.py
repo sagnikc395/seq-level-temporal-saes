@@ -26,6 +26,7 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterator
+from uuid import uuid4
 
 import numpy as np
 import torch
@@ -378,22 +379,32 @@ def build_manifest(root: str | Path) -> dict:
     shards = {p.name: {"bytes": p.stat().st_size, "sha256": compute_file_sha256(p)}
               for p in sorted(root.glob("shard_*.safetensors"))}
     manifest = {**asdict(meta), "shards": shards}
-    (root / MANIFEST).write_text(json.dumps(manifest, indent=2))
+    temporary = root / f".{MANIFEST}.{uuid4().hex}.tmp"
+    try:
+        temporary.write_text(json.dumps(manifest, indent=2))
+        temporary.replace(root / MANIFEST)
+    finally:
+        temporary.unlink(missing_ok=True)
     print(f"wrote {root / MANIFEST}: {len(shards)} shards, {sum(v['bytes'] for v in shards.values()) / 1e9:.1f} GB")
     return manifest
 
 
 def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int = 0,
-                 resolve: bool = True) -> None:
+                 resolve: bool = True, *, build_if_missing: bool = False) -> None:
     """The #3 and #45 gate.  Every shard must match its manifest size and sha256 -- a
     truncated shard fails here, by name, before any loader touches it -- the
     pinned dataset and model revisions must be commit shas that still resolve to
     themselves -- and a random shard's mean activation norm is printed next to
     the fixture's and must agree within 5% when the fixture is the same model
     and layer.
+
+    If requested, establish a first manifest from the finished cache. That
+    already hashes each shard, so skip the second read on this path.
     """
     root = Path(root)
-    manifest = json.loads((root / MANIFEST).read_text())
+    manifest_path = root / MANIFEST
+    created = build_if_missing and not manifest_path.exists()
+    manifest = build_manifest(root) if created else json.loads(manifest_path.read_text())
     problems = []
     for name, want in manifest["shards"].items():
         p = root / name
@@ -401,7 +412,7 @@ def verify_cache(root: str | Path, fixture: str | Path | None = None, seed: int 
             problems.append(f"{name}: missing")
         elif p.stat().st_size != want["bytes"]:
             problems.append(f"{name}: {p.stat().st_size} bytes, manifest says {want['bytes']} (truncated or rewritten)")
-        elif (got := compute_file_sha256(p)) != want["sha256"]:
+        elif not created and (got := compute_file_sha256(p)) != want["sha256"]:
             problems.append(f"{name}: sha256 {got[:12]}... != manifest {want['sha256'][:12]}...")
     extra = sorted(p.name for p in root.glob("shard_*.safetensors") if p.name not in manifest["shards"])
     if extra:
