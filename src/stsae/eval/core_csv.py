@@ -30,7 +30,7 @@ import json
 from pathlib import Path
 
 import yaml
-from safetensors import safe_open
+from safetensors import SafetensorError, safe_open
 
 FIELDS = (
     "run_id", "arm", "kernel_width", "n_atoms", "k", "seed", "fve", "loss_recovered",
@@ -110,18 +110,26 @@ def _row(run_dir: Path) -> dict | None:
     return row
 
 
-def write_core_csv(results: Path | str, runs: list[str] | None = None) -> Path:
-    """Build ``<results>/stage3/core.csv`` from every schema-valid run under it."""
+def write_core_csv(results: Path | str) -> Path:
+    """Build ``<results>/stage3/core.csv`` from every schema-valid run under it.
+
+    Always every run, never a subset: this is one table over all of them, and
+    the seed intervals are only right when the whole family is in it.  Narrowing
+    it to the runs just re-measured would delete the rest of the paper's table.
+    """
     results = Path(results)
-    wanted = set(runs) if runs else None
     rows = []
     for run_dir in sorted(p for p in results.iterdir() if p.is_dir()):
-        if wanted is not None and run_dir.name not in wanted:
-            continue
         if not ((run_dir / "metrics.json").is_file() and (run_dir / "config.yaml").is_file()
                 and (run_dir / "dictionary.safetensors").is_file()):
             continue
-        row = _row(run_dir)
+        try:
+            row = _row(run_dir)
+        except (OSError, ValueError, KeyError, SafetensorError, yaml.YAMLError) as exc:
+            # A preempted job can leave a half-written run behind; one of those
+            # must not cost the table every other row.
+            print(f"[skip] {run_dir.name}: unreadable run ({type(exc).__name__}: {exc})")
+            continue
         if row is not None:
             rows.append(row)
     if not rows:

@@ -126,7 +126,7 @@ def test_contrast_pairs_within_seed_and_ignores_off_budget_rows(tmp_path):
     assert tex.count("yes") == 1 and "+0.650" not in tex   # the pareto row is absent
 
 
-def test_gemma_config_inherits_the_accounting_and_asserts_its_own_d():
+def test_gemma_config_inherits_the_accounting_and_asserts_its_own_d(tmp_path):
     from stsae.data.activations import build_loader
     from stsae.train.config import load_config
 
@@ -137,12 +137,42 @@ def test_gemma_config_inherits_the_accounting_and_asserts_its_own_d():
     assert cfg["data"]["scale_c"] is None                   # never Pythia's c
 
     # Must fail: this config pointed at a d=768 source raises at load.
-    cfg["data"] = {"kind": "tensor", "path": "unused", "expect_d_model": 2304}
-    tensor_cfg = {"data": {"kind": "tensor", "expect_d_model": 2304}}
-    acts = torch.randn(2, 16, 768)
-    torch.save(acts, "/tmp/stsae_expect_d.pt")
-    tensor_cfg["data"]["path"] = "/tmp/stsae_expect_d.pt"
+    path = tmp_path / "acts.pt"
+    torch.save(torch.randn(2, 16, 768), path)
+    tensor_cfg = {"data": {"kind": "tensor", "path": str(path), "expect_d_model": 2304}}
     with pytest.raises(ValueError, match="different models"):
         build_loader(tensor_cfg, device="cpu")
     tensor_cfg["data"]["expect_d_model"] = 768
     assert build_loader(tensor_cfg, device="cpu").d_model == 768
+
+
+def test_the_table_is_always_whole_and_survives_one_broken_run(tmp_path, capsys):
+    """Re-measuring one run must not drop the others, and a half-written run
+    directory costs its own row, not the table."""
+    for seed in range(3):
+        _run(tmp_path, f"conv-K4-M4096-k5-s{seed}", seed=seed, fve=0.70 + 0.01 * seed)
+    broken = _run(tmp_path, "conv-K4-M4096-k5-s5", seed=5)
+    (broken / "dictionary.safetensors").write_bytes(b"not a safetensors file")
+
+    write_core_csv(tmp_path)
+    out = capsys.readouterr().out
+    assert "[skip] conv-K4-M4096-k5-s5: unreadable run" in out
+    rows = read_stage_csv(tmp_path, "stage3/core.csv")
+    assert sorted(r["seed"] for r in rows) == ["0", "1", "2"]
+
+
+def test_a_row_that_cannot_be_keyed_is_rejected_by_name(tmp_path):
+    _run(tmp_path, "conv-K4-M4096-k5-s0")
+    write_core_csv(tmp_path)
+    path = tmp_path / "stage3" / "core.csv"
+    with path.open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields, rows = list(reader.fieldnames or []), [dict(r) for r in reader]
+    rows[0]["kernel_width"] = ""
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+    with pytest.raises(SystemExit, match="conv-K4-M4096-k5-s0 has an empty kernel_width"):
+        table_stage3_contrast(read_stage_csv(tmp_path, "stage3/core.csv"))

@@ -61,8 +61,14 @@ run conv-k1      arm=conv     model.kernel_width=1
 # One Conv-SAE K, the headline width (PREREGISTRATION.md 5 names K=4).
 run conv-k4      arm=conv     model.kernel_width=4
 
-BT_ID="batchtopk-K1-M16384-k20-s0-gemma"
-CONV_ID="conv-K1-M16384-k20-s0-gemma"
+# Derived from the config, not typed: a changed seed or dictionary size must not
+# make the identity gate fail because it was handed the wrong two run ids.
+IDS=$(python -c 'from stsae.train.config import load_config, run_id; \
+pair = [["arm=batchtopk", "model.kernel_width=1", "model.n_atoms=feature_matched", "model.k=20"], \
+        ["arm=conv", "model.kernel_width=1"]]; \
+print(*(run_id(load_config("configs/gemma.yaml", overrides=o)) for o in pair))')
+read -r BT_ID CONV_ID <<<"$IDS"
+echo "identity pair: $BT_ID vs $CONV_ID"
 
 # Gate first, numbers second: the identity gate is architecture-independent, so
 # a failure here is a bug on the new model, not a result about it. It exits

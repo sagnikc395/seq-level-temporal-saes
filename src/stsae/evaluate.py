@@ -173,7 +173,7 @@ def main() -> None:
     # dummy ones, there is nothing measured to write and the committed example
     # CSV is left alone rather than replaced by an empty table.
     try:
-        write_core_csv(results_root, args.runs)
+        write_core_csv(results_root)
     except ValueError as exc:
         print(f"[warn] stage3/core.csv not rewritten: {exc}")
 
