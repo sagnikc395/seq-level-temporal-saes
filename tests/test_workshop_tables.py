@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from analysis.workshop_tables import CALIB, NEWER, check_archived, load_shards, main_table, refuse_fixture, shared_minus_separate, summarise
+from analysis.workshop_tables import CALIB, NEWER, check_archived, headline_shards, load_shards, main_table, refuse_fixture, shared_minus_separate, summarise
 
 
 def test_unflipped_sign_and_fixture_are_refused():
@@ -45,3 +45,13 @@ def test_main_table_archived_values_are_not_negated():
     assert t["G_registered"]["original_standard"] == "+0.0287" and t["G_registered"]["original_deduped"] == "+0.0181"
     assert t["shared_minus_separate"]["fresh_deduped"] == "+0.0177" and t["shared_minus_separate_ci"]["fresh_deduped"] == "[+0.0084, +0.0270]"
     assert float(t["shared_minus_separate"]["original_deduped"]) > 0
+
+
+def test_newer_shards_are_quoted_only_if_the_rerun_matches(tmp_path):
+    quoted, matched = headline_shards(ROOT)
+    assert matched and NEWER <= set(quoted)                                  # known answer: the committed rerun matches
+    wrong = json.loads((ROOT / "docs/stage1_evidence/issue-98/calib_check_avg_0_s0_r2.json").read_text())
+    wrong["reps"][0]["G"] += 1e-6
+    (tmp_path / "rerun.json").write_text(json.dumps(wrong))
+    quoted, matched = headline_shards(ROOT, tmp_path / "rerun.json")
+    assert not matched and not NEWER & set(quoted)                           # must fail: a mismatch drops them

@@ -114,7 +114,8 @@ def extras(root: Path) -> dict[str, str]:
     for n, key in ((500, "lc-500-G"), (1000, "lc-1000-G")):
         files = sorted((root / CALIB).parent.glob(f"lc_out/lc_avgdir_0_n{n}_s*.json"))
         assert len(files) == 2, files
-        v[key] = s3(sum(r["G"] for f in files for r in json.loads(f.read_text())["reps"]) / 32)
+        gaps = [r["G"] for f in files for r in json.loads(f.read_text())["reps"]]
+        v[key] = s3(sum(gaps) / len(gaps))
     null_g = {r["planting"]: r["G"] for r in rows if r["target_gap"] == 0}
     assert null_g[NULL] < 0 and null_g["avgdir"] < 0
     return v
