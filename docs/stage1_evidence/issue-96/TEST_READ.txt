@@ -1,0 +1,2 @@
+TEST_READ timestamp=2026-11-29T23:14:22.918833+00:00 run_id=workshop-structural-fresh-v1 status=in_progress
+TEST_READ completed timestamp=2026-11-29T23:14:23.108294+00:00
