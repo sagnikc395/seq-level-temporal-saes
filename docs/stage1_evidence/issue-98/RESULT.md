@@ -46,3 +46,6 @@ Labels are planted in layer-8 activations of the **original** sample. Readers ar
 | One cell recomputed by hand | `avg_0.05_s1` repeat 0: G from its AUROCs equals the stored G | PASS |
 | `tests/test_calib_planted.py` | see the full-suite line in #99's result | PASS |
 | Pooling `avgdir`, or treating repeats as independent, is refused | separate cells by construction; the unit is the direction | PASS |
+
+## Fit-size values quoted in the section
+Outside the shard inclusion rule above (n_fit is not 0): `diagnostics/lc_out/lc_avgdir_0_n{500,1000}_s{11,12}.json`, class-mean direction, no planted gain. G = -0.008 at 500 and -0.011 at 1,000 fit records, against -0.016 on the full fit split of 2,000. `calib.py` counts `--n-fit` in records, in whole documents.

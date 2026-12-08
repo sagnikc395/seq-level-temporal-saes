@@ -21,10 +21,11 @@ The pre-registered gap is
 \[
 G = \mathrm{AUROC}(\text{separate}) - \max\{\mathrm{AUROC}(\text{single}),\,\mathrm{AUROC}(\text{control})\},
 \]
-and for behaviors whose two classes differ at the embedding layer the same quantity at layer 0 is subtracted.
+and for entities, whose two classes differ at the embedding layer, the same quantity at layer 0 is subtracted.
 The pre-registered bar was $G\ge 0.03$ with a Holm-corrected bootstrap test.
 Regularization is chosen by grouped five-fold cross-validation on the fit split, and every split is by source document.
-The original and AxBench runs are flagged for at least one reader whose chosen regularization is at the edge of the search grid; no reader in the fresh run is.
+At layer 8, every reader behind a reported value chose a regularization strength inside the search grid.
+Several layer-0 readers chose one at its edge, including some that enter $G$ for entities and for the AxBench control.
 
 \paragraph{Structural task.}
 Each example is a minimal pair built by changing one token in Pile text.
@@ -62,8 +63,9 @@ The point estimate of shared $-$ single exceeds 0.03 in every sample (Table~\ref
 \paragraph{Negative control.}
 The AxBench set contrasts texts on different topics, where we expect no gain from order.
 It reads as clean under the pre-registered rule, since the upper bound of $G$ is below 0.03.
-That reading depends on applying the layer-0 subtraction to this control (\val{beh-axbench-dzero}), a choice fixed after the activations were extracted and before any reader was fit;
-the layer-8 gain alone is \val{beh-axbench-dleight} \val{beh-axbench-dleight-ci}, which would have been inconclusive.
+That reading depends on subtracting the layer-0 gain from this control too (\val{beh-axbench-dzero}).
+The subtraction was registered for entities; applying it here was decided after the activations were extracted and before any reader was fit.
+Without it, $G$ would be the layer-8 gain alone, \val{beh-axbench-dleight} \val{beh-axbench-dleight-ci}, and the reading inconclusive.
 
 \paragraph{Window size and layer (descriptive).}
 On the structural task with the standard model, $G$ is \val{gap-L8-K2} \val{gap-L8-K2-ci}, \val{gap-L8-K4} \val{gap-L8-K4-ci}, \val{gap-L8-K6} \val{gap-L8-K6-ci} and \val{gap-L8-K8} \val{gap-L8-K8-ci} for windows of 2, 4, 6 and 8,
@@ -144,7 +146,7 @@ that cannot happen on the structural task, whose two members have the same token
 To read its sign we planted label signals of known form in the layer-8 activations of the original sample.
 This calibration differs from the main analysis: the single reader is chosen by fit-split cross-validation, there is no control reader, and scores come from the select split.
 With the signal at one position and no window gain, the fitted gap was already negative (\val{cal-one-0-G}; \val{cal-avgdir-0-G} for the class-mean direction).
-We have not established why. For the class-mean direction it did not shrink with more fit data (\val{lc-500-G}, \val{lc-1000-G} and \val{cal-avgdir-0-G} with 500, 1{,}000 and 2{,}000 fit records).
+We have not established why. For the class-mean direction it moved further from zero with more fit data (\val{lc-500-G}, \val{lc-1000-G} and \val{cal-avgdir-0-G} with 500, 1{,}000 and 2{,}000 fit records).
 From that negative start the fitted gap rose with the planted gain, by an amount that depended on the form of the plant (Figure~\ref{fig:stage1-cal});
 we take no size from the calibration and do not re-score the registered hypothesis with it.
 
