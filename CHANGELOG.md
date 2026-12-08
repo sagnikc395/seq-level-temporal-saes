@@ -19,5 +19,8 @@ the tracked work (— means the PR had no linked issue).
 - 2026-11-26 — #41 — Named the one position-index contract (p / s / G) and made both stages filter spans against it. — Sagnik Chatterjee (PR #85)
 - 2026-11-26 — #45 — Pinned dataset and model provenance (repo, config, revision sha, split) in the cache manifest, copied it into every run's metrics.json, and made a mismatched `data.pin` refuse the cache at load. — Sagnik Chatterjee (PR #86)
 - 2026-12-01 — #28 — Applied the saved global threshold in evaluation and added gates for causal inference and missing thresholds. — Sagnik Chatterjee (PR #123)
+- 2026-12-01 — #33 — Added the export of a run's decoder kernels for Stage 2 arm 7 (schema half). — Deepesh Parpani (PR #95)
+- 2026-12-03 — #10 — Added the AxBench negative control and its single reading. — Deepesh Parpani (PR #94)
 - Unreleased — #29 — Checked K=1 identity on the fixed-scale region `G` and exposed the trained-pair gate in the evaluation CLI. — Sagnik Chatterjee
 - Unreleased — #96, #47 — Added the fresh Pythia replication (scripts, paired analysis, saved results, analysis plan and run records) and the draft Stage 1 section, and removed the PROPOSED marker from the borderline rule. — Deepesh Parpani
+- Unreleased — #97, #98, #99, #37 — Added the strata, near-duplicate, calibration and main-table scripts and the Stage 1 section draft built from them. — Deepesh Parpani

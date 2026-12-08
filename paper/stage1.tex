@@ -1,129 +1,175 @@
-% Stage 1 section (issue #37), workshop version. DRAFT.
-% Every result is a value macro written by analysis/workshop_numbers.py into stage1_numbers.tex; no value is typed here.
-% Not in this section, by design of the workshop plan (PENDING.md): lag lift, the context-correction replication and the epiplexity verdict (follow-up work).
-% Open against the issue text: the AxBench negative control (#10, PR #94) was run after this draft; the table does not list it yet.
-% Needs a LaTeX toolchain to compile; none is installed where this was drafted, so it has not been compiled.
+% Stage 1 section (issue #37). DRAFT.
+% Every measured value is a value macro written by analysis/workshop_numbers.py into stage1_numbers.tex. Design constants (offsets, the 0.03 bar, sample sizes) are typed.
+% Not yet in this section, though #37 lists them: lag-lift pairs, the context-correction replication and the epiplexity verdict.
+% What the calibration may and may not be used to claim is fixed in docs/stage1_evidence/rules_97_98.md.
 \input{stage1_numbers}
 
 \section{When does a four-token reader help? Measurement on Pythia-160M}
 \label{sec:stage1}
 
 \paragraph{Question.}
-When Pythia tracks an open bracket or an open quotation, how much does a reader gain from seeing four successive hidden states instead of one,
+Does a reader that sees four successive hidden states decode a property better than the best reader that sees one,
 and does it need different weights at each position?
-We measure this on one structural task, with a held-out split grouped by source document and an uncertainty estimate that resamples documents.
 
-\subsection{Task and data}
-Each example is a minimal pair built by token substitution at identical positions in Pile-CC or Wikipedia text.
-Both members share an earlier opener (a parenthesis or an opening curly quote).
-Only the closed member has the matching closer at a candidate position~$c$.
-The readout position~$t$ lies 8 to 38 tokens after~$c$, so the edit is outside every four-token reader window ending at~$t$.
-The four target token IDs and the position are identical within a pair, so a scorer that sees only those four token IDs has AUROC exactly 0.5; we check this.
-Splits are made by source document within each delimiter type, in the ratio 50/25/25 (fit, select, test).
+\subsection{Method}
+All readers are $L_2$ logistic regressions on layer-8 residual states (\texttt{hidden\_states} index 9).
+The \emph{single} reader sees one position at offset $\tau\in\{0,1,2,3\}$ before the readout; $\tau^*$ is the offset with the highest AUROC on the select split.
+The \emph{separate} reader has one weight vector for each of the four positions.
+The \emph{shared} reader averages the four positions and applies one weight vector.
+The \emph{control} reader sees the $\tau^*$ position plus three positions from an unrelated document.
+The pre-registered gap is
+\[
+G = \mathrm{AUROC}(\text{separate}) - \max\{\mathrm{AUROC}(\text{single}),\,\mathrm{AUROC}(\text{control})\},
+\]
+and for entities, whose two classes differ at the embedding layer, the same quantity at layer 0 is subtracted.
+The pre-registered bar was $G\ge 0.03$ with a Holm-corrected bootstrap test.
+Regularization is chosen by grouped five-fold cross-validation on the fit split, and every split is by source document.
+At layer 8, every reader behind a reported value chose a regularization strength inside the search grid.
+Several layer-0 readers chose one at its edge, including some that enter $G$ for entities and for the AxBench control.
 
-\subsection{Readers and selection}
-All readers are $L_2$ logistic regressions on Pythia-160M-deduped hidden states at hook~9 (the layer-8 output), in float32.
-The \emph{single} reader sees one position at offset $\tau\in\{0,1,2,3\}$ before $t$; $\tau^*$ is the offset with the highest AUROC on the select split.
-The \emph{shared} reader averages the four positions before applying one weight vector; the \emph{separate} reader has one weight vector per position.
-The regularization strength is chosen by grouped five-fold cross-validation on the fit split.
-The primary contrast is AUROC(shared) minus AUROC(separate).
-The secondary contrasts compare each window reader with the single reader at $\tau^*$, that is, with the best position \emph{within the same four-token window}.
-Intervals are percentile 95\% intervals from \val{fresh-B} paired resamples of source documents; both members of a pair and every reader's scores for a record stay together.
-The analysis was fixed in a dated note before the test split was read, and the test split was read once.
+\paragraph{Structural task.}
+Each example is a minimal pair built by changing one token in Pile text.
+Both members contain an earlier opener (a parenthesis or an opening curly quote).
+In the closed member (label 0) the matching closer sits at position~$c$; in the open member (label 1) it does not.
+The readout is 8 to 38 tokens after~$c$, so the edit is outside every four-token window.
 
-\subsection{Results}
-Table~\ref{tab:stage1-main} puts the registered analysis on the original sample next to the replication on fresh documents.
-On the original sample (\val{arch-dd-n} records) the gap~$G$ between the window reader and the best of the single and matched-control readers was
-\val{arch-dd-G} \val{arch-dd-G-ci}, below the pre-registered bar of 0.03, so the registered hypothesis is inconclusive.
-On the fresh sample (\val{fresh-n} test records from \val{fresh-docs} documents) the shared reader reaches \val{fresh-shared} AUROC,
-the separate reader \val{fresh-separate} and the single reader \val{fresh-single}.
-The primary contrast is \val{fresh-shsep} \val{fresh-shsep-ci}, close to the \val{arch-dd-shsep} \val{arch-dd-shsep-ci} measured on the original sample.
-The selected single offset is $\tau^*=\val{fresh-tau}$, the edge of the allowed range, as it was on the original sample.
+\subsection{Original sample}
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\hline
+Behavior & $n$ & Best single & $G$ [95\% interval] & Shared $-$ separate [95\% interval] \\
+\hline
+Structural & \val{beh-structural-n} & \val{beh-structural-single} & \val{beh-structural-G} \val{beh-structural-G-ci} & \val{beh-structural-shsep} \val{beh-structural-shsep-ci} \\
+Multi-token entities & \val{beh-entities-n} & \val{beh-entities-single} & \val{beh-entities-G} \val{beh-entities-G-ci} & \val{beh-entities-shsep} \val{beh-entities-shsep-ci} \\
+Language switch & \val{beh-langswitch-n} & \val{beh-langswitch-single} & \val{beh-langswitch-G} \val{beh-langswitch-G-ci} & \val{beh-langswitch-shsep} \val{beh-langswitch-shsep-ci} \\
+AxBench control & \val{beh-axbench-n} & \val{beh-axbench-single} & \val{beh-axbench-G} \val{beh-axbench-G-ci} & \val{beh-axbench-shsep} \val{beh-axbench-shsep-ci} \\
+\hline
+\end{tabular}
+\caption{Standard Pythia-160M, layer 8, window of four. $n$ counts test records; ``best single'' is on the select split. Intervals resample documents (for AxBench, instructions).
+Entities is excluded because one position already exceeds the pre-registered ceiling of 0.97; language switch is descriptive.
+Shared $-$ separate is at layer 8 with no layer-0 subtraction in every row; for AxBench it comes from the stored value and could not be cross-checked against the two readers' AUROCs.}
+\label{tab:stage1-behaviors}
+\end{table}
 
-\begin{table}[t]
+The registered hypothesis is \emph{inconclusive}.
+Structural, the one behavior that could decide it, gives $G=\val{arch-std-G}$ \val{arch-std-G-ci} on the standard model and \val{arch-dd-G} \val{arch-dd-G-ci} on the deduplicated model:
+both estimates are below 0.03 and both intervals reach above it.
+The separate reader contains the shared one as a special case, so where shared scores above separate, the separate score reflects what could be fitted from this much data and not all that the four positions hold.
+The point estimate of shared $-$ single exceeds 0.03 in every sample (Table~\ref{tab:stage1-main}), but it was not the registered statistic, and we do not re-score the hypothesis with it.
+
+\paragraph{Negative control.}
+The AxBench set contrasts texts on different topics, where we expect no gain from order.
+It reads as clean under the pre-registered rule, since the upper bound of $G$ is below 0.03.
+That reading depends on subtracting the layer-0 gain from this control too (\val{beh-axbench-dzero}).
+The subtraction was registered for entities; applying it here was decided after the activations were extracted and before any reader was fit.
+Without it, $G$ would be the layer-8 gain alone, \val{beh-axbench-dleight} \val{beh-axbench-dleight-ci}, and the reading inconclusive.
+
+\paragraph{Window size and layer (descriptive).}
+On the structural task with the standard model, $G$ is \val{gap-L8-K2} \val{gap-L8-K2-ci}, \val{gap-L8-K4} \val{gap-L8-K4-ci}, \val{gap-L8-K6} \val{gap-L8-K6-ci} and \val{gap-L8-K8} \val{gap-L8-K8-ci} for windows of 2, 4, 6 and 8,
+and \val{gap-L4-K4} \val{gap-L4-K4-ci} and \val{gap-L11-K4} \val{gap-L11-K4-ci} at layers 4 and 11 with a window of 4.
+The values at 6 and 8 are inflated by design, because the single reader is limited to offsets 0 to 3 while those windows see further back.
+
+\subsection{Replication on fresh documents}
+We then fixed one analysis and ran it once on a new sample.
+The primary contrast is AUROC(shared) $-$ AUROC(separate).
+It was chosen after we had seen it on the original sample, where it went opposite to the registered secondary (separate above shared),
+and was fixed as the replication's primary before the fresh test split was read.
+This is a pre-specified plan, not a pre-registration: file times and the job log on the cluster show it was in place before the read, but it was not committed beforehand and no co-author reviewed it first.
+Intervals are percentile 95\% intervals from \val{fresh-B} paired resamples of source documents.
+
+\begin{table}[h]
 \centering
 \small
 \begin{tabular}{lrrr}
 \hline
-Reader or contrast & Original (deduped) & Original (standard) & Fresh (deduped) \\
+Reader or contrast & Original (standard) & Original (dedup.) & Fresh (dedup.) \\
 \hline
-Single, best offset      & \val{arch-dd-single}   & \val{arch-std-single}   & \val{fresh-single} \\
-Separate weights         & \val{arch-dd-separate} & \val{arch-std-separate} & \val{fresh-separate} \\
-Shared weights           & \val{arch-dd-shared}   & \val{arch-std-shared}   & \val{fresh-shared} \\
-Shared $-$ separate      & \val{arch-dd-shsep}    & \val{arch-std-shsep}    & \val{fresh-shsep} \\
-\ \ 95\% interval        & \val{arch-dd-shsep-ci} & \val{arch-std-shsep-ci} & \val{fresh-shsep-ci} \\
-Shared $-$ single        & ---                    & ---                     & \val{fresh-shsin} \\
-\ \ 95\% interval        & ---                    & ---                     & \val{fresh-shsin-ci} \\
+Single, at $\tau^*$ & \val{arch-std-single} & \val{arch-dd-single} & \val{fresh-single} \\
+Separate weights & \val{arch-std-separate} & \val{arch-dd-separate} & \val{fresh-separate} \\
+Shared weights & \val{arch-std-shared} & \val{arch-dd-shared} & \val{fresh-shared} \\
+Shared $-$ separate & \val{arch-std-shsep} & \val{arch-dd-shsep} & \val{fresh-shsep} \\
+\ \ 95\% interval & \val{arch-std-shsep-ci} & \val{arch-dd-shsep-ci} & \val{fresh-shsep-ci} \\
+Shared $-$ single & \val{arch-std-shsin} & \val{arch-dd-shsin} & \val{fresh-shsin} \\
+\ \ 95\% interval & --- & --- & \val{fresh-shsin-ci} \\
+Separate $-$ single & \val{arch-std-G} & \val{arch-dd-G} & \val{fresh-sesin} \\
+\ \ 95\% interval & \val{arch-std-G-ci} & \val{arch-dd-G-ci} & \val{fresh-sesin-ci} \\
 \hline
 \end{tabular}
-\caption{Held-out AUROC at layer 8 on the structural task. ``Original'' is the sample used for the registered analysis (\val{arch-dd-n} examples);
-``fresh'' is a new sample with no document in common with it. The standard model is reported only on the original sample.}
+\caption{Structural task, layer 8. Each sample has \val{fresh-n} test records from \val{fresh-docs} documents.
+On the original samples separate $-$ single equals $G$, because the control never exceeds the single reader; the plan excluded a control-adjusted value for the fresh sample.
+Original intervals resample documents; contrasts stored as separate $-$ shared are negated. Original shared $-$ single has no interval because the archived run did not resample it.}
 \label{tab:stage1-main}
 \end{table}
 
-\paragraph{Strata.}
-Table~\ref{tab:stage1-strata} splits the fresh result by delimiter type and by the distance from the candidate closer to the readout.
-The primary contrast has the same sign in both delimiter types and in all three distance bins, but its interval spans zero for distances of 16 to 23 tokens.
+The primary contrast is \val{fresh-shsep} \val{fresh-shsep-ci} on fresh documents, against \val{arch-dd-shsep} \val{arch-dd-shsep-ci} on the original sample with the same model.
+Separate $-$ single does not agree as well: \val{fresh-sesin} \val{fresh-sesin-ci} on fresh documents against \val{arch-dd-G} on the original sample, and we do not know why.
+The fresh value is not the registered $G$: the plan excluded the control reader from the fresh sample, and its lower bound is below 0.03 in any case.
+The selected offset is again $\tau^*=\val{fresh-tau}$, the edge of the allowed range
+(select AUROC for offsets 0 to 3: \val{sel-0}, \val{sel-1}, \val{sel-2}, \val{sel-3}), so ``single'' means the best position inside the window, not the best position anywhere.
 
-\begin{table}[t]
+\begin{table}[h]
 \centering
 \small
-\begin{tabular}{lrrrr}
+\begin{tabular}{lrrr}
 \hline
-Stratum & Records & Shared $-$ separate & 95\% interval & Shared $-$ single \\
+Stratum & Records & Shared $-$ separate [95\% interval] & Shared $-$ single [95\% interval] \\
 \hline
-Parentheses       & \val{st-delimiter-paren-n}        & \val{st-delimiter-paren-shsep}        & \val{st-delimiter-paren-shsep-ci}        & \val{st-delimiter-paren-shsin} \\
-Curly quotes      & \val{st-delimiter-curlyquote-n}   & \val{st-delimiter-curlyquote-shsep}   & \val{st-delimiter-curlyquote-shsep-ci}   & \val{st-delimiter-curlyquote-shsin} \\
-Distance 8 to 15  & \val{st-distance-8-15-n}          & \val{st-distance-8-15-shsep}          & \val{st-distance-8-15-shsep-ci}          & \val{st-distance-8-15-shsin} \\
-Distance 16 to 23 & \val{st-distance-16-23-n}         & \val{st-distance-16-23-shsep}         & \val{st-distance-16-23-shsep-ci}         & \val{st-distance-16-23-shsin} \\
-Distance 24 to 38 & \val{st-distance-24-38-n}         & \val{st-distance-24-38-shsep}         & \val{st-distance-24-38-shsep-ci}         & \val{st-distance-24-38-shsin} \\
+Parentheses & \val{st-delimiter-paren-n} & \val{st-delimiter-paren-shsep} \val{st-delimiter-paren-shsep-ci} & \val{st-delimiter-paren-shsin} \val{st-delimiter-paren-shsin-ci} \\
+Curly quotes & \val{st-delimiter-curlyquote-n} & \val{st-delimiter-curlyquote-shsep} \val{st-delimiter-curlyquote-shsep-ci} & \val{st-delimiter-curlyquote-shsin} \val{st-delimiter-curlyquote-shsin-ci} \\
+Distance 8 to 15 & \val{st-distance-8-15-n} & \val{st-distance-8-15-shsep} \val{st-distance-8-15-shsep-ci} & \val{st-distance-8-15-shsin} \val{st-distance-8-15-shsin-ci} \\
+Distance 16 to 23 & \val{st-distance-16-23-n} & \val{st-distance-16-23-shsep} \val{st-distance-16-23-shsep-ci} & \val{st-distance-16-23-shsin} \val{st-distance-16-23-shsin-ci} \\
+Distance 24 to 38 & \val{st-distance-24-38-n} & \val{st-distance-24-38-shsep} \val{st-distance-24-38-shsep-ci} & \val{st-distance-24-38-shsin} \val{st-distance-24-38-shsin-ci} \\
 \hline
 \end{tabular}
-\caption{Fresh sample, by delimiter type and by distance (in tokens) from the candidate closer to the readout. Every stratum has at least 150 records.}
+\caption{Fresh sample by delimiter and by distance in tokens from~$c$ to the readout. Descriptive, with no correction for looking at several strata.}
 \label{tab:stage1-strata}
 \end{table}
 
-% TODO(#98): this subsection and the next are withheld. Their prose mislabels the no-gain cell, reads the offset at zero gain as attenuation,
-% over-reads the shared-minus-separate contrast, and the table pools two pilot runs. See docs/stage1_evidence/issue-96/RESULT.md.
-\iffalse
-\subsection{Calibration}
-A positive shared-minus-separate contrast could come from a common signal across positions or from estimation effects of the two readers.
-To see what the contrast and the gap can detect, we planted known linear directions in the real activations and measured what each reader recovered.
-Table~\ref{tab:stage1-cal} reports the mean fitted gap~$G$ (window reader minus best single reader) and the shared-minus-separate contrast, averaged over planted directions.
-With no planted signal the fitted gap is negative (\val{cal-avg-0p0-G} for a shared direction).
-At a nominal planted gap of 0.03 the achieved oracle gap is \val{cal-avg-0p03-oracle} but the fitted gap is only \val{cal-avg-0p03-G}.
-The readers therefore recover a small part of a planted gap, and a gap of the size we pre-registered would often look like zero.
-% TODO(#37): rewrite the next sentence before use. The position-specific value (-0.049) matches the value with nothing planted (-0.050), so only the shared plant moves the contrast.
-The contrast separates the two kinds of plant: it is near zero when one direction is shared by all positions (\val{cal-avg-0p03-shsep} at 0.03)
-and clearly negative when the directions differ by position (\val{cal-twodir-0p05-shsep} at 0.05).
+\paragraph{Near-duplicates.}
+Documents were excluded by exact hash, which misses near copies.
+We compared documents by their sets of 8-token sequences and counted a near copy when at least half of the smaller set was shared.
+Between fresh and original documents the number of near copies is \val{nd-arch-hits} (highest overlap \val{nd-arch-max}),
+and between fresh test documents and fresh fit or select documents it is \val{nd-split-hits} (highest \val{nd-split-max}); the closest are site boilerplate and templated articles.
+Inside the original sample, \val{nd-orig-docs} documents have a near copy, none of them involving a test document.
+Dropping the \val{nd-dropped} affected test documents leaves the primary contrast at \val{nd-shsep} \val{nd-shsep-ci}.
 
-\begin{table}[t]
+\subsection{What the contrast does and does not show}
+A positive shared $-$ separate is not evidence of ordered structure.
+It also appears on the AxBench topic control (\val{beh-axbench-shsep}), whose two classes differ in what the whole text is about,
+and it is negative for entities and language switch, where the best single position is the readout itself ($\tau^*=\val{beh-entities-tau}$ for entities and $\val{beh-langswitch-tau}$ for language switch; Table~\ref{tab:stage1-behaviors}).
+On AxBench the window also gains at the embedding layer, so part of its advantage may come from averaging token identities;
+that cannot happen on the structural task, whose two members have the same tokens inside the window.
+
+To read its sign we planted label signals of known form in the layer-8 activations of the original sample.
+This calibration differs from the main analysis: the single reader is chosen by fit-split cross-validation, there is no control reader, and scores come from the select split.
+With the signal at one position and no window gain, the fitted gap was already negative (\val{cal-one-0-G}; \val{cal-avgdir-0-G} for the class-mean direction).
+We have not established why. For the class-mean direction it moved further from zero with more fit data (\val{lc-500-G}, \val{lc-1000-G} and \val{cal-avgdir-0-G} with 500, 1{,}000 and 2{,}000 fit records).
+From that negative start the fitted gap rose with the planted gain, by an amount that depended on the form of the plant (Figure~\ref{fig:stage1-cal});
+we take no size from the calibration and do not re-score the registered hypothesis with it.
+
+Shared $-$ separate was negative for every linear plant with signal at one position or different directions at two positions, and for the fixed class-mean direction.
+With one direction at all four positions, cell means ran from \val{cal-avg-mean-lo} to \val{cal-avg-mean-hi} and single directions reached \val{cal-avg-dir-max}.
+The real values are above every cell mean, on the side of the plants with one direction at all four positions; the calibration says nothing about their size.
+
+\begin{figure}[h]
 \centering
-\small
-\begin{tabular}{llrrrr}
-\hline
-Planting & Nominal gap & Directions & Oracle gap & Fitted $G$ & Shared $-$ separate \\
-\hline
-Shared direction     & 0   & \val{cal-avg-0p0-dirs}      & \val{cal-avg-0p0-oracle}      & \val{cal-avg-0p0-G}      & \val{cal-avg-0p0-shsep} \\
-Shared direction     & 0.03 & \val{cal-avg-0p03-dirs}    & \val{cal-avg-0p03-oracle}     & \val{cal-avg-0p03-G}     & \val{cal-avg-0p03-shsep} \\
-Shared direction     & 0.05 & \val{cal-avg-0p05-dirs}    & \val{cal-avg-0p05-oracle}     & \val{cal-avg-0p05-G}     & \val{cal-avg-0p05-shsep} \\
-Different by position & 0.03 & \val{cal-twodir-0p03-dirs} & \val{cal-twodir-0p03-oracle} & \val{cal-twodir-0p03-G} & \val{cal-twodir-0p03-shsep} \\
-Different by position & 0.05 & \val{cal-twodir-0p05-dirs} & \val{cal-twodir-0p05-oracle} & \val{cal-twodir-0p05-G} & \val{cal-twodir-0p05-shsep} \\
-\hline
-\end{tabular}
-\caption{Planted-signal calibration on real activations (structural task, hook 9, deduped model). Averages over planted directions; label draws within a direction are averaged first.
-``n/a'' marks cells where the oracle gap was not stored.}
-\label{tab:stage1-cal}
-\end{table}
+\includegraphics[width=0.95\linewidth]{../docs/stage1_evidence/issue-99/calibration.png}
+\caption{Planted-signal calibration. Points are planted directions and diamonds their mean; the class-mean direction is a single direction per cell. The number under each cell is the target window gain. The top panel is the calibration statistic, not the registered $G$.
+The nonlinear xor plant, which a linear reader cannot read, is not shown; its mean shared $-$ separate is \val{cal-xor-0-shsep}, and one of its four directions (\val{cal-xor-dir-max}) exceeds the real values.}
+\label{fig:stage1-cal}
+\end{figure}
 
 \subsection{What a null gap would have meant}
-Had the window readers matched the best single reader, the four positions would add nothing a single position does not already carry for this task.
-Under the calibration above, a null result would still leave open that a real but small gap was too weak for the readers to recover.
-
-\fi
+If the window readers had only matched the best single reader, we would conclude that these linear readers, at this sample size, find nothing in four positions that one position lacks.
+We would not conclude that no such information exists: a probe bounds from below what is decodable, and here the separate reader already scores below the shared reader, which it contains as a special case.
 
 \subsection{Limitations}
-The task is constructed text on one model family and one hook. The primary contrast is small (\val{fresh-shsep} AUROC).
-The best single offset sits at the edge of the range we allowed, so the secondary contrasts compare against the best position inside the window, not the best position anywhere, and we cannot say where the information is located.
-Shared and separate readers differ in the number of fitted weights, which is an alternative to a common-signal explanation.
-The AxBench negative control is not yet reported in this draft, and the original registered hypothesis remains inconclusive.
+The task is constructed text, on one model family, with the headline at one layer.
+The primary contrast is small and rests on one replication on documents from the same corpus.
+The shared reader has a quarter of the weights of the separate reader. In the planted cells with signal at one or two positions that did not make it the stronger reader, but we have not ruled it out on real data.
+The selected offset sits at the edge of the allowed range, so we cannot say where the information is.
+At this sample size, separate weights per position did not read the structural task better than one shared vector.
+That does not show that position-specific structure is absent, but Stage~1 offers no evidence that different weights per position are needed, and later stages that assume so must rest it on other grounds.

@@ -1,0 +1,15 @@
+quantity,original_standard,original_deduped,fresh_deduped,axbench_control
+model,pythia-160m @ 50f5173d,pythia-160m-deduped @ 582159a2,pythia-160m-deduped @ 582159a2,pythia-160m @ 50f5173d
+records,1000,1000,1000,722
+documents,500,500,500,361
+auroc_single,0.755,0.779,0.765,
+auroc_shared,0.800,0.813,0.825,
+auroc_separate,0.783,0.797,0.807,
+shared_minus_separate,+0.0162,+0.0164,+0.0177,+0.0408
+shared_minus_separate_ci,"[+0.0083, +0.0239]","[+0.0081, +0.0244]","[+0.0084, +0.0270]","[+0.0183, +0.0634]"
+shared_minus_single,+0.0449,+0.0344,+0.0597,
+shared_minus_single_ci,,,"[+0.0452, +0.0738]",
+separate_minus_single,,,+0.0420,
+separate_minus_single_ci,,,"[+0.0276, +0.0563]",
+G_registered,+0.0287,+0.0181,,-0.0582
+G_ci,"[+0.0152, +0.0422]","[+0.0040, +0.0320]",,"[-0.1107, -0.0013]"
