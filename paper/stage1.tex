@@ -1,7 +1,7 @@
 % Stage 1 section (issue #37), workshop version. DRAFT.
 % Every result is a value macro written by analysis/workshop_numbers.py into stage1_numbers.tex; no value is typed here.
 % Not in this section, by design of the workshop plan (PENDING.md): lag lift, the context-correction replication and the epiplexity verdict (follow-up work).
-% Open against the issue text: no AxBench negative control was run (issue #10 is not done), so the table cannot yet list one beside the positive behaviors.
+% Open against the issue text: the AxBench negative control (#10, PR #94) was run after this draft; the table does not list it yet.
 % Needs a LaTeX toolchain to compile; none is installed where this was drafted, so it has not been compiled.
 \input{stage1_numbers}
 
@@ -90,6 +90,7 @@ Table~\ref{tab:stage1-cal} reports the mean fitted gap~$G$ (window reader minus 
 With no planted signal the fitted gap is negative (\val{cal-avg-0p0-G} for a shared direction).
 At a nominal planted gap of 0.03 the achieved oracle gap is \val{cal-avg-0p03-oracle} but the fitted gap is only \val{cal-avg-0p03-G}.
 The readers therefore recover a small part of a planted gap, and a gap of the size we pre-registered would often look like zero.
+% TODO(#37): rewrite the next sentence before use. The position-specific value (-0.049) matches the value with nothing planted (-0.050), so only the shared plant moves the contrast.
 The contrast separates the two kinds of plant: it is near zero when one direction is shared by all positions (\val{cal-avg-0p03-shsep} at 0.03)
 and clearly negative when the directions differ by position (\val{cal-twodir-0p05-shsep} at 0.05).
 
@@ -120,4 +121,4 @@ Under the calibration above, a null result would still leave open that a real bu
 The task is constructed text on one model family and one hook. The primary contrast is small (\val{fresh-shsep} AUROC).
 The best single offset sits at the edge of the range we allowed, so the secondary contrasts compare against the best position inside the window, not the best position anywhere, and we cannot say where the information is located.
 Shared and separate readers differ in the number of fitted weights, which is an alternative to a common-signal explanation.
-No negative control from an unrelated concept set was run, and the original registered hypothesis remains inconclusive.
+The AxBench negative control is not yet reported in this draft, and the original registered hypothesis remains inconclusive.

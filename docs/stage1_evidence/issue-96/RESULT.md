@@ -17,7 +17,13 @@ Checked on 2026-12-08, on `origin/main` at `1925e31` plus cherry-picks of `22483
 
 ## Which code the test read used
 
-The read ran from a COOK checkout at `f5f67f1` with the workshop files copied in, not from a commit. The four workshop scripts, their five job files, `probes.py` and the freeze note on COOK are byte-identical to `224839d` (hashes in `cook_file_times.txt`).
+The read ran from a COOK checkout at `f5f67f1` with the workshop files copied in, not from a commit. On 2026-12-08 its `src/` matched `f5f67f1` except `axbench_control.py`, which the scoring job does not import.
+
+- The four workshop scripts, their five job files, `probes.py`, `features.py` and the freeze note are byte-identical to `224839d` (hashes in `cook_file_times.txt`).
+- `run_behavior.py` is not: the read used the `f5f67f1` version, and `main` has changed it since. On the fresh data file, `load_behavior_dataset` returns identical records, splits, clusters and metadata under `f5f67f1` and under `main` at `1925e31`.
+- The probes were not refit on `main`. The known-answer check covers the paired analysis of the saved scores only.
+
+The commits here are cherry-picks with unchanged patches (same `git patch-id`): `224839d` is `73f9eb4`, and `1051445` is `1fb979f`.
 
 ## Order of events, 2026-11-29 (UTC)
 
@@ -41,6 +47,12 @@ COOK file times come from the file server and run about 3 s behind the compute n
 - No co-author reviewed the plan before the read. A sign-off now is a review after the read.
 - So we call this a pre-specified analysis plan, not a pre-registration. The history was not rewritten to look like three ordered commits.
 
-## Noted in review, not changed
+## Ponytail pre-review
+
+Covered the new scripts, job files, source, tests, freeze note and draft section; the saved result files were checked by hash and by recompute, not read line by line.
+
+1. Must fix, fixed: the draft section said no negative control was run. It now says AxBench is not yet reported there.
+2. Must fix, marked and left for #37 and #98: the calibration paragraph says the contrast is "clearly negative" when directions differ by position (-0.049), but it is -0.050 with nothing planted. A `TODO(#37)` comment sits above the sentence.
+3. Should fix, left: the guard in `workshop_score.py` and the record join and strata in `workshop_paired.analyse` have no test. The read has already happened, and the join and strata reproduce `paired.json`.
 
 The code is left as it ran. The docstrings of `workshop_paired.py` and `workshop_score.py` name `docs/workshop_analysis_freeze_draft.md`; the file is `docs/workshop_analysis_freeze.md`. `analysis/figures/workshop_calibration.py` reads calibration shards that are on COOK and not in this repository (#98).
