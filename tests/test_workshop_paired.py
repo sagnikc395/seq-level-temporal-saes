@@ -4,6 +4,7 @@ known answer: a planted shared-reader advantage gives a positive shared-minus-se
 must fail: when all three readers are the same noise, the interval for every contrast contains 0; resampling keeps both members of a pair together.
 """
 import numpy as np
+import pytest
 
 from stsae.measure.workshop_paired import auroc, bootstrap, contrasts
 
@@ -43,3 +44,9 @@ def test_documents_are_resampled_whole():
     out = bootstrap(y, r, c, np.arange(len(y)), B=50, seed=2)
     assert out["n_documents"] == 200 and out["n_records"] == 400
     assert abs(out["shared_minus_separate"]["point"] - contrasts(y, r, np.arange(len(y)))["shared_minus_separate"]) < 1e-12
+
+
+def test_record_level_resampling_is_refused():
+    y, r, _ = _data()
+    with pytest.raises(ValueError, match="unequal label counts"):
+        bootstrap(y, r, np.arange(len(y)).astype(str), np.arange(len(y)), B=10, seed=0)
