@@ -83,6 +83,9 @@ Distance 24 to 38 & \val{st-distance-24-38-n}         & \val{st-distance-24-38-s
 \label{tab:stage1-strata}
 \end{table}
 
+% TODO(#98): this subsection and the next are withheld. Their prose mislabels the no-gain cell, reads the offset at zero gain as attenuation,
+% over-reads the shared-minus-separate contrast, and the table pools two pilot runs. See docs/stage1_evidence/issue-96/RESULT.md.
+\iffalse
 \subsection{Calibration}
 A positive shared-minus-separate contrast could come from a common signal across positions or from estimation effects of the two readers.
 To see what the contrast and the gap can detect, we planted known linear directions in the real activations and measured what each reader recovered.
@@ -116,6 +119,8 @@ Different by position & 0.05 & \val{cal-twodir-0p05-dirs} & \val{cal-twodir-0p05
 \subsection{What a null gap would have meant}
 Had the window readers matched the best single reader, the four positions would add nothing a single position does not already carry for this task.
 Under the calibration above, a null result would still leave open that a real but small gap was too weak for the readers to recover.
+
+\fi
 
 \subsection{Limitations}
 The task is constructed text on one model family and one hook. The primary contrast is small (\val{fresh-shsep} AUROC).

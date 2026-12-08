@@ -40,6 +40,8 @@ The commits here are cherry-picks with unchanged patches (same `git patch-id`): 
 
 COOK file times come from the file server and run about 3 s behind the compute node's clock in `TEST_READ`.
 
+The freeze note says the scoring and analysis code had an advisor review. The local session log records that review starting at 23:09:04 UTC, before the note reached COOK; it was an AI review, not a co-author's. The model revision in the scoring record matches the one in the activation extraction record on COOK.
+
 ## What this does and does not show
 
 - It supports that the analysis plan and the analysis code were fixed before the test split was read.
@@ -52,9 +54,10 @@ COOK file times come from the file server and run about 3 s behind the compute n
 Covered the new scripts, job files, source, tests, freeze note and draft section; the saved result files were checked by hash and by recompute, not read line by line.
 
 1. Must fix, fixed: the draft section said no negative control was run. It now says AxBench is not yet reported there.
-2. Must fix, marked and left for #37 and #98: the calibration paragraph says the contrast is "clearly negative" when directions differ by position (-0.049), but it is -0.050 with nothing planted. A `TODO(#37)` comment sits above the sentence.
-3. Should fix, left: the guard in `workshop_score.py` and the record join and strata in `workshop_paired.analyse` have no test. The read has already happened, and the join and strata reproduce `paired.json`.
+2. Must fix, marked and left for #37 and #98: the calibration paragraph says the contrast is "clearly negative" when directions differ by position (-0.049), but it is -0.050 with signal at one position and no window gain. A `TODO(#37)` comment sits above the sentence.
+3. Should fix, left: the guard in `workshop_score.py` and the record join and strata in `workshop_paired.analyse` have no test. The read has already happened, and the strata reproduce `paired.json`. The label join is not tested by that.
 
 4. Must fix, left for #98: the `twodir` 0.03 row of `calibration_cells.csv` pools shards s1 to s3 with a one-repeat smoke file and a two-repeat test shard from 2026-11-11 (`calib_B_twodir_0.03.json`, `..._s99.json`). The smoke file has no oracle value, hence the `nan`. s1 to s3 alone give 12 directions, 48 repeats, oracle 0.0307, G -0.0078, shared - separate -0.0452; the row shows -0.0038 and -0.0485. The CSV also uses three shards that are only on COOK. #98 replaces this table, so do not quote it or the draft's calibration table.
+5. Must fix, withheld: a second review found the whole calibration subsection unsupported, and the section on a null gap depends on it. Both are inside `\iffalse` in `paper/stage1.tex` until #98 and #37 replace them.
 
 The code is left as it ran. The docstrings of `workshop_paired.py` and `workshop_score.py` name `docs/workshop_analysis_freeze_draft.md`; the file is `docs/workshop_analysis_freeze.md`. `analysis/figures/workshop_calibration.py` reads calibration shards that are on COOK and not in this repository (#98).
