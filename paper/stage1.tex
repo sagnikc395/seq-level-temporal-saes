@@ -1,5 +1,5 @@
 % Stage 1 section (issue #37). DRAFT.
-% Every result is a value macro written by analysis/workshop_numbers.py into stage1_numbers.tex; no result is typed here.
+% Every measured value is a value macro written by analysis/workshop_numbers.py into stage1_numbers.tex. Design constants (offsets, the 0.03 bar, sample sizes) are typed.
 % Not yet in this section, though #37 lists them: lag-lift pairs, the context-correction replication and the epiplexity verdict.
 % What the calibration may and may not be used to claim is fixed in docs/stage1_evidence/rules_97_98.md.
 \input{stage1_numbers}
@@ -24,6 +24,7 @@ G = \mathrm{AUROC}(\text{separate}) - \max\{\mathrm{AUROC}(\text{single}),\,\mat
 and for behaviors whose two classes differ at the embedding layer the same quantity at layer 0 is subtracted.
 The pre-registered bar was $G\ge 0.03$ with a Holm-corrected bootstrap test.
 Regularization is chosen by grouped five-fold cross-validation on the fit split, and every split is by source document.
+The original and AxBench runs are flagged for at least one reader whose chosen regularization is at the edge of the search grid; no reader in the fresh run is.
 
 \paragraph{Structural task.}
 Each example is a minimal pair built by changing one token in Pile text.
@@ -47,23 +48,26 @@ AxBench control & \val{beh-axbench-n} & \val{beh-axbench-single} & \val{beh-axbe
 \hline
 \end{tabular}
 \caption{Standard Pythia-160M, layer 8, window of four. $n$ counts test records; ``best single'' is on the select split. Intervals resample documents (for AxBench, instructions).
-Entities is excluded because one position already exceeds the pre-registered ceiling of 0.97; language switch is descriptive.}
+Entities is excluded because one position already exceeds the pre-registered ceiling of 0.97; language switch is descriptive.
+Shared $-$ separate is at layer 8 with no layer-0 subtraction in every row; for AxBench it comes from the stored value and could not be cross-checked against the two readers' AUROCs.}
 \label{tab:stage1-behaviors}
 \end{table}
 
 The registered hypothesis is \emph{inconclusive}.
 Structural, the one behavior that could decide it, gives $G=\val{arch-std-G}$ \val{arch-std-G-ci} on the standard model and \val{arch-dd-G} \val{arch-dd-G-ci} on the deduplicated model:
 both estimates are below 0.03 and both intervals reach above it.
+The separate reader contains the shared one as a special case, so where shared scores above separate, the separate score reflects what could be fitted from this much data and not all that the four positions hold.
+The point estimate of shared $-$ single exceeds 0.03 in every sample (Table~\ref{tab:stage1-main}), but it was not the registered statistic, and we do not re-score the hypothesis with it.
 
 \paragraph{Negative control.}
 The AxBench set contrasts texts on different topics, where we expect no gain from order.
 It reads as clean under the pre-registered rule, since the upper bound of $G$ is below 0.03.
-That reading depends on subtracting the layer-0 gain (\val{beh-axbench-dzero}), a rule fixed after the activations were extracted and before any reader was fit;
+That reading depends on applying the layer-0 subtraction to this control (\val{beh-axbench-dzero}), a choice fixed after the activations were extracted and before any reader was fit;
 the layer-8 gain alone is \val{beh-axbench-dleight} \val{beh-axbench-dleight-ci}, which would have been inconclusive.
 
 \paragraph{Window size and layer (descriptive).}
-On the structural task $G$ is \val{gap-L8-K2}, \val{gap-L8-K4}, \val{gap-L8-K6} and \val{gap-L8-K8} for windows of 2, 4, 6 and 8,
-and \val{gap-L4-K4} and \val{gap-L11-K4} at layers 4 and 11 with a window of 4.
+On the structural task with the standard model, $G$ is \val{gap-L8-K2} \val{gap-L8-K2-ci}, \val{gap-L8-K4} \val{gap-L8-K4-ci}, \val{gap-L8-K6} \val{gap-L8-K6-ci} and \val{gap-L8-K8} \val{gap-L8-K8-ci} for windows of 2, 4, 6 and 8,
+and \val{gap-L4-K4} \val{gap-L4-K4-ci} and \val{gap-L11-K4} \val{gap-L11-K4-ci} at layers 4 and 11 with a window of 4.
 The values at 6 and 8 are inflated by design, because the single reader is limited to offsets 0 to 3 while those windows see further back.
 
 \subsection{Replication on fresh documents}
@@ -94,12 +98,13 @@ Separate $-$ single & \val{arch-std-G} & \val{arch-dd-G} & \val{fresh-sesin} \\
 \end{tabular}
 \caption{Structural task, layer 8. Each sample has \val{fresh-n} test records from \val{fresh-docs} documents.
 On the original samples separate $-$ single equals $G$, because the control never exceeds the single reader; the plan excluded a control-adjusted value for the fresh sample.
-Original intervals resample documents; contrasts stored as separate $-$ shared are negated.}
+Original intervals resample documents; contrasts stored as separate $-$ shared are negated. Original shared $-$ single has no interval because the archived run did not resample it.}
 \label{tab:stage1-main}
 \end{table}
 
 The primary contrast is \val{fresh-shsep} \val{fresh-shsep-ci} on fresh documents, against \val{arch-dd-shsep} \val{arch-dd-shsep-ci} on the original sample with the same model.
 Separate $-$ single does not agree as well: \val{fresh-sesin} \val{fresh-sesin-ci} on fresh documents against \val{arch-dd-G} on the original sample, and we do not know why.
+The fresh value is not the registered $G$: the plan excluded the control reader from the fresh sample, and its lower bound is below 0.03 in any case.
 The selected offset is again $\tau^*=\val{fresh-tau}$, the edge of the allowed range
 (select AUROC for offsets 0 to 3: \val{sel-0}, \val{sel-1}, \val{sel-2}, \val{sel-3}), so ``single'' means the best position inside the window, not the best position anywhere.
 
@@ -123,37 +128,46 @@ Distance 24 to 38 & \val{st-distance-24-38-n} & \val{st-distance-24-38-shsep} \v
 
 \paragraph{Near-duplicates.}
 Documents were excluded by exact hash, which misses near copies.
-Comparing 8-token sequences, \val{nd-arch-hits} fresh documents share at least half of theirs with an original document (highest \val{nd-arch-max}),
-and fresh test documents doing so with a fit or select document number \val{nd-split-hits} (highest \val{nd-split-max}); the closest are site boilerplate and templated articles.
+We compared documents by their sets of 8-token sequences and counted a near copy when at least half of the smaller set was shared.
+Between fresh and original documents the number of near copies is \val{nd-arch-hits} (highest overlap \val{nd-arch-max}),
+and between fresh test documents and fresh fit or select documents it is \val{nd-split-hits} (highest \val{nd-split-max}); the closest are site boilerplate and templated articles.
+Inside the original sample, \val{nd-orig-docs} documents have a near copy, none of them involving a test document.
 Dropping the \val{nd-dropped} affected test documents leaves the primary contrast at \val{nd-shsep} \val{nd-shsep-ci}.
 
 \subsection{What the contrast does and does not show}
 A positive shared $-$ separate is not evidence of ordered structure.
-It also appears on the AxBench topic control (\val{beh-axbench-shsep}), and it is negative for entities and language switch (Table~\ref{tab:stage1-behaviors}).
+It also appears on the AxBench topic control (\val{beh-axbench-shsep}), whose two classes differ in what the whole text is about,
+and it is negative for entities and language switch, where the best single position is the readout itself ($\tau^*=\val{beh-entities-tau}$ for entities and $\val{beh-langswitch-tau}$ for language switch; Table~\ref{tab:stage1-behaviors}).
+On AxBench the window also gains at the embedding layer, so part of its advantage may come from averaging token identities;
+that cannot happen on the structural task, whose two members have the same tokens inside the window.
 
 To read its sign we planted label signals of known form in the layer-8 activations of the original sample.
 This calibration differs from the main analysis: the single reader is chosen by fit-split cross-validation, there is no control reader, and scores come from the select split.
 With the signal at one position and no window gain, the fitted gap was already negative (\val{cal-one-0-G}; \val{cal-avgdir-0-G} for the class-mean direction).
-We have not established why, and it did not shrink between 500 and 2{,}000 fit records.
-From that negative start, a planted window gain of 0.03 along one direction gave a fitted gap of \val{cal-avg-0p03-G}, so the 0.03 bar on $G$ was strict; we do not re-score the registered hypothesis with this.
+We have not established why. For the class-mean direction it did not shrink with more fit data (\val{lc-500-G}, \val{lc-1000-G} and \val{cal-avgdir-0-G} with 500, 1{,}000 and 2{,}000 fit records).
+From that negative start the fitted gap rose with the planted gain, by an amount that depended on the form of the plant (Figure~\ref{fig:stage1-cal});
+we take no size from the calibration and do not re-score the registered hypothesis with it.
 
-Shared $-$ separate was negative for every planted direction with signal at one position or different directions at two positions, and for the fixed class-mean direction.
+Shared $-$ separate was negative for every linear plant with signal at one position or different directions at two positions, and for the fixed class-mean direction.
 With one direction at all four positions, cell means ran from \val{cal-avg-mean-lo} to \val{cal-avg-mean-hi} and single directions reached \val{cal-avg-dir-max}.
-The real values are above every cell mean (Figure~\ref{fig:stage1-cal}). Their sign therefore matches a signal common to the four positions; the calibration says nothing about its size.
+The real values are above every cell mean, on the side of the plants with one direction at all four positions; the calibration says nothing about their size.
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.95\linewidth]{../docs/stage1_evidence/issue-99/calibration.png}
-\caption{Planted-signal calibration. Points are planted directions and diamonds their mean; the class-mean direction is a single direction per cell. The number under each cell is the target window gain.}
+\caption{Planted-signal calibration. Points are planted directions and diamonds their mean; the class-mean direction is a single direction per cell. The number under each cell is the target window gain. The top panel is the calibration statistic, not the registered $G$.
+The nonlinear xor plant, which a linear reader cannot read, is not shown; its mean shared $-$ separate is \val{cal-xor-0-shsep}, and one of its four directions (\val{cal-xor-dir-max}) exceeds the real values.}
 \label{fig:stage1-cal}
 \end{figure}
 
 \subsection{What a null gap would have meant}
-If the window readers had only matched the best single reader, we would conclude that these readers find nothing in four positions that one position lacks.
-We would not conclude that no such information exists: in the calibration, a planted gain of 0.03 was read as a gap near zero.
+If the window readers had only matched the best single reader, we would conclude that these linear readers, at this sample size, find nothing in four positions that one position lacks.
+We would not conclude that no such information exists: a probe bounds from below what is decodable, and here the separate reader already scores below the shared reader, which it contains as a special case.
 
 \subsection{Limitations}
 The task is constructed text, on one model family, with the headline at one layer.
 The primary contrast is small and rests on one replication on documents from the same corpus.
 The shared reader has a quarter of the weights of the separate reader. In the planted cells with signal at one or two positions that did not make it the stronger reader, but we have not ruled it out on real data.
 The selected offset sits at the edge of the allowed range, so we cannot say where the information is.
+At this sample size, separate weights per position did not read the structural task better than one shared vector.
+That does not show that position-specific structure is absent, but Stage~1 offers no evidence that different weights per position are needed, and later stages that assume so must rest it on other grounds.

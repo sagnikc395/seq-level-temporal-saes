@@ -70,13 +70,17 @@ def neardup(fresh: list[dict], archived: list[dict]) -> dict:
     for d, grams in a.items():
         for g in grams:
             index[g].append(d)
-    self_matches, cross_hits = 0, 0
+    arch_test = {r["doc_id"] for r in archived if r["split"] == "test"}
+    self_matches, cross_hits, cross_test = 0, 0, 0
     for d, grams in a.items():
         shared = collections.Counter(x for g in grams for x in index[g])
         self_matches += shared[d] == len(grams)
-        cross_hits += any(n / min(len(grams), len(a[x])) >= HIT for x, n in shared.items() if x != d)
+        near = [x for x, n in shared.items() if x != d and n / min(len(grams), len(a[x])) >= HIT]
+        cross_hits += bool(near)
+        cross_test += bool(near) and (d in arch_test or any(x in arch_test for x in near))
     return {"n": N, "hit_threshold": HIT,
-            "known_answer_archived_vs_itself": {"same_doc_full_matches": self_matches, "documents": len(a), "documents_with_a_cross_hit": cross_hits},
+            "known_answer_archived_vs_itself": {"same_doc_full_matches": self_matches, "documents": len(a), "documents_with_a_cross_hit": cross_hits,
+                                                "cross_hit_documents_involving_test": cross_test},
             "fresh_vs_archived": summary(compare(f, a), tf, ta),
             "fresh_test_vs_fresh_fit_select": summary(compare(test, train), tf, tf)}
 

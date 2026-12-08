@@ -4,7 +4,8 @@
  "known_answer_archived_vs_itself": {
   "same_doc_full_matches": 2000,
   "documents": 2000,
-  "documents_with_a_cross_hit": 4
+  "documents_with_a_cross_hit": 4,
+  "cross_hit_documents_involving_test": 0
  },
  "fresh_vs_archived": {
   "documents_compared": 2000,

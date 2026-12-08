@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from analysis.workshop_report import HIT, compare, documents, example_pairs, read
+from analysis.workshop_report import HIT, compare, documents, example_pairs, neardup, read
 
 
 def _rec(doc, ids):
@@ -38,3 +38,14 @@ def test_pair_rule_takes_lowest_numeric_id_and_a_tie_is_a_failure():
     meta = {"record_key": list(scores), "scores": {"hook9": {"window_tied_K_4": list(scores.values())}}}
     out = example_pairs([rec(p, lab) for p in (2, 9, 10) for lab in (0, 1)], meta)
     assert out["success"]["pair_id"] == 9 and out["failure"]["pair_id"] == 2
+
+
+def test_near_copies_inside_the_original_sample_are_counted_against_the_test_split():
+    window = list(range(256))
+    def rec(doc, ids, split):
+        return {**_rec(doc, ids), "split": split, "text": doc}
+    fresh = [rec("f", list(range(900, 1156)), "test"), rec("g", list(range(2000, 2256)), "fit")]
+    def self_check(split_of_copy):
+        return neardup(fresh, [rec("a", window, "fit"), rec("b", window, split_of_copy), rec("c", list(range(500, 756)), "test")])["known_answer_archived_vs_itself"]
+    assert (self_check("test")["documents_with_a_cross_hit"], self_check("test")["cross_hit_documents_involving_test"]) == (2, 2)
+    assert (self_check("select")["documents_with_a_cross_hit"], self_check("select")["cross_hit_documents_involving_test"]) == (2, 0)   # an unrelated test document is not a hit

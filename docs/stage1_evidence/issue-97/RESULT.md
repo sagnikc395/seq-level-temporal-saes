@@ -59,3 +59,6 @@ Strata are descriptive, with no multiplicity correction.
 ## Example pairs
 
 `pairs.json` has the tokens from the opener to the readout. Selected by rule; illustrative, not typical. The shared reader ranks the open member above the closed one in 483 of 500 test pairs, so the failure case is rare.
+
+## Added after review (2026-12-08)
+Post hoc, not in `rules_97_98.md`: `neardup.json` now also counts near copies inside the original sample that involve a test document. 4 documents have a near copy (two pairs: fit-fit and fit-select); 0 involve the test split.

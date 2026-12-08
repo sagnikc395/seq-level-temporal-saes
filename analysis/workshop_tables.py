@@ -106,6 +106,13 @@ def rerun_matches(root: Path, rerun: Path) -> bool:
     return len(new) == 2 and [strip(r) for r in new] == [strip(r) for r in old]
 
 
+def headline_shards(root: Path, rerun: Path | None = None) -> tuple[dict[str, dict], bool]:
+    """The shards that may be quoted: the 2026-11-29 ones only if the avg_0_s0 rerun matched (rules_97_98.md). Every consumer goes through here."""
+    shards = load_shards(root)
+    newer_in = rerun_matches(root, rerun or root / "docs/stage1_evidence/issue-98/calib_check_avg_0_s0_r2.json")
+    return (shards if newer_in else {k: v for k, v in shards.items() if k not in NEWER}), newer_in
+
+
 # ---------------------------------------------------------------- #99
 def main_table(root: Path) -> list[dict]:
     """Columns: original standard, original deduped, fresh deduped, AxBench control. Empty cells were not computed and are not filled in."""
@@ -192,9 +199,8 @@ def main() -> None:
     root = Path(a.root)
     shards = load_shards(root)
     n_known = check_archived(root, shards)
-    rerun = Path(a.rerun) if a.rerun else root / "docs/stage1_evidence/issue-98/calib_check_avg_0_s0_r2.json"
-    newer_in = rerun_matches(root, rerun)
-    headline = summarise(shards if newer_in else {k: v for k, v in shards.items() if k not in NEWER})
+    quotable, newer_in = headline_shards(root, Path(a.rerun) if a.rerun else None)
+    headline = summarise(quotable)
     archived = summarise({k: v for k, v in shards.items() if k not in NEWER})
     out98, out99 = root / "docs/stage1_evidence/issue-98", root / "docs/stage1_evidence/issue-99"
     out98.mkdir(parents=True, exist_ok=True); out99.mkdir(parents=True, exist_ok=True)

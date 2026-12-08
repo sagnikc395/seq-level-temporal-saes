@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))   # so `analysis.workshop_tables` imports when this file is run as a script
+from analysis.workshop_tables import CALIB, NULL, headline_shards, shared_minus_separate, summarise  # noqa: E402
 
 
 def f3(x: float) -> str:
@@ -49,7 +50,8 @@ def build(paired: Path, cells: Path, archived: Path) -> dict[str, str]:
         a = d["L8_test_auroc_selected"]
         v[f"arch-{tag}-single"] = f3(a[f"single_tau_{d['tau*']['L8']}"]); v[f"arch-{tag}-separate"] = f3(a["window_untied_K_4"]); v[f"arch-{tag}-shared"] = f3(a["window_tied_K_4"])
         lo, hi = d["S_CI_mine"]                                     # S = separate minus shared
-        v[f"arch-{tag}-shsep"] = s3(-d["S_mine"]); v[f"arch-{tag}-shsep-ci"] = ci(-hi, -lo)
+        v[f"arch-{tag}-shsep"] = s3(shared_minus_separate(d["S_mine"], a["window_tied_K_4"], a["window_untied_K_4"]))
+        v[f"arch-{tag}-shsep-ci"] = ci(shared_minus_separate(hi), shared_minus_separate(lo))
         v[f"arch-{tag}-G"] = s3(d["G_mine"]); v[f"arch-{tag}-G-ci"] = ci(*d["G_CI_mine"])
         v[f"arch-{tag}-n"] = str(d["n"]); v[f"arch-{tag}-shsin"] = s3(a["window_tied_K_4"] - a[f"single_tau_{d['tau*']['L8']}"])
     for r in csv.DictReader(cells.open()):
@@ -70,7 +72,9 @@ def extras(root: Path) -> dict[str, str]:
         g, sec = b["primary_gap_G"], b["secondary_gap_S"]
         v[f"beh-{name}-n"] = str(b["n_test_records"]); v[f"beh-{name}-single"] = f3(b["select_best_single"])
         v[f"beh-{name}-G"] = s3(g["point_estimate"]); v[f"beh-{name}-G-ci"] = ci(g["ci_2_5"], g["ci_97_5"])
-        v[f"beh-{name}-shsep"] = s3(-sec["point_estimate"]); v[f"beh-{name}-shsep-ci"] = ci(-sec["ci_97_5"], -sec["ci_2_5"])
+        v[f"beh-{name}-shsep"] = s3(shared_minus_separate(sec["point_estimate"]))
+        v[f"beh-{name}-shsep-ci"] = ci(shared_minus_separate(sec["ci_97_5"]), shared_minus_separate(sec["ci_2_5"]))
+        v[f"beh-{name}-tau"] = str(b["tau_star_L8"])
     ax = behaviors["axbench"]
     for key, dst in (("D_L8", "dleight"), ("D_L0", "dzero")):
         v[f"beh-axbench-{dst}"] = s3(ax[key]["point_estimate"]); v[f"beh-axbench-{dst}-ci"] = ci(ax[key]["ci_2_5"], ax[key]["ci_97_5"])
@@ -86,14 +90,33 @@ def extras(root: Path) -> dict[str, str]:
     sel = json.loads((root / "docs/stage1_evidence/issue-97/select_aurocs_by_tau.json").read_text())["auroc"]
     for tau, x in sel.items():
         v[f"sel-{tau}"] = f3(x)
-    from analysis.workshop_tables import NULL, load_shards, summarise
-    rows = summarise(load_shards(root))
+    self_check = nd["known_answer_archived_vs_itself"]
+    assert self_check["cross_hit_documents_involving_test"] == 0, "the section says no near copy inside the original sample involves a test document"
+    v["nd-orig-docs"] = str(self_check["documents_with_a_cross_hit"])
+    rows = summarise(headline_shards(root)[0])
     avg = [r for r in rows if r["planting"] == "avg"]
     v["cal-avg-mean-lo"] = s3(min(r["shared_minus_separate"] for r in avg)); v["cal-avg-mean-hi"] = s3(max(r["shared_minus_separate"] for r in avg))
     v["cal-avg-dir-max"] = s3(max(x for r in avg for x in r["_C_points"]))
     others = [x for r in rows if r["planting"] in (NULL, "twodir", "avgdir") for x in r["_C_points"]]
     assert max(others) < 0, "the section says every one-position, two-direction and fixed-direction value is negative"
     v["cal-other-dir-max"] = s3(max(others))
+    # claims the section words as "exceeds" / "one of its four": checked here so the prose cannot outlive the data
+    paired = json.loads((root / "docs/workshop_results/paired.json").read_text())["overall"]
+    arch = {d["pipe"]: d for d in map(json.loads, (root / "docs/stage1_evidence/diagnostics/recompute_output.txt").read_text().splitlines()) if d["beh"] == "structural"}
+    au = [d["L8_test_auroc_selected"] for d in arch.values()]
+    real = [paired["shared_minus_separate"]["point"]] + [shared_minus_separate(shared=a["window_tied_K_4"], separate=a["window_untied_K_4"]) for a in au]
+    xor = [x for r in rows if r["planting"] == "xor" for x in r["_C_points"]]
+    assert len(xor) == 4 and sum(x > max(real) for x in xor) == 1 and max(r["shared_minus_separate"] for r in rows) < min(real)
+    v["cal-xor-dir-max"] = s3(max(xor))
+    shsin = [paired["shared_minus_single"]["point"]] + [d["L8_test_auroc_selected"]["window_tied_K_4"] - d["L8_test_auroc_selected"][f"single_tau_{d['tau*']['L8']}"] for d in arch.values()]
+    assert min(shsin) > 0.03 and paired["separate_minus_single"]["ci_lo"] < 0.03
+    # class-mean direction, no planted gain, by number of fit records (n_fit 0 = the full fit split of 2,000)
+    for n, key in ((500, "lc-500-G"), (1000, "lc-1000-G")):
+        files = sorted((root / CALIB).parent.glob(f"lc_out/lc_avgdir_0_n{n}_s*.json"))
+        assert len(files) == 2, files
+        v[key] = s3(sum(r["G"] for f in files for r in json.loads(f.read_text())["reps"]) / 32)
+    null_g = {r["planting"]: r["G"] for r in rows if r["target_gap"] == 0}
+    assert null_g[NULL] < 0 and null_g["avgdir"] < 0
     return v
 
 
