@@ -141,6 +141,42 @@ overwrites an earlier one, and a run with `git_sha` `unknown` or a dummy run is 
 
 ## `results/stage3/core.csv`
 
+Written by `python -m stsae.evaluate --results <root> --acts <cache>`
+(`src/stsae/eval/core_csv.py`, #31), after it has refreshed every run's
+`metrics.json`, from the frozen `results/<run_id>/` schema and nothing else. One
+row per `(run_id, seed)`. Four rules the writer enforces, because they are the
+difference between a comparison and a number:
+
+- A run is **skipped loudly** (named on stdout, no row) when it is a dummy or
+  has `git_sha` `unknown`, when `dictionary.safetensors` has no `threshold`
+  (inference would not be the causal path, #28), when a required metric is
+  missing, or when `loss_recovered` is present without its two baselines
+  `ce_clean` and `ce_zero` in `metrics.json`. Loss recovered is a ratio against
+  those baselines; without them it cannot be told apart from a value
+  approximated off FVE.
+- `ci_lo` / `ci_hi` are the 95% Student-t interval of `fve` over the seeds of
+  one `(arm, K, M, k)` family, `n - 1` degrees of freedom. A single-seed family
+  leaves both cells empty.
+- `n_tests` is the size of the Stage 3 secondary family (K × arm,
+  `PREREGISTRATION.md` §7.3), counted over on-budget rows. It is empty on the
+  pre-registered primary configuration's rows (`conv`, K = 4) and on off-budget
+  rows, which are descriptive.
+- Nothing measured under the root means the writer **raises** rather than
+  replacing the committed example CSV with an empty table.
+
+`analysis/make_tables.py --stage 3` emits `stage3_core.tex` (every column,
+verbatim) and `stage3_contrast.tex`: Conv-SAE − BatchTopK (K = 1) paired within
+seed, with the 95% interval over seeds and whether it excludes 0 — the H4
+secondary criterion in `PREREGISTRATION.md` §5. Only rows inside the write
+budget (20 ± 10%) enter that contrast, so the off-budget `pareto` block cannot
+reach it, and several runs of one configuration at one seed are averaged within
+that seed before pairing.
+
+A second model (#34) gets its **own results root** (`$STSAE_RESULTS_GEMMA`), so
+its rows land in their own `stage3/core.csv`: this schema has no model column,
+and a mixed root would pair a Gemma run against a Pythia one. The model is
+recorded in `run_id` through `tag: gemma` in `configs/gemma.yaml`.
+
 | Column | Type | Required | Meaning | Ticket |
 |---|---|---|---|---|
 | `run_id` | txt | yes | the `results/<run_id>/` this row came from | #31 |

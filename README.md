@@ -86,7 +86,7 @@ and a log directory that exists, and submits one array per size class.
 ### 3. Individual jobs
 
 ```bash
-mkdir -p logs/cache logs/train logs/eval logs/misc   # slurm needs -o dirs to exist AT SUBMIT
+mkdir -p logs/cache logs/train logs/eval logs/misc logs/gemma   # slurm needs -o dirs to exist AT SUBMIT
 
 sbatch scripts/slurm/uv_sync.sbatch        # build the shared venv off the login node
 sbatch scripts/slurm/00_cache_acts.sbatch  # 8-task array, ~230 GB (check the /work quota)
@@ -99,6 +99,13 @@ sbatch --array=12 scripts/slurm/10_train.sbatch
 sbatch scripts/slurm/20_eval_core.sbatch
 sbatch scripts/slurm/30_tables.sbatch
 sbatch scripts/slurm/run.sbatch -m stsae.evaluate --results "$STSAE_RESULTS" --acts "$STSAE_ACTS"
+
+# Second model (#34, stretch): its own cache, its own results root, one job for
+# the three runs + the K=1 identity gate + metrics + tables.
+STSAE_CACHE_MODEL=google/gemma-2-2b STSAE_CACHE_LAYER=12 \
+  STSAE_CACHE_NAME=gemma2-2b-L12 STSAE_CACHE_TOKENS=37500000 \
+  sbatch scripts/slurm/00_cache_acts.sbatch
+sbatch scripts/slurm/40_gemma.sbatch
 
 scripts/sync_wandb.sh                      # LOGIN node only — compute nodes have no internet
 ```

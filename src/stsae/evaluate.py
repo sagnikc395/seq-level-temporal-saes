@@ -15,6 +15,7 @@ import torch
 
 from .data.activations import CachedShardLoader, assert_provenance_matches
 from .eval.core import dictionary_stability, evaluate, load_run, write_metrics
+from .eval.core_csv import write_core_csv
 from .eval.k1_identity import check_k1_identity
 from .eval.motifs import taxonomy
 from .eval.temporal_use import report_temporal_use
@@ -165,6 +166,16 @@ def main() -> None:
         for _, run_dir, _ in entries:
             write_metrics(run_dir, {"cross_seed_stability": stability})
         print(f"[stability] {key}: {stability:.4f}")
+
+    # The paper's Stage 3 table (#31). Every run's metrics.json has just been
+    # refreshed above, so this is the point where core.csv can be rebuilt from
+    # measured numbers only. On a laptop, where the only runs are the committed
+    # dummy ones, there is nothing measured to write and the committed example
+    # CSV is left alone rather than replaced by an empty table.
+    try:
+        write_core_csv(results_root, args.runs)
+    except ValueError as exc:
+        print(f"[warn] stage3/core.csv not rewritten: {exc}")
 
 
 def _downstream(args, model) -> dict:

@@ -11,5 +11,10 @@
 set -euo pipefail
 source "${SLURM_SUBMIT_DIR}/env.sh"
 cd "$STSAE_REPO"
-python analysis/make_tables.py --results "$STSAE_RESULTS" --out "${STSAE_TABLES:-paper/tables}"
+OUT="${STSAE_TABLES:-paper/tables}"
+# Two readers of two different things: the run tables come from every
+# results/<run_id>/metrics.json, the Stage 3 comparison from the frozen
+# results/stage3/core.csv that 20_eval_core.sbatch just rewrote (#31).
+python analysis/make_tables.py --results "$STSAE_RESULTS" --out "$OUT"
+python analysis/make_tables.py --results "$STSAE_RESULTS" --stage 3 --out "$OUT"
 python scripts/slurm/gridinfo.py --no-squeue

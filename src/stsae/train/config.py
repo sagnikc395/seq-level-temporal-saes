@@ -68,13 +68,32 @@ def expand_grid(grid: dict) -> list[dict]:
     return rows
 
 
+def _load_yaml(path: Path, _seen: frozenset[Path] = frozenset()) -> dict:
+    """One config file, with an optional ``extends: <other.yaml>`` overlay.
+
+    A second-model config (``configs/gemma.yaml``, #34) differs from the base in
+    four fields; copying the other forty would let the two drift apart silently,
+    which is exactly the failure the accounting rules exist to prevent.
+    """
+    cfg = yaml.safe_load(path.read_text())
+    parent = cfg.pop("extends", None)
+    if parent is None:
+        return cfg
+    base_path = (path.parent / parent).resolve()
+    if not base_path.is_file():
+        raise FileNotFoundError(f"{path}: extends {parent!r}, which is not a file ({base_path})")
+    if base_path in _seen | {path.resolve()}:
+        raise ValueError(f"{path}: extends {parent!r}, which is already in the chain")
+    return merge_config(_load_yaml(base_path, _seen | {path.resolve()}), cfg)
+
+
 def load_config(
     config: str | Path,
     grid: str | Path | None = None,
     index: int | None = None,
     overrides: list[str] | None = None,
 ) -> dict:
-    cfg = yaml.safe_load(Path(config).read_text())
+    cfg = _load_yaml(Path(config))
     if grid is not None:
         rows = expand_grid(yaml.safe_load(Path(grid).read_text()))
         if index is None or not (0 <= index < len(rows)):
@@ -143,6 +162,16 @@ def resolve_derived(cfg: dict) -> dict:
         raise ValueError(
             f"data.scale_c must be null (take the one measured at cache time) or a "
             f"positive number, got {d['scale_c']!r}"
+        )
+
+    # data.expect_d_model (#34): the dimension this config's model is supposed
+    # to have, asserted against the activation source in build_loader. Validated
+    # here so a typo is a config error, not an assertion that never fires.
+    expect_d = d.setdefault("expect_d_model", None)
+    if expect_d is not None and not (isinstance(expect_d, int) and not isinstance(expect_d, bool)
+                                     and expect_d > 0):
+        raise ValueError(
+            f"data.expect_d_model must be null or a positive int, got {expect_d!r} (#34)"
         )
 
     # Provenance pin (#45): validated here, where a typo is a config error rather
