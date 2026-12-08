@@ -1,0 +1,3 @@
+host=cook036.cs.umass.edu
+[structural] Windows reaching p < 15: K=4: 0, K=8: 0.
+TEST_READ done run_id=workshop-structural-fresh-v1 data_sha256=618276561e12bcbdd49a533238c3ccd3d9d3b06c3a511c22ea14e54c05328c01 tau_star=3 freeze_note_sha256=ac43d271a765f69b5502748e247601bdaa50c81f67830613f17ed3d33a91d76c
