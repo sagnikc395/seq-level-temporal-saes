@@ -29,7 +29,10 @@ def main() -> None:
     ap.add_argument("--model-revision", default="main", help="resolved to a commit sha and pinned in meta.json (#45)")
     ap.add_argument("--dataset-revision", default="main")
     ap.add_argument("--dataset-config", default="", help="dataset config name; recorded in meta.json (#45)")
+    ap.add_argument("--text", help="staged Pile train JSONL, with both revisions set to commit SHAs")
     args = ap.parse_args()
+    if args.text and (args.n_tasks != 1 or args.task_id != 0):
+        ap.error("--text requires a single cache task")
 
     n_windows = args.tokens // args.window_len
     n_shards = math.ceil(n_windows / args.windows_per_shard)
@@ -56,6 +59,7 @@ def main() -> None:
         model_revision=args.model_revision,
         dataset_revision=args.dataset_revision,
         dataset_config=args.dataset_config,
+        text_path=args.text,
     )
 
 

@@ -264,6 +264,7 @@ def cache_activations(
     model_revision: str = "main",
     dataset_revision: str = "main",
     dataset_config: str = "",
+    text_path: str | None = None,
 ) -> CacheMeta:
     """Run the LM over Pile windows and write residual-stream shards.
 
@@ -284,21 +285,29 @@ def cache_activations(
     n_shards = math.ceil(n_windows / windows_per_shard)
     lo, hi = shard_range if shard_range is not None else (0, n_shards)
 
-    api = HfApi()
-    model_sha = api.model_info(model_name, revision=model_revision).sha
-    dataset_sha = api.dataset_info(DEFAULT_DATASET, revision=dataset_revision).sha
+    if text_path is None:
+        api = HfApi()
+        model_sha = api.model_info(model_name, revision=model_revision).sha
+        dataset_sha = api.dataset_info(DEFAULT_DATASET, revision=dataset_revision).sha
+    else:
+        if (lo, hi) != (0, n_shards):
+            raise ValueError("A staged JSONL cache must be built in one task")
+        if not all(_COMMIT_SHA.fullmatch(rev) for rev in (model_revision, dataset_revision)):
+            raise ValueError("A staged JSONL cache requires pinned model and dataset commit SHAs")
+        model_sha, dataset_sha = model_revision, dataset_revision
 
     model = AutoModelForCausalLM.from_pretrained(model_name, revision=model_sha, torch_dtype=torch.bfloat16).to(device).eval()
     d_model = model.config.hidden_size
 
     stream = stream_windows(model_name, window_len=window_len, max_windows=n_windows, seed=seed,
                             model_revision=model_sha, dataset_revision=dataset_sha,
-                            dataset_config=dataset_config)
+                            dataset_config=dataset_config, text_path=text_path)
 
     sq_sum, n_vec = 0.0, 0
     buf: list[torch.Tensor] = []
     shard_i = 0
     written = 0
+    seen = 0
     batch: list[torch.Tensor] = []
 
     def flush_batch() -> None:
@@ -315,7 +324,7 @@ def cache_activations(
         buf.extend(acts.unbind(0))
         batch.clear()
 
-    for window in stream:
+    for seen, window in enumerate(stream, 1):
         batch.append(torch.from_numpy(window).long())
         if len(batch) == batch_size:
             flush_batch()
@@ -334,6 +343,9 @@ def cache_activations(
         save_file({"acts": torch.stack(buf)}, str(shard_path(root, shard_i)))
         written += 1
 
+    if text_path is not None and seen != n_windows:
+        raise ValueError(f"{text_path}: too little text for {n_windows * window_len:,} tokens")
+
     mean_norm = sq_sum / max(n_vec, 1)
     meta = CacheMeta(
         model_name=model_name,
@@ -348,7 +360,7 @@ def cache_activations(
         dataset=DEFAULT_DATASET,
         # The config name is part of the dataset's identity, so record the one
         # that was actually loaded rather than the empty default (#45).
-        dataset_config=dataset_config or "default",
+        dataset_config="local-jsonl" if text_path is not None else dataset_config or "default",
         dataset_revision=dataset_sha,
         split="train",
         command=list(sys.argv),
@@ -680,7 +692,10 @@ def build_loader(cfg: dict, device: str, seed: int = 0):
     expect_d_model = dcfg.pop("expect_d_model", None)
     dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
     if kind == "cached":
+        layer = dcfg.pop("layer", None)
         loader = CachedShardLoader(seed=seed, device=device, dtype=dtype, pinned=pinned, **dcfg)
+        if layer is not None and layer != loader.meta.layer:
+            raise ValueError(f"data.layer={layer} differs from the cache layer {loader.meta.layer}")
     elif kind == "onthefly":
         loader = OnTheFlyLoader(seed=seed, device=device, dtype=dtype, **dcfg)
     elif kind == "tensor":

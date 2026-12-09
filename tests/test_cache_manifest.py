@@ -8,6 +8,8 @@ activation norm is checked against the fixture's."""
 from __future__ import annotations
 
 import json
+import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -20,6 +22,7 @@ from stsae.data.activations import (
     CacheMeta,
     build_loader,
     build_manifest,
+    cache_activations,
     check_provenance,
     shard_path,
     verify_cache,
@@ -158,3 +161,49 @@ def test_no_pin_loads_any_cache(cache):
     the fields the config actually names."""
     root, _ = cache
     assert build_loader(_cfg(root), device="cpu").provenance["model_name"] == "m"
+
+
+def test_cached_loader_checks_configured_layer(cache):
+    root, _ = cache
+    cfg = _cfg(root)
+    cfg["data"]["layer"] = 8
+    assert build_loader(cfg, device="cpu").meta.layer == 8
+    cfg["data"]["layer"] = 9
+    with pytest.raises(ValueError, match="differs from the cache layer 8"):
+        build_loader(cfg, device="cpu")
+
+
+def test_local_cache_uses_staged_text_and_rejects_short_input(tmp_path, monkeypatch):
+    class Tokenizer:
+        eos_token_id = 0
+
+        def __call__(self, text, *, add_special_tokens):
+            return {"input_ids": [int(token) for token in text.split()]}
+
+    class Model(torch.nn.Module):
+        config = SimpleNamespace(hidden_size=1)
+
+        def forward(self, ids, *, output_hidden_states):
+            activations = ids.float().unsqueeze(-1)
+            return SimpleNamespace(hidden_states=[None] * 9 + [activations])
+
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *a, **kw: Tokenizer()),
+        AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **kw: Model()),
+    ))
+    monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(HfApi=None))
+    text = tmp_path / "train.jsonl"
+    text.write_text('{"text": "1 2 3 4 5 6 7"}\n')
+    kwargs = dict(model_name="m", layer=9, window_len=4, device="cpu",
+                  model_revision=MODEL_SHA, dataset_revision=DATASET_SHA, text_path=str(text))
+
+    root = tmp_path / "acts"
+    meta = cache_activations(root=root, n_tokens=8, **kwargs)
+    assert meta.dataset_revision == DATASET_SHA and meta.dataset_config == "local-jsonl"
+    assert load_file(str(shard_path(root, 0)))["acts"].squeeze(-1).tolist() == [[1, 2, 3, 4], [5, 6, 7, 0]]
+    assert meta.scale == pytest.approx(6 / 22)
+
+    short = tmp_path / "short"
+    with pytest.raises(ValueError, match="too little text"):
+        cache_activations(root=short, n_tokens=12, **kwargs)
+    assert not (short / "meta.json").exists()

@@ -7,6 +7,7 @@ with a document separator, and never span a shard boundary.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import numpy as np
@@ -39,19 +40,30 @@ def stream_windows(
     seed: int = 0,
     model_revision: str | None = None,
     dataset_revision: str | None = None,
+    text_path: str | None = None,
 ):
-    """Yield ``[window_len]`` int32 arrays of token ids from a streaming dataset."""
-    from datasets import load_dataset  # cluster-only dependency
+    """Yield ``[window_len]`` int32 token windows from a dataset or staged JSONL."""
     from transformers import AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(model_name, revision=model_revision)
     eos_id = tok.eos_token_id if tok.eos_token_id is not None else 0
-    ds = load_dataset(dataset, name=dataset_config or None, split=split, streaming=True,
-                      revision=dataset_revision)
-    ds = ds.shuffle(seed=seed, buffer_size=10_000)
+
+    def rows() -> Iterator[dict]:
+        if text_path is not None:
+            with open(text_path, encoding="utf-8") as source:
+                for line in source:
+                    if line.strip():
+                        yield json.loads(line)
+            return
+
+        from datasets import load_dataset  # cluster-only dependency
+
+        ds = load_dataset(dataset, name=dataset_config or None, split=split, streaming=True,
+                          revision=dataset_revision)
+        yield from ds.shuffle(seed=seed, buffer_size=10_000)
 
     def docs() -> Iterator[list[int]]:
-        for row in ds:
+        for row in rows():
             text = row.get(text_key)
             if text:
                 yield tok(text, add_special_tokens=False)["input_ids"]
