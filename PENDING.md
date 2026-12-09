@@ -1,83 +1,75 @@
 # Pending work for submission
 
-**Start here.** The required fresh Pythia replication **has been run** (COOK, November 29): fresh disjoint minimal pairs, hook-9 deduped activations, three frozen readers, one test read, paired bootstrap. Its code and evidence sit only on the unmerged branch `d/stage1-workshop-replication` (commit `224839d`) and on the cluster — PR #92 was closed without merging it. Getting that evidence onto `main` under review is the first task, ahead of the figures and the manuscript. [GPU run status](#gpu-runs-what-is-done-and-what-is-not) · [Experiment runbook](EXPERIMENTATION_RUN.md) · [Paper outline](FLOW.md) · [Course check-in](docs/checkin_2026-11-12.md)
+## December 8 internal results freeze
 
-**Starting point on December 1, 2026.** `main` is at `8abbd8a`. Since the November 27 snapshot: PR #80 merged, so `results/stage1/epiplexity.csv` holds five **real** seed pairs with a `go` decision; PR #93 merged the K sweep (K = 2, 4, 6, 8 at layer 8) and layer rows (layers 4 and 11 at K = 4) into `results/stage1/gap.csv`, all read off saved scores; PR #95 merged the frozen kernel-export schema (#33); PR #91 merged the related-work section. PR #94 (AxBench negative control, a real COOK run dated November 30, clean under the pre-registered rule) is open. `results/stage2/*.csv` and `results/stage3/core.csv` still contain **example** rows only, and the checked-in dictionaries are still fixtures. [Archived evidence](docs/stage1_evidence/README.md) · [Result schemas](results/SCHEMA.md) · [PR #94](https://github.com/sagnikc395/seq-level-temporal-saes/pull/94)
+The evidence snapshot is [`6c2e039`](https://github.com/sagnikc395/seq-level-temporal-saes/tree/6c2e0392ea325e404025986bcf970ed9b0c9a13e)
+on `main`. Keep the internal bundle to Stage 1. Use the archived H1 result
+in the submission draft. Keep the fresh comparison in internal review until
+its evidence gates are cleared. Defer the calibration figure and omit causal
+steering and learned-dictionary claims. The submission requirements in
+[#102](https://github.com/sagnikc395/seq-level-temporal-saes/issues/102) still
+gate the final scope decision in
+[#106](https://github.com/sagnikc395/seq-level-temporal-saes/issues/106).
 
-Use **December 8 for the internal results freeze** and reserve December 9 onward for final review and submission. Seven working days remain to the freeze.
-
-## GPU runs: what is done, and what is not
-
-This is the section to read before planning any cluster time. "Done" means a real run with saved outputs; several of those outputs are not yet on `main`.
-
-### Done
-
-| Run | Where and when | Evidence |
+| Evidence | Status at the freeze | Committed input and replay |
 |---|---|---|
-| Archived H1 measurement, non-deduped and deduped, layer 8 | COOK, pre-November 27 | `results/stage1/gap.csv` rows at `f5f67f1`, [verdict](docs/stage1_results.md) |
-| K sweep and layer profile (K = 2, 6, 8; layers 4, 11) | No new GPU — rescored from saved activations | `gap.csv` rows at `286829e`, `docs/stage1_evidence/raw/gap_layers_A_20261126.json` |
-| Epiplexity natural vs shuffled, K = 8, 50M tokens, five seed pairs | Cluster, merged in PR #80 | `results/stage1/epiplexity.csv` at `7146912`, mean ρ .129, 95% CI [.091, .167], `go` |
-| AxBench negative control: build, extract, score | COOK, November 30 | PR #94, `docs/stage1_evidence/raw/`, G = −0.058 [−0.111, −0.001] |
-| **Fresh deduped structural replication**: 4,000 records / 2,000 pairs from Pile shard 01, hooks 0 and 9 extracted, singles τ = 0–3 plus shared, separate and control readers, one test read, 10,000-draw paired bootstrap | COOK, November 29 | Branch `d/stage1-workshop-replication`, `docs/workshop_results/paired.json`, freeze note `docs/workshop_analysis_freeze.md`. Shared − separate = **+0.0177 [.0084, .0270]**; shared − single = +0.0597 [.0452, .0738] |
-| Planted-gain calibration cells (`avg`, `avgdir`, `twodir`, `xor`) | CPU fits over archived and fresh activations | `docs/workshop_results/calibration_cells.csv`, [archived cells](docs/stage1_evidence/diagnostics/calib_out) |
+| Archived H1 at K = 4 | Include. The registered result is inconclusive at the 0.03 bar. The two model variants share test items. | [`gap.csv`](results/stage1/gap.csv), [archived reading](docs/stage1_results.md), [saved two-variant recomputation](docs/stage1_evidence/diagnostics/recompute_output.txt). Run `uv run python analysis/make_tables.py --stage 1 --results results --out /tmp/stsae-stage1-tables`. |
+| Fresh structural readout | Internal review. Shared minus separate is +0.0177 [0.0084, 0.0270] on 1,000 records from 500 documents. This contrast answers a different question from H1. The selected single position is best within the four-token window. | [Paired results](docs/workshop_results/paired.json), [saved scores](docs/workshop_results/test_metadata.json). Run `uv run python analysis/workshop_numbers.py --out /tmp/stsae-stage1_numbers.tex` and compare with `paper/stage1_numbers.tex`. That regenerates the table and strata from saved outputs. Rerunning the stratum bootstrap also needs the frozen JSONL. |
+| Manuscript draft | Official ACL review layout, introduction, hypothesis table, related work and Stage 1 draft are on `main`. The PDF is for internal review while its fresh claims and limitations are audited. | [Manuscript source](paper/manuscript.tex). Run `make -C paper` after checking the generated Stage 1 values. |
 
-### Not done — needed only if the scope grows
+The fresh run landed in [PR #126](https://github.com/sagnikc395/seq-level-temporal-saes/pull/126).
+The overall bootstrap reproduced the committed point estimates, intervals and counts from the saved scores. The generated Stage 1 macros matched the checked-in values byte for byte. The Stage 2 and Stage 3 example rows were rejected from the evidence review. The COOK
+record places the plan before the test read. The plan was committed after
+the read, and the remaining co-author sign-offs and strata review stay on
+[#96](https://github.com/sagnikc395/seq-level-temporal-saes/issues/96) and
+[#97](https://github.com/sagnikc395/seq-level-temporal-saes/issues/97).
+Follow-up [PR #127](https://github.com/sagnikc395/seq-level-temporal-saes/pull/127)
+merged into the replication branch. Its revised analysis and tables are
+outside the `main` evidence snapshot.
 
-- [ ] **Standard (non-deduped) Pythia-160M on the frozen fresh sample.** Optional same-document model robustness check, one GPU on Unity, `workshop_parity.sbatch` and `workshop_extract.py` are written but no parity or run output is committed. Requires the cross-cluster fixture parity check first (versions, shapes, record order, prediction tolerance). Drop this first if it competes with anything else. [Unity allocation](EXPERIMENTATION_RUN.md#starting-on-unity)
-- [ ] **Other layers on the fresh sample.** Only hooks 0 and 9 were extracted for the replication, and hook 0 is unused. A fresh-sample layer profile to match the archived layers 4 and 11 rows needs a new extraction. Not required for the planned bundle.
-- [ ] **Four-token attention pooling.** It is explicitly excluded by the freeze note, so any run now is exploratory. Fitting is CPU over the existing hook-9 cache; no new extraction needed.
+### Deferred evidence
 
-### Not done — blocks the original proposal deliverables, not the probing submission
+| Item | Reason and follow-up |
+|---|---|
+| Calibration figure | Defer from both the main text and supporting materials. The newer summary and figure are on the replication branch, the no-gain gate missed its issue gate, and the uniform-weight anchor is pending. [#98](https://github.com/sagnikc395/seq-level-temporal-saes/issues/98) · [#99](https://github.com/sagnikc395/seq-level-temporal-saes/issues/99) · [#115](https://github.com/sagnikc395/seq-level-temporal-saes/issues/115) |
+| AxBench negative control | PR #94 is merged and the two committed result JSON hashes match the COOK log. Hold admission until the one-read ledger, checksum, merge checks and confirmatory-family review are recorded. [#108](https://github.com/sagnikc395/seq-level-temporal-saes/issues/108) |
+| Stronger equal-parameter framing and limitations audit | Review finite-sample effects, the constructed task, one model family and hook for the fresh analysis, and the distinction between the archived `G` and fresh reader contrast. The original H2/H4 interpretation remains conditional on entity identity. [#110](https://github.com/sagnikc395/seq-level-temporal-saes/issues/110) · [#120](https://github.com/sagnikc395/seq-level-temporal-saes/issues/120) |
+| Fresh standard-Pythia check and extra layers | Defer the optional GPU runs from this snapshot. The fresh study uses deduped Pythia-160M at hook 9. If the standard variant runs later, use the same cluster for both variants and treat their shared items as a model robustness check. [#100](https://github.com/sagnikc395/seq-level-temporal-saes/issues/100) · [#101](https://github.com/sagnikc395/seq-level-temporal-saes/issues/101) · [#104](https://github.com/sagnikc395/seq-level-temporal-saes/issues/104) |
+| Other Stage 1 extensions | Rhyme planning, real lag lift and matched context correction remain follow-up work. Cross-delimiter transfer and the closer-probability check are exploratory. Attention pooling is outside the [fresh analysis plan](docs/workshop_analysis_freeze.md). [#10](https://github.com/sagnikc395/seq-level-temporal-saes/issues/10) · [#14](https://github.com/sagnikc395/seq-level-temporal-saes/issues/14) · [#15](https://github.com/sagnikc395/seq-level-temporal-saes/issues/15) · [#116](https://github.com/sagnikc395/seq-level-temporal-saes/issues/116) · [#122](https://github.com/sagnikc395/seq-level-temporal-saes/issues/122) |
+| Stage 2 steering | The committed AUC and regeneration CSVs contain `git_sha=example`. Real generation, the judge run, matched norms and the kernel arm still gate results. [#21](https://github.com/sagnikc395/seq-level-temporal-saes/issues/21) · [#22](https://github.com/sagnikc395/seq-level-temporal-saes/issues/22) · [#24](https://github.com/sagnikc395/seq-level-temporal-saes/issues/24) · [#38](https://github.com/sagnikc395/seq-level-temporal-saes/issues/38) |
+| Stage 3 learned dictionaries | `core.csv` contains `git_sha=example`. The threshold and fixture identity gates are implemented. The cache, 1M-token smoke gate, full-size identity check, matched sweep and measured evaluation are still required. See the linked tickets below. [#29](https://github.com/sagnikc395/seq-level-temporal-saes/issues/29) · [#30](https://github.com/sagnikc395/seq-level-temporal-saes/issues/30) · [#31](https://github.com/sagnikc395/seq-level-temporal-saes/issues/31) · [#39](https://github.com/sagnikc395/seq-level-temporal-saes/issues/39) |
 
-- [ ] **Stage 3 activation cache and smoke gate.** No `cache_acts` shard set and no passing 1M-token FVE > 0.5 smoke run are recorded anywhere. The only Stage 3 training to date is a 200-step K = 8 / 800k-token natural-vs-shuffled pair used to time the GPU, plus the epiplexity runs. The smoke gate must pass before the grid. [Gates](README.md) · [#53](https://github.com/sagnikc395/seq-level-temporal-saes/issues/53)
-- [ ] **Matched BatchTopK / Conv-SAE K sweep on Pythia-160M layer 8 (#30).** The main Stage 3 comparison. Unblocked by the epiplexity `go`, still subject to the #47 decision. Everything downstream waits on it: core metrics (#31), lag and fading-direction diagnostics on real runs (#32), kernel export on a real run (#33, schema only today), real `lag_pairs.csv` (#14) and the context-correction replication (#15). [#30](https://github.com/sagnikc395/seq-level-temporal-saes/issues/30)
-- [ ] **All Stage 2 steering runs.** No generations and no judge runs exist; `results/stage2/arms.csv` and `regeneration.csv` are example rows. Needs GPU for generation plus the judge model: the α sweep and success–coherence AUC (#21), the matched-norm ordered / permuted / repeated arms, the regeneration profile, and arm 7 over exported kernels (#24). [Judge runbook](docs/stage2_judge.md)
-- [ ] **Rhyme-planning behavior (#10, second half).** Dataset, extraction and scoring all unstarted; `tests/test_behaviors_rhyme.py` cannot pass until the team decides whether rhyme is cut or moved to Gemma.
-- [ ] **Gemma-2-2B layer 12 repeat (#34).** Stretch. Needs its own cache and grid.
+## Run inventory
 
-## December 1–3: Land the replication and lock scope
+| Run | Evidence on `main` |
+|---|---|
+| Archived H1, standard and deduped Pythia-160M, layer 8 | [Verdict and model pins](docs/stage1_results.md), [saved outputs](docs/stage1_evidence/README.md). |
+| K sweep and layer profile | Existing scores were rescored. [Stage 1 gap CSV](results/stage1/gap.csv) and [layer rescore](docs/stage1_evidence/raw/gap_layers_A_20261126.json). |
+| Epiplexity, natural and shuffled, five seed pairs | [Real rows](results/stage1/epiplexity.csv), mean ρ = 0.129 [0.091, 0.167], compute decision `go`. C1 failed its calibration criterion. [PR #126](https://github.com/sagnikc395/seq-level-temporal-saes/pull/126) recorded the borderline rule, and [#47](https://github.com/sagnikc395/seq-level-temporal-saes/issues/47) still tracks co-owner review. |
+| AxBench negative control, COOK, November 30 | [Control result](docs/stage1_evidence/raw/axbench_control_v3_20261130.json) and [job logs and ledger](docs/stage1_evidence/raw/axbench_cook_logs_v3_20261130.txt). |
+| Fresh deduped structural run, COOK, November 29 | [Analysis plan](docs/workshop_analysis_freeze.md), [run evidence and deviations](docs/stage1_evidence/issue-96/RESULT.md), [model and input pins](docs/workshop_results/workshop_provenance.json). |
+| Planted-gain calibration | [Pilot summary](docs/workshop_results/calibration_cells.csv) and [archived outputs](docs/stage1_evidence/diagnostics/calib_out/). Read the failed-gate and branch status above before reuse. |
 
-- [ ] Open a PR for `d/stage1-workshop-replication` (or re-open the #92 content without the #12/#13 half, which is already merged), review it with the owners, and merge. Preserve the commit order — frozen plan, test read, analysis — and keep `docs/workshop_analysis_freeze.md` and its sha next to the test read. Sagnik and Harish have not signed off on the freeze note; do that as part of the review. [Closed PR #92](https://github.com/sagnikc395/seq-level-temporal-saes/pull/92)
-- [ ] Review and merge PR #94 (AxBench control). Confirm it stays out of the confirmatory family, the `TEST_READ` ledger and artifact shas are intact, and the standing checks pass on the merge commit. [PR #94](https://github.com/sagnikc395/seq-level-temporal-saes/pull/94)
-- [ ] Confirm whether the submission is the course report, a workshop paper, or both. Record the exact deadlines and time zones, venue or course instructions, required deliverables, template, page and appendix limits, anonymity rules, and submission portal. Confirm whether the course requires Stage 2 or 3 deliverables beyond the workshop scope. **Still unanswered from November 27 — it decides whether any of the Stage 2/3 GPU work above has to start this week.**
-- [ ] Assign a lead and reviewer for data and scoring, calibration and figures, manuscript, and submission, and record them here. The freeze note points at this file for the leads and finds them unassigned. Suggested starting points: Sagnik for framing, Deepesh for measurement and calibration, Harish for related work and limitations.
-- [ ] **#16 and #47.** Resolve how to handle the missed i.i.d. Gaussian calibration criterion and confirm the borderline decision rule with all three owners, now that the five real seed pairs are merged with a `go`. `docs/epiplexity_amendment_draft.md` is stale — it still says no run exists — so either apply it against the real rows or mark it superseded. Record the outcome before any Stage 3 grid or Gemma repeat. [#16](https://github.com/sagnikc395/seq-level-temporal-saes/issues/16) · [#47](https://github.com/sagnikc395/seq-level-temporal-saes/issues/47)
-- [ ] Decide the Unity question: run the optional standard-model robustness check, or spend the slot on nothing and keep the single-model limitation. Record the decision either way so the limitations section can state it.
+The epiplexity `go` applies to the 150M-token sweep [#30](https://github.com/sagnikc395/seq-level-temporal-saes/issues/30)
+and Gemma repeat [#34](https://github.com/sagnikc395/seq-level-temporal-saes/issues/34).
+Before those runs, check the [Unity setup](EXPERIMENTATION_RUN.md#starting-on-unity)
+and the FVE > 0.5 smoke gate [#53](https://github.com/sagnikc395/seq-level-temporal-saes/issues/53).
+Run the temporal-use diagnostics on the first checkpoint and export kernels
+only from a verified run. [#32](https://github.com/sagnikc395/seq-level-temporal-saes/issues/32)
+· [#33](https://github.com/sagnikc395/seq-level-temporal-saes/issues/33)
 
-## December 3–5: Analysis, strata and figures
+## Submission requirements and open actions
 
-- [ ] Report the fresh reader AUROCs, counts and paired 95% intervals overall and for the frozen strata from the saved predictions in `docs/workshop_results/paired.json`: delimiter type (parentheses, curly quotes) and t−c bins 8–15, 16–23 and 24–38 tokens. Strata under 150 records stay descriptive. Include one success and one failure pair; both share the earlier opener and only the closed example has the closer at the edited position. Note that τ* = 3 sits at the edge of the confirmatory range and report the select AUROCs for τ = 0–3 with it. [Pair construction](src/stsae/measure/behaviors/structural.py)
-- [ ] Finish the calibration summary from `calibration_cells.csv` plus the archived per-replicate JSON. Check `attainable`, achieved oracle gaps and convergence, and note the `nan` oracle cell at `twodir` nominal .03. Summarize fitted gains and variation by direction and shard, accounting for repeated label draws within a direction. Keep the fixed structural direction (`avgdir`) as a separate sensitivity analysis and label the historical gap sign explicitly. [Calibration procedure](EXPERIMENTATION_RUN.md#calibration-and-interpretation)
-- [ ] Generate the **main results table** (archived and fresh layer-8 AUROCs, paired contrasts, intervals, counts), the **calibration figure** from achieved oracle and fitted gains by planted condition, the **delimiter/distance plot or table** from the fresh paired scores, and a **tokenized minimal-pair illustration**. `analysis/figures/workshop_calibration.py` is on the replication branch. Save the plotting commands and export manuscript-ready versions. [Archived evidence](docs/stage1_evidence/README.md)
-- [ ] Keep a run ledger for every attempt with job ID, code and input hashes, parameters, model pin, split, output path, exit status and elapsed time. Back up compact scores, manifests, logs and analysis outputs off scratch and verify a restore — the archived Stage 1 outputs still live only on COOK and in Deepesh's local notes. [Backup issue #54](https://github.com/sagnikc395/seq-level-temporal-saes/issues/54)
+| Requirement from #102 | Recorded status |
+|---|---|
+| Template | [Official ACL style](https://github.com/acl-org/acl-style-files) confirmed. The build uses review mode. |
+| Submission target and source instructions | Pending the workshop call or course instructions and whether this is a workshop paper, course report, or both. |
+| Deadlines, time zones, required deliverables, page and appendix limits, anonymity rules, portal and account owner | Pending the exact venue or course instructions. December 8 is the internal freeze date. |
+| Additional course requirements for Stage 2 or 3 | Pending. The example CSVs are excluded from the internal evidence snapshot. |
 
-## December 5–8: Freeze evidence and finish the manuscript
-
-- [ ] Regenerate each table and figure from the saved artifacts. Verify AUROC values, contrast signs, confidence intervals, counts, model revisions and fixture exclusion. Record a command and artifact path for every output. Keep branch-only evidence identified by its own revision until it is merged. [Results schemas](results/SCHEMA.md)
-- [ ] Complete the introduction and related work, task and reader methods, historical and fresh results, calibration figure, limitations and appendix. Include the tokenized pair construction, split and selection protocol, reader equations, and code/data availability. The related-work section from #36 is merged; cover temporal SAE and crosscoding prior art alongside probing. [Manuscript outline](FLOW.md#paper-structure-and-follow-on-questions) · [#35](https://github.com/sagnikc395/seq-level-temporal-saes/issues/35) · [#37](https://github.com/sagnikc395/seq-level-temporal-saes/issues/37)
-- [ ] Audit the claims against the evidence. The fresh prospective contrast is positive (+0.0177, interval excluding zero) while the archived H1 reading stays inconclusive at the .03 bar — state both, and keep the window-minus-single contrasts as secondary and scoped to "the best position within t−3..t", not the best position anywhere. Keep the original H2/H4 condition on entities. Discuss constructed text, finite samples, the single model family, the shared test items if the second model run happens, and the calibration evidence that the old test under-reports. [Historical verdict](docs/stage1_results.md) · [Registration](PREREGISTRATION.md)
-- [ ] Make the December 8 scope decision. The planned bundle is the archived table, the fresh paired result, the calibration figure and the limitations. Causal and learned-dictionary claims stay tied to completed real runs, which today means **no** Stage 2 or Stage 3 claims. [Freeze and fallback](EXPERIMENTATION_RUN.md#updating-runs-and-cutting-scope)
-
-## December 9 onward: Verify and submit
-
-- [ ] Have a second person regenerate the main results and inspect the final PDF. Check cross-references, captions, bibliography, fonts and figure legibility, appendices, page count, and consistency between the abstract and results. Run the repo's standing checks on the final code revision used by the paper. [CI workflow](.github/workflows/gates.yml)
-- [ ] Check data and code licenses and availability links, especially corpus-derived excerpts, and record the Pile shard revision and sha already captured in the freeze note. Apply the confirmed anonymity rules to the PDF, metadata, acknowledgments, artifact URLs and supplementary files. Verify links and files as a reviewer would see them. [Evidence inventory](docs/stage1_evidence/README.md)
-- [ ] Get all authors' approval and confirm author order, affiliations, title, abstract and any required forms. Upload the final PDF and required supplements before the confirmed deadline. Download the submitted version to verify it and save the receipt and frozen evidence bundle.
-
-## Existing repo backlog
-
-20 open issues and one open PR (#94) as of December 1. The writing and backup issues appear in the dated checklist above; the GPU-dependent ones are grouped in the run-status section. [Open issues](https://github.com/sagnikc395/seq-level-temporal-saes/issues?q=is%3Aissue+is%3Aopen)
-
-### Resolved since November 27
-
-PR #80 merged, so the epiplexity rows (#16) are real and the lag-lift implementation (#14) is on `main`; PR #93 merged the #12/#13 K sweep, layer rows and figure; PR #95 merged the #33 kernel-export schema; PR #91 merged the #36 related work. Each issue stays open for the parts that still need a real run.
-
-### Follow-up experiments and original proposal deliverables
-
-Schedule these after the probing submission unless the confirmed course requirements call for them sooner. Scope their write-ups to real evidence. The GPU cost of each is listed above.
-
-- [ ] **Stage 1 extensions.** Rhyme planning (#10, second half). Run the matched-weight diagonal vs. high-lift context correction (#15) once real lag pairs exist, and resolve schema registration and whether to require directional asymmetry first (#14). [#10](https://github.com/sagnikc395/seq-level-temporal-saes/issues/10) · [#14](https://github.com/sagnikc395/seq-level-temporal-saes/issues/14) · [#15](https://github.com/sagnikc395/seq-level-temporal-saes/issues/15)
-- [ ] **Stage 2 supervised steering.** Freeze a prospective behavior and eligibility rule given the H1 reading. Implement the strength sweep and success–coherence AUC (#21), verify the judge on real generations, and run matched-norm ordered, permuted and repeated-direction arms plus the regeneration comparison. Draft the intervention and H2/H3 results when the runs are in hand (#38). [#21](https://github.com/sagnikc395/seq-level-temporal-saes/issues/21) · [#38](https://github.com/sagnikc395/seq-level-temporal-saes/issues/38) · [Judge runbook](docs/stage2_judge.md)
-- [ ] **Stage 3 gates and training.** Finish the inference threshold and causal-path checks (#28) and re-establish the K=1 identity gate on positions G at the fixed scale (#29) — both CPU, both blocking the grid. Estimate compute (#53), pass the smoke gate, then run the matched sweep (#30). Keep the Gemma repeat as stretch (#34). [#28](https://github.com/sagnikc395/seq-level-temporal-saes/issues/28) · [#29](https://github.com/sagnikc395/seq-level-temporal-saes/issues/29) · [#53](https://github.com/sagnikc395/seq-level-temporal-saes/issues/53)
-- [ ] **Stage 3 evaluation and kernel steering.** Populate measured core metrics (#31), run lag and fading-direction diagnostics (#32), export kernels from a real run (#33), and implement and evaluate arm 7 (#24). Run `eval/motifs.py:taxonomy` on the *first* checkpoint of the grid, not the last. Draft Stage 3 and its limitations from those results (#39). [#31](https://github.com/sagnikc395/seq-level-temporal-saes/issues/31) · [#32](https://github.com/sagnikc395/seq-level-temporal-saes/issues/32) · [#24](https://github.com/sagnikc395/seq-level-temporal-saes/issues/24) · [#39](https://github.com/sagnikc395/seq-level-temporal-saes/issues/39)
-- [ ] **Released SAE comparisons.** Pin and verify compatible checkpoints, hooks, normalization and read budgets before running T-SAE, Persistent SAE or temporal crosscoder comparisons. Export matching dictionaries for any arm 6 result. The workshop plan reserves the Tinker credit and treats a hosted text-only benchmark as optional at a $5 ceiling. [Extension designs](FLOW.md) · [Arm 6 status](docs/stage2_baselines.md) · [Tinker allocation](EXPERIMENTATION_RUN.md#when-the-credits-would-add-evidence)
+- [ ] Record the remaining #102 decisions above. Confirm leads and reviewers for measurement, calibration, manuscript and submission before sign-off. GitHub assignments identify the current ticket leads. [#102](https://github.com/sagnikc395/seq-level-temporal-saes/issues/102)
+- [ ] Complete the paired-results and strata review, methods and appendix, and audited claims and limitations. Include reader equations, tokenized pairs, data availability, and explicit wording about the plan's provenance. [#96](https://github.com/sagnikc395/seq-level-temporal-saes/issues/96) · [#97](https://github.com/sagnikc395/seq-level-temporal-saes/issues/97) · [#109](https://github.com/sagnikc395/seq-level-temporal-saes/issues/109) · [#110](https://github.com/sagnikc395/seq-level-temporal-saes/issues/110)
+- [ ] Finish the run-attempt ledger, back up compact evidence off scratch and verify restoration. [#54](https://github.com/sagnikc395/seq-level-temporal-saes/issues/54) · [#105](https://github.com/sagnikc395/seq-level-temporal-saes/issues/105)
+- [ ] Have a second person regenerate the admitted results from a clean checkout and inspect the final PDF. Check captions, citations, fonts, cross-references, page limits, and the abstract against the verified results. [#111](https://github.com/sagnikc395/seq-level-temporal-saes/issues/111)
+- [ ] Verify licensing, anonymity and reviewer-side artifact access, including PDF metadata and supplementary material. [#112](https://github.com/sagnikc395/seq-level-temporal-saes/issues/112)
+- [ ] Obtain all author approvals and required forms before submission. Verify the uploaded file by downloading it from the portal, then save the receipt and frozen bundle off scratch. [#107](https://github.com/sagnikc395/seq-level-temporal-saes/issues/107)
