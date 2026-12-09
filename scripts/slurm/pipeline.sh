@@ -14,8 +14,9 @@
 #   grid    train_grid.sh          the array(s), afterok:smoke
 #   eval    20_eval_core.sbatch    afterany:grid
 #   tables  30_tables.sbatch       afterok:eval
+#   sync    35_sync.sbatch         afterok:tables -- the three frozen files off scratch (#54)
 #
-# --from {cache|check|smoke|grid|eval|tables} starts partway in.
+# --from {cache|check|smoke|grid|eval|tables|sync} starts partway in.
 #
 # THE SMOKE GATE IS A DEPENDENCY, NOT A SUGGESTION: 90_smoke.sbatch exits
 # non-zero when FVE <= 0.5, and the grid waits on afterok, so a smoke run that
@@ -40,7 +41,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-STAGES=(cache check smoke grid eval tables)
+STAGES=(cache check smoke grid eval tables sync)
 # shellcheck disable=SC2076
 [[ " ${STAGES[*]} " =~ " $FROM " ]] || { echo "!! --from must be one of: ${STAGES[*]}" >&2; exit 2; }
 started=0
@@ -95,8 +96,8 @@ if want grid; then
   (( DRY )) && GRID_ARGS+=(--dry-run)
   DEPEND="$DEP" NO_PREFLIGHT=1 CHAIN_EVAL=1 bash "$HERE/train_grid.sh" "${GRID_ARGS[@]+"${GRID_ARGS[@]}"}"
   echo
-  echo "(eval and tables were queued by train_grid.sh --  CHAIN_EVAL=1)"
-  started=0  # train_grid.sh already chained eval + tables; do not queue them twice
+  echo "(eval, tables and sync were queued by train_grid.sh --  CHAIN_EVAL=1)"
+  started=0  # train_grid.sh already chained eval + tables + sync; do not queue them twice
 fi
 
 # ------------------------------------------------------------- eval, tables
@@ -107,6 +108,11 @@ fi
 if want tables; then
   DEP=$(submit eval stsae-tables afterok "$HERE/30_tables.sbatch")
   echo "-- tables: $DEP"
+fi
+# Scratch is purged on a schedule; this is what survives it (#54).
+if want sync; then
+  DEP=$(submit eval stsae-sync afterok "$HERE/35_sync.sbatch")
+  echo "-- sync: $DEP   (exits non-zero on an incomplete run, which is a report, not a partial copy)"
 fi
 
 echo

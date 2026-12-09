@@ -20,6 +20,16 @@ export STSAE_CKPT_ROOT="${STSAE_ROOT}/ckpt"
 export STSAE_LOGS="${STSAE_ROOT}/logs"
 export STSAE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# PURGE POLICY, and the one path that survives it (#54).
+# /work is scratch: Unity purges files untouched for 30 days, with no warning
+# and no undo. Everything above lives there, so the compact part of every run
+# -- config.yaml, metrics.json, dictionary.safetensors, NOT ckpt/ -- is copied
+# to STSAE_DURABLE by scripts/sync_results.sh, which pipeline.sh chains after
+# the tables. Home (/home/$USER) is backed up and quota'd in GB; the three
+# frozen files are a few MB per run, so they fit and the checkpoints do not.
+# Point this at a project/archive filesystem instead if the group has one.
+export STSAE_DURABLE="${STSAE_DURABLE:-${HOME}/stsae-durable/results}"
+
 # Slurm-facing knobs. scripts/slurm/_ladder.sh reads these; everything there is
 # `${VAR:-default}`, so overriding one for a single submit never needs an edit:
 #   STSAE_PARTITION=gpu bash scripts/slurm/train_grid.sh headline

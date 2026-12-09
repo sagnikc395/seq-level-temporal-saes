@@ -3,15 +3,15 @@
 __pycache__/
 *.pyc
 wandb/
-results/*
-!results/dummy-*/
-!results/SCHEMA.md
+#results/*
+#!results/dummy-*/
+#!results/SCHEMA.md
 # the stage CSVs are the record PREREGISTRATION.md reads; everything else a
 # stage run drops next to them stays out of git
-!results/stage[123]/
-results/stage[123]/*
-!results/stage[123]/*.csv
-paper/tables/
+#!results/stage[123]/
+#results/stage[123]/*
+#!results/stage[123]/*.csv
+#paper/tables/
 *.out
 .pytest_cache/
 # LaTeX build artifacts

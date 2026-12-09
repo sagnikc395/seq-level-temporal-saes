@@ -31,8 +31,7 @@ fi
 if [[ -n "${PILOT_ACTS:-}" && -n "${PILOT_TEXT:-}" ]]; then
   echo "Set only one of PILOT_ACTS and PILOT_TEXT." >&2
   exit 2
-elif [[ -z "${PILOT_ACTS:-}" ]]; then
-  : "${PILOT_TEXT:?Provide a cache at .cache/pythia-pilot-acts or stage data/pile-pilot.jsonl and data/pile-pilot.revision}"
+elif [[ -n "${PILOT_TEXT:-}" ]]; then
   [[ -s "$PILOT_TEXT" && -f "$PILOT_TEXT" && -r "$PILOT_TEXT" ]] || {
     echo "PILOT_TEXT must be a readable, nonempty JSONL file." >&2
     exit 2
@@ -41,7 +40,7 @@ elif [[ -z "${PILOT_ACTS:-}" ]]; then
     echo "Set PILOT_DATASET_REVISION to the staged Pile data's 40-character commit SHA." >&2
     exit 2
   }
-elif [[ ! -f "$PILOT_ACTS/meta.json" || ! -f "$PILOT_ACTS/manifest.json" ]]; then
+elif [[ -n "${PILOT_ACTS:-}" && ( ! -f "$PILOT_ACTS/meta.json" || ! -f "$PILOT_ACTS/manifest.json" ) ]]; then
   echo "PILOT_ACTS must point to an existing cache with meta.json and manifest.json: $PILOT_ACTS" >&2
   exit 2
 fi
@@ -79,6 +78,10 @@ fi
 
 if (( training )); then
   export HF_HUB_OFFLINE=1
+  if [[ -z "${PILOT_ACTS:-}" && -z "${PILOT_TEXT:-}" ]]; then
+    echo "The CPU setup job must stage the pilot input before training." >&2
+    exit 2
+  fi
   RESULTS="$PWD/results/pilot/$SLURM_JOB_ID"
   mkdir -p "$(dirname "$RESULTS")"
   mkdir "$RESULTS"
@@ -130,6 +133,13 @@ if weights is None:
     sys.exit(f"{model}@{revision}: expected a single Pythia weights file")
 snapshot_download(repo_id=model, revision=revision, allow_patterns=["*.json", "merges.txt", weights])
 PY
+    if [[ -z "${PILOT_TEXT:-}" ]]; then
+      PILOT_DATASET_REVISION=3be90335b66f24456a5d6659d9c8d208c0357119
+      PILOT_TEXT="$XDG_CACHE_HOME/pile-pilot-$SLURM_JOB_ID.jsonl"
+      HF_HUB_OFFLINE=1 "$PYTHON" scripts/stage_pythia_pilot_text.py \
+        --dataset-revision "$PILOT_DATASET_REVISION" --model-revision "$MODEL_REV" \
+        --out "$PILOT_TEXT"
+    fi
   fi
   export PILOT_ACTS PILOT_TEXT PILOT_DATASET_REVISION
   mkdir -p logs/train
