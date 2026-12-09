@@ -1,0 +1,45 @@
+# Copied on 2026-12-08 from the COOK checkout. Columns: file birth time | last modified | file (times are US Eastern, -0500).
+2026-11-29 17:11:27.710998416 -0500 | 2026-11-29 17:11:27.829993753 -0500 | scripts/stage1_cook/workshop_parity.sbatch
+2026-11-29 17:26:26.788780579 -0500 | 2026-11-29 17:26:26.984772904 -0500 | scripts/stage1_cook/workshop_build.py
+2026-11-29 17:26:27.662746357 -0500 | 2026-11-29 17:41:42.296366773 -0500 | scripts/stage1_cook/workshop_build.sbatch
+2026-11-29 17:44:06.474720768 -0500 | 2026-11-29 17:44:06.722711057 -0500 | runs/workshop/rep01/data/structural_v1.jsonl
+2026-11-29 17:44:06.877704987 -0500 | 2026-11-29 17:44:06.880704870 -0500 | runs/workshop/rep01/data/structural_v1.hashes.txt
+2026-11-29 17:44:07.353686348 -0500 | 2026-11-29 17:44:07.358686152 -0500 | runs/workshop/rep01/data/audit.json
+2026-11-29 17:41:43.030338031 -0500 | 2026-11-29 17:44:07.902664849 -0500 | logs/wsbuild-3827.out
+2026-11-29 17:45:10.299294166 -0500 | 2026-11-29 17:45:10.474287587 -0500 | scripts/stage1_cook/workshop_extract.py
+2026-11-29 17:45:10.796275480 -0500 | 2026-11-29 17:45:10.907271307 -0500 | scripts/stage1_cook/workshop_extract.sbatch
+2026-11-29 17:45:12.028229160 -0500 | 2026-11-29 17:45:21.664866827 -0500 | logs/wsextract-3828.out
+2026-11-29 17:46:11.037010467 -0500 | 2026-11-29 17:49:29.105362930 -0500 | logs/wsextract-3829.out
+2026-11-29 17:11:27.269015735 -0500 | 2026-11-29 17:49:48.943588839 -0500 | scripts/stage1_cook/workshop_fit.py
+2026-11-29 17:49:49.033585327 -0500 | 2026-11-29 17:49:49.095582908 -0500 | scripts/stage1_cook/workshop_fit_fresh.sbatch
+2026-11-29 17:49:52.033468271 -0500 | 2026-11-29 17:52:26.317448072 -0500 | logs/wsfit-3830.out
+2026-11-29 18:11:44.244836522 -0500 | 2026-11-29 18:11:44.310833969 -0500 | docs/workshop_analysis_freeze.md
+2026-11-29 18:11:45.027806233 -0500 | 2026-11-29 18:11:45.215798961 -0500 | scripts/stage1_cook/workshop_score.py
+2026-11-29 18:11:45.562785538 -0500 | 2026-11-29 18:11:45.741778614 -0500 | scripts/stage1_cook/workshop_score.sbatch
+2026-11-29 18:14:20.259801281 -0500 | 2026-11-29 18:14:20.264801088 -0500 | runs/workshop-structural-fresh-v1/test_metadata.json
+2026-11-29 18:14:20.288800160 -0500 | 2026-11-29 18:14:20.293799966 -0500 | runs/workshop-structural-fresh-v1/donor_audit.json
+2026-11-29 18:14:20.256801398 -0500 | 2026-11-29 18:14:20.299799734 -0500 | runs/workshop-structural-fresh-v1/TEST_READ
+2026-11-29 18:14:20.301799657 -0500 | 2026-11-29 18:14:20.302799618 -0500 | runs/workshop-structural-fresh-v1/workshop_provenance.json
+2026-11-29 18:11:49.225643843 -0500 | 2026-11-29 18:14:20.483792617 -0500 | logs/wsscore-3834.out
+# sha256
+ac43d271a765f69b5502748e247601bdaa50c81f67830613f17ed3d33a91d76c  docs/workshop_analysis_freeze.md
+ffc1f65815a6f63e5236a394507db37dff8c8e3bb2636d9dfcd1d3c5663066a2  scripts/stage1_cook/workshop_build.py
+0f1726d4b6eed3d2fddacb8d4e5f7569cb69ebb3e14ce1d7246c4bba5d58f4cf  scripts/stage1_cook/workshop_build.sbatch
+07c37aca2e6b2ad71cf2f4b824b2b95dccf64d4b23f57223ebfcbb4292b3838e  scripts/stage1_cook/workshop_extract.py
+58a6699a8f90fc8f92f213056482419e1120b1978390510132a48feb0fe13ccb  scripts/stage1_cook/workshop_extract.sbatch
+a43b5bcd472199b550122593b5c9c92fab1ff8219010e35259dbed63af19cae1  scripts/stage1_cook/workshop_fit.py
+02eee9c6adf1b053b12d3188d18a194f462f43d37a42c2d81ea3a7f693972869  scripts/stage1_cook/workshop_fit_fresh.sbatch
+48224cd17d505253f4ce2db05f562eb4f8b478d3674772ecb0036aea4d46e286  scripts/stage1_cook/workshop_parity.sbatch
+657b4d93f4d42658bf79b0fad8bf3ab634ddb1b6d84b4a6c5821efce2246bb72  scripts/stage1_cook/workshop_score.py
+bef373f1d16142e9a6e6671291172dd7ae68583a36c1210f3a8cb69825d23cbc  scripts/stage1_cook/workshop_score.sbatch
+4ef17b38031b165746471de494b0c19a79615ed4e871ad7a65d664cc092d73ff  src/stsae/measure/probes.py
+f7730d54185d0be0702e890cc7910f134fb737194861340614abe28450294b5c  runs/workshop-structural-fresh-v1/TEST_READ
+83e839d5e770c7c8764190fc9870d3fbfae7c18b5d87bca2237613b18e3435cf  runs/workshop-structural-fresh-v1/donor_audit.json
+328e2f2ee162df4d692e4dde70846b89a27f45f93841a1d19c1cac9306f8c6d8  runs/workshop-structural-fresh-v1/test_metadata.json
+fd7f8378e73d54d62e1bb37b165afebcc734b04a88491ec656cdc3115b0428d2  runs/workshop-structural-fresh-v1/workshop_provenance.json
+9de8ccf5e7d3402b8f95f352c8f86b69fa157c03fb0a5d6a5d28a80b2af423e9  runs/workshop/rep01/data/audit.json
+70f5346ab318a363111cba9a545100402ebab87c22312e2e1d987d44e07fa6d5  runs/workshop/rep01/data/structural_v1.hashes.txt
+618276561e12bcbdd49a533238c3ccd3d9d3b06c3a511c22ea14e54c05328c01  runs/workshop/rep01/data/structural_v1.jsonl
+4ed3a2074f6e5eb72485e155bbc2488a4c1a636dc0508996c5c483396b2ec73c  runs/workshop/rep01/excl/blacklist_hashes.txt
+203bef50cd4673c2bbbd96470cf99d27a359392b450a5735a96f93e243a64483  runs/workshop/rep01/excl/old_structural_doc_hashes.txt
+7f7e3b68370ebe8170370d1ff9fcbac95fdb2c0a3e186696cf5298962c7b08db  runs/workshop/rep01/acts/workshop-b/structural/manifest.json

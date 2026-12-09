@@ -1,0 +1,246 @@
+{
+ "tau_star": 3,
+ "chosen_C": {
+  "single_tau_0": 0.01,
+  "single_tau_1": 0.01,
+  "single_tau_2": 0.01,
+  "single_tau_3": 0.01,
+  "window_untied_K_4": 0.001,
+  "window_tied_K_4": 0.01,
+  "control_K_4": 0.01
+ },
+ "converged": {
+  "single_tau_0": true,
+  "single_tau_1": true,
+  "single_tau_2": true,
+  "single_tau_3": true,
+  "window_untied_K_4": true,
+  "window_tied_K_4": true,
+  "control_K_4": true
+ },
+ "overall": {
+  "n_records": 1000,
+  "n_documents": 500,
+  "B": 10000,
+  "seed": 42,
+  "sparse": false,
+  "auroc_single": {
+   "point": 0.765068,
+   "ci_lo": 0.7455225,
+   "ci_hi": 0.7856364
+  },
+  "auroc_shared": {
+   "point": 0.824756,
+   "ci_lo": 0.8057959,
+   "ci_hi": 0.8441962999999999
+  },
+  "auroc_separate": {
+   "point": 0.807092,
+   "ci_lo": 0.7876917999999999,
+   "ci_hi": 0.8273202000000001
+  },
+  "shared_minus_separate": {
+   "point": 0.017664000000000013,
+   "ci_lo": 0.008443800000000007,
+   "ci_hi": 0.02704449999999995
+  },
+  "shared_minus_single": {
+   "point": 0.059688000000000074,
+   "ci_lo": 0.045235600000000056,
+   "ci_hi": 0.07384030000000001
+  },
+  "separate_minus_single": {
+   "point": 0.04202400000000006,
+   "ci_lo": 0.027587699999999948,
+   "ci_hi": 0.05632099999999991
+  }
+ },
+ "strata": {
+  "delimiter=curly_quote": {
+   "n_records": 500,
+   "n_documents": 250,
+   "B": 10000,
+   "seed": 42,
+   "sparse": false,
+   "auroc_single": {
+    "point": 0.77832,
+    "ci_lo": 0.750544,
+    "ci_hi": 0.8074892
+   },
+   "auroc_shared": {
+    "point": 0.83728,
+    "ci_lo": 0.81056,
+    "ci_hi": 0.8642244
+   },
+   "auroc_separate": {
+    "point": 0.82224,
+    "ci_lo": 0.7951512,
+    "ci_hi": 0.8499052
+   },
+   "shared_minus_separate": {
+    "point": 0.015040000000000053,
+    "ci_lo": 0.0008160000000000361,
+    "ci_hi": 0.028912799999999926
+   },
+   "shared_minus_single": {
+    "point": 0.05896000000000001,
+    "ci_lo": 0.03860759999999998,
+    "ci_hi": 0.0794888
+   },
+   "separate_minus_single": {
+    "point": 0.04391999999999996,
+    "ci_lo": 0.02315160000000006,
+    "ci_hi": 0.06523239999999995
+   }
+  },
+  "delimiter=paren": {
+   "n_records": 500,
+   "n_documents": 250,
+   "B": 10000,
+   "seed": 42,
+   "sparse": false,
+   "auroc_single": {
+    "point": 0.75288,
+    "ci_lo": 0.726352,
+    "ci_hi": 0.781616
+   },
+   "auroc_shared": {
+    "point": 0.811312,
+    "ci_lo": 0.784496,
+    "ci_hi": 0.8388012
+   },
+   "auroc_separate": {
+    "point": 0.792896,
+    "ci_lo": 0.7656312,
+    "ci_hi": 0.8218884
+   },
+   "shared_minus_separate": {
+    "point": 0.018415999999999988,
+    "ci_lo": 0.006415999999999977,
+    "ci_hi": 0.030368400000000052
+   },
+   "shared_minus_single": {
+    "point": 0.05843200000000004,
+    "ci_lo": 0.036975200000000014,
+    "ci_hi": 0.07843239999999994
+   },
+   "separate_minus_single": {
+    "point": 0.04001600000000005,
+    "ci_lo": 0.01948800000000006,
+    "ci_hi": 0.05931200000000003
+   }
+  },
+  "distance=8-15": {
+   "n_records": 264,
+   "n_documents": 132,
+   "B": 10000,
+   "seed": 42,
+   "sparse": false,
+   "auroc_single": {
+    "point": 0.8420569329660239,
+    "ci_lo": 0.804981634527089,
+    "ci_hi": 0.8798209366391184
+   },
+   "auroc_shared": {
+    "point": 0.9024334251606979,
+    "ci_lo": 0.8714388200183655,
+    "ci_hi": 0.9315326561065198
+   },
+   "auroc_separate": {
+    "point": 0.8774104683195593,
+    "ci_lo": 0.8415977961432507,
+    "ci_hi": 0.9125358700642792
+   },
+   "shared_minus_separate": {
+    "point": 0.025022956841138644,
+    "ci_lo": 0.006255739210284661,
+    "ci_hi": 0.04373421717171716
+   },
+   "shared_minus_single": {
+    "point": 0.060376492194674,
+    "ci_lo": 0.031049127640036756,
+    "ci_hi": 0.08763774104683197
+   },
+   "separate_minus_single": {
+    "point": 0.03535353535353536,
+    "ci_lo": 0.008320420110192774,
+    "ci_hi": 0.060837063820018356
+   }
+  },
+  "distance=16-23": {
+   "n_records": 212,
+   "n_documents": 106,
+   "B": 10000,
+   "seed": 42,
+   "sparse": false,
+   "auroc_single": {
+    "point": 0.7936098255606978,
+    "ci_lo": 0.7509789960840156,
+    "ci_hi": 0.839622641509434
+   },
+   "auroc_shared": {
+    "point": 0.8371306514773941,
+    "ci_lo": 0.797434585261659,
+    "ci_hi": 0.8771804912780349
+   },
+   "auroc_separate": {
+    "point": 0.8269846920612317,
+    "ci_lo": 0.7865788536845852,
+    "ci_hi": 0.8686409754360982
+   },
+   "shared_minus_separate": {
+    "point": 0.010145959416162365,
+    "ci_lo": -0.0073869704521182245,
+    "ci_hi": 0.02758988964044151
+   },
+   "shared_minus_single": {
+    "point": 0.04352082591669626,
+    "ci_lo": 0.013169722321110685,
+    "ci_hi": 0.07253470986116062
+   },
+   "separate_minus_single": {
+    "point": 0.033374866500533895,
+    "ci_lo": 0.004538981844072643,
+    "ci_hi": 0.06256674973300114
+   }
+  },
+  "distance=24-38": {
+   "n_records": 524,
+   "n_documents": 262,
+   "B": 10000,
+   "seed": 42,
+   "sparse": false,
+   "auroc_single": {
+    "point": 0.7117300856593438,
+    "ci_lo": 0.6874741419497699,
+    "ci_hi": 0.7384199638715693
+   },
+   "auroc_shared": {
+    "point": 0.7746052094866267,
+    "ci_lo": 0.7479604918128314,
+    "ci_hi": 0.8033480712079715
+   },
+   "auroc_separate": {
+    "point": 0.7607074179826351,
+    "ci_lo": 0.7335662985839987,
+    "ci_hi": 0.7891887856185537
+   },
+   "shared_minus_separate": {
+    "point": 0.013897791503991619,
+    "ci_lo": 0.0009323465998485297,
+    "ci_hi": 0.026878532719538533
+   },
+   "shared_minus_single": {
+    "point": 0.06287512382728289,
+    "ci_lo": 0.04306275858050235,
+    "ci_hi": 0.0821051366470485
+   },
+   "separate_minus_single": {
+    "point": 0.04897733232329127,
+    "ci_lo": 0.028625590000582683,
+    "ci_hi": 0.06947475380222594
+   }
+  }
+ },
+ "records_outside_distance_bins": 0
+}
