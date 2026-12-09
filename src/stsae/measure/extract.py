@@ -295,7 +295,7 @@ def extract_activations(
     """Extract hidden states for a frozen behavior dataset into float32 memmapped arrays.
 
     Requirements:
-    - Verifies dataset sha256 against frozen constant (refuses mismatch or unset axbench).
+    - Verifies dataset sha256 against the frozen constant or an explicit expected checksum.
     - Records must have exactly 256 token_ids.
     - hs[0] is taken strictly from embedding lookup (no transformer layers).
     - Other hooks from output_hidden_states of one forward pass.
@@ -324,20 +324,16 @@ def extract_activations(
     if not data_path.exists():
         raise FileNotFoundError(f"Dataset file not found at {data_path}")
 
-    # Check sha256 against constants table
-    if expected_sha256 is not None:
-        target_sha = expected_sha256
-    else:
-        target_sha = FROZEN_DATASET_SHA256.get(behavior)
-
-    if target_sha is None:
+    frozen_sha = FROZEN_DATASET_SHA256.get(behavior)
+    if frozen_sha is None:
         raise ValueError(
             f"{behavior} sha256 constant is unset (file not built yet). "
             "Refusing extraction until the lead adds the frozen checksum."
         )
 
+    target_sha = expected_sha256 if expected_sha256 is not None else frozen_sha
     file_sha = compute_file_sha256(data_path)
-    if target_sha is not None and file_sha != target_sha:
+    if file_sha != target_sha:
         raise ValueError(
             f"Input file sha256 mismatch for behavior '{behavior}': "
             f"expected {target_sha}, got {file_sha}"
@@ -441,7 +437,10 @@ def extract_activations(
             gpu_name = torch.cuda.get_device_name(0)
 
         git_rev, git_clean = get_git_info(repo_root)
-        prov = get_dataset_provenance(behavior)
+        if file_sha == frozen_sha:
+            prov = get_dataset_provenance(behavior)
+        else:
+            prov = dict.fromkeys(REQUIRED_PROVENANCE_KEYS, "UNKNOWN")
         prov["jsonl_sha256"] = file_sha
 
         manifest = {
@@ -510,11 +509,25 @@ def main() -> None:
     parser.add_argument("--out-dir", type=str, required=True, help="Root directory for outputs (e.g. runs/acts)")
     parser.add_argument("--batch-size", type=int, required=True, help="Inference batch size")
     parser.add_argument("--input-file", type=str, default=None, help="Optional input jsonl override")
+    parser.add_argument("--expected-sha256", help="Expected SHA-256 for an audited input JSONL")
+    parser.add_argument("--audit", type=Path, help="Passing dataset audit JSON for --expected-sha256")
     parser.add_argument("--model-name", type=str, default="EleutherAI/pythia-160m", help="HuggingFace model name")
     parser.add_argument("--model-revision", type=str, required=True, help="Pinned model commit hash / revision (40-hex sha)")
     parser.add_argument("--device", type=str, default=None, help="PyTorch device override")
 
     args = parser.parse_args()
+    if args.expected_sha256 is not None:
+        if args.input_file is None or args.audit is None:
+            parser.error("--expected-sha256 requires --input-file and --audit")
+        try:
+            audit = json.loads(args.audit.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            parser.error(f"Cannot read dataset audit {args.audit}: {exc}")
+        if not isinstance(audit, dict) or audit.get("errors") != [] or audit.get("jsonl_sha256") != args.expected_sha256:
+            parser.error(f"--expected-sha256 does not match a passing dataset audit ({args.audit})")
+    elif args.audit is not None:
+        parser.error("--audit requires --expected-sha256")
+
     hooks = parse_hooks_argument(args.hooks)
 
     extract_activations(
@@ -527,6 +540,7 @@ def main() -> None:
         model_name=args.model_name,
         model_revision=args.model_revision,
         device=args.device,
+        expected_sha256=args.expected_sha256,
     )
 
 
