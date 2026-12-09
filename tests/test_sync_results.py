@@ -104,3 +104,24 @@ def test_dry_run_touches_nothing(scratch: Path, tmp_path: Path):
     assert proc.returncode == 0, proc.stderr
     assert DUMMY in proc.stdout
     assert not durable.exists()
+
+
+def test_sync_batch_job_uses_shared_paths_without_a_venv(
+    scratch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+):
+    shared_root = tmp_path / "shared"
+    shared_root.mkdir()
+    scratch.rename(shared_root / "results")
+    durable = tmp_path / "durable"
+    monkeypatch.setenv("SLURM_SUBMIT_DIR", str(REPO))
+    monkeypatch.setenv("STSAE_ROOT", str(shared_root))
+    monkeypatch.setenv("STSAE_DURABLE", str(durable))
+    monkeypatch.delenv("STSAE_RESULTS", raising=False)
+    monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(shared_root / "missing-venv"))
+
+    proc = subprocess.run(
+        ["bash", "scripts/slurm/35_sync.sbatch"], cwd=REPO, capture_output=True, text=True,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert sorted(p.name for p in (durable / DUMMY).iterdir()) == sorted(FROZEN)

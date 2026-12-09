@@ -19,7 +19,8 @@
 #    which scripts/slurm/preflight.sh reads.
 # CPU only -- this is safetensors I/O and hashing, not compute.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_activate
 cd "$STSAE_REPO"
 TOKENS=${STSAE_CACHE_TOKENS:-150000000}
 ACTS="$STSAE_ACTS_ROOT/pythia160m-L8-$((TOKENS / 1000000))M"

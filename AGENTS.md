@@ -20,8 +20,9 @@ Use `data/behaviors/example_handwritten.jsonl` for the behavior format and
 - `uv run pytest -q` runs the full suite.
 - `uv run python analysis/make_tables.py --stage 3 --results results --out /tmp/tables`
   builds tables from committed example CSVs. CI checks all three stages.
-- On Unity, run `source env.sh` before using the SLURM launchers. Start with
-  `bash scripts/slurm/pipeline.sh --dry-run` for a short training grid.
+- On Unity, submit jobs with `sbatch` from the repository root. For the shared
+  grid, follow the README setup and start with
+  `bash scripts/slurm/pipeline.sh --dry-run`.
 
 ## Coding Style
 

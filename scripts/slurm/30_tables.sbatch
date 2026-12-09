@@ -9,7 +9,8 @@
 # results/ -> LaTeX. The tail of the dependency chain; also fine by hand.
 #   mkdir -p logs/eval && sbatch scripts/slurm/30_tables.sbatch
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_activate
 cd "$STSAE_REPO"
 OUT="${STSAE_TABLES:-paper/tables}"
 # Two readers of two different things: the run tables come from every

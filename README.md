@@ -38,9 +38,9 @@ on another person.
 
 ## Cluster (Unity / SLURM)
 
-`source env.sh` for the shared launchers below. It sets modules, the uv
-venv on `/work`, `WANDB_MODE=offline`, the `STSAE_*` paths, and the slurm knobs
-below.
+Submit jobs from the repository root. The Pythia pilot prepares its own
+environment in the checkout. The shared grid jobs use a virtual environment
+and activation caches on shared scratch.
 
 ### Pythia pilot with repository-only write access
 
@@ -69,10 +69,23 @@ use `sacct -j JOB_ID --format=JobID,State,ExitCode,Elapsed`.
 
 ### 1. The whole thing as one dependency chain
 
+For the shared jobs, export `STSAE_PI` with your Unity PI account on the login
+node. The default shared root is `/work/$STSAE_PI/stsae`. Set `STSAE_ROOT`
+to use a different writable shared path. A directly submitted batch job can
+also derive the default root from its Slurm account. Submit
+`scripts/slurm/uv_sync.sbatch` once and wait for it to finish before launching
+jobs that use the shared environment.
+
 ```bash
-source env.sh
+mkdir -p logs/misc
+sbatch scripts/slurm/uv_sync.sbatch
+```
+
+Once the environment job completes, submit the chain.
+
+```bash
 bash scripts/slurm/pipeline.sh --dry-run    # same chain, 100-step grid
-bash scripts/slurm/pipeline.sh              # cache -> check -> smoke -> grid -> eval -> tables
+bash scripts/slurm/pipeline.sh              # cache -> check -> smoke -> grid -> eval -> tables -> sync
 bash scripts/slurm/pipeline.sh --from smoke # cache already built and checked
 ```
 
@@ -118,12 +131,11 @@ sbatch scripts/slurm/00_cache_acts.sbatch  # 8-task array, ~230 GB (check the /w
 sbatch scripts/slurm/05_check_acts.sbatch  # manifest.json + the #3/#45 gate + $STSAE_RESULTS/ACTS_CHECK.md
 STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/00_cache_acts.sbatch   # the 50M cache (Stage 1 go/no-go)
 STSAE_CACHE_TOKENS=50000000 sbatch scripts/slurm/05_check_acts.sbatch
-python -m stsae.data.activations --verify "$STSAE_ACTS"   # the #3/#45 gate by hand (manifest hashes, pinned revisions, norm vs fixture)
 sbatch scripts/slurm/90_smoke.sbatch       # 1M tokens, FVE must exceed 0.5
 sbatch --array=12 scripts/slurm/10_train.sbatch
 sbatch scripts/slurm/20_eval_core.sbatch
 sbatch scripts/slurm/30_tables.sbatch
-sbatch scripts/slurm/run.sbatch -m stsae.evaluate --results "$STSAE_RESULTS" --acts "$STSAE_ACTS"
+sbatch scripts/slurm/35_sync.sbatch       # copy compact run files off scratch
 
 # Second model (#34, stretch): its own cache, its own results root, one job for
 # the three runs + the K=1 identity gate + metrics + tables.
@@ -140,12 +152,18 @@ needs the `-o` directory to exist at submission time; otherwise the output
 lands in `slurm-<jobid>.out` in the repo root and you get 36 stray files with
 no idea which row failed. The launchers do this for you.
 
+Run a one-off command through the shared environment with
+`sbatch scripts/slurm/run.sbatch`. For example, pass
+`-m stsae.data.activations --verify /path/to/activation-cache` to verify a cache.
+
 ### Watching it
 
+Use the shared venv's Python and pass `--results` when watching runs stored on
+shared scratch.
+
 ```bash
-python scripts/slurm/gridinfo.py                    # every row + state + progress
-python scripts/slurm/gridinfo.py --select headline
-python scripts/slurm/gridinfo.py --select all --todo --indices   # "0-5,18,20-22"
+shared_root="${STSAE_ROOT:-/work/$STSAE_PI/stsae}"
+"$shared_root/venv/bin/python" scripts/slurm/gridinfo.py --results "$shared_root/results"
 squeue -u $USER
 scancel --name=stsae-train
 ```
@@ -156,22 +174,14 @@ line the training loop printed for in-flight progress.
 
 ### Day-1 cluster facts to check once
 
-The partition and constraint defaults in `env.sh` / `_ladder.sh` are guesses.
-Confirm them before the first real submit and override in `env.sh` if wrong:
+Check Unity's partitions, GPU constraints, and billing account before the first
+shared-grid submission. Set `STSAE_PARTITION`, `STSAE_CONSTRAINT`, or
+`STSAE_ACCOUNT` in the login shell to override the launcher defaults.
 
 ```bash
 sinfo -o "%20P %10l %N" | sort -u                       # partitions
 sinfo -o "%20N %40f"    | sort -u                       # constraint/feature names
 sacctmgr show assoc user=$USER format=account,partition # your billing account
-```
-
-Everything still reproduces interactively — every sbatch file is a thin wrapper:
-
-```bash
-srun --partition=gpu-preempt --gres=gpu:1 --mem=64G --cpus-per-task=8 --pty bash
-source env.sh
-python -m stsae.train --config configs/base.yaml --grid configs/grid.yaml --index 6 \
-  --results "$STSAE_RESULTS" --set "data.root=$STSAE_ACTS"
 ```
 
 ## Tinker credits — what they can and cannot buy here

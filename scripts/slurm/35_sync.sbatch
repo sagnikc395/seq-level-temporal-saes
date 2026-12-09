@@ -11,4 +11,7 @@
 # submitting directly -- slurm needs the -o directory to exist.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-${STSAE_REPO:?Submit this job from the repository root}}"
+if [[ -z "${STSAE_RESULTS:-}" || -z "${STSAE_DURABLE:-}" ]]; then
+  source scripts/slurm/_setup.sh
+fi
 exec bash scripts/sync_results.sh

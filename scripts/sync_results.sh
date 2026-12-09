@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$RESULTS" ]] || { echo "!! set STSAE_RESULTS or pass --results" >&2; exit 2; }
-[[ -n "$DURABLE" ]] || { echo "!! set STSAE_DURABLE or pass --durable (env.sh)" >&2; exit 2; }
+[[ -n "$DURABLE" ]] || { echo "!! set STSAE_DURABLE or pass --durable" >&2; exit 2; }
 [[ -d "$RESULTS" ]] || { echo "!! no results dir at $RESULTS" >&2; exit 2; }
 
 echo "== sync $RESULTS -> $DURABLE$( ((DRY)) && echo ' (dry run)')"

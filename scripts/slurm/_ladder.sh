@@ -7,7 +7,7 @@
 #   source scripts/slurm/_ladder.sh
 #
 # UNITY SPECIFICS THAT ARE GUESSES -- check once on day 1 and override in the
-# environment (or in env.sh) if they are wrong:
+# environment if they are wrong:
 #   partitions   sinfo -o "%20P %10l %10D %N" | sort -u
 #   constraints  sinfo -o "%20N %40f" | sort -u
 #   your account sacctmgr show assoc user=$USER format=account,partition
@@ -109,15 +109,8 @@ dep_args() {
 
 # require_env -- the checks every launcher needs before it submits anything.
 require_env() {
-  local bad=0
-  if [[ -z "${STSAE_ROOT:-}" ]]; then
-    echo "!! STSAE_ROOT unset -- run  source env.sh  first" >&2; bad=1
-  fi
-  if [[ "${STSAE_PI:-pi_CHANGEME}" == "pi_CHANGEME" ]]; then
-    echo "!! STSAE_PI is still pi_CHANGEME -- edit env.sh (line 7) with your real PI group" >&2; bad=1
-  fi
-  if ! command -v sbatch >/dev/null 2>&1; then
-    echo "!! no sbatch on PATH -- this script runs on a Unity LOGIN node" >&2; bad=1
-  fi
-  return $bad
+  command -v sbatch >/dev/null 2>&1 || {
+    echo "!! no sbatch on PATH -- this script runs on a Unity LOGIN node" >&2
+    return 1
+  }
 }

@@ -876,7 +876,7 @@ function equals itself. CLAUDE.md says this; say it again in the test's docstrin
 
 **Really being asked.** Two caches on shared scratch with a `manifest.json` each
 (token count, window count, L, layer, model revision, dtype, shard sizes, SHA-256
-per shard, the command line), and `env.sh` with the real `/work` path.
+per shard, the command line), and the shared scratch path configured for the Slurm jobs.
 
 **Gate.** Known answer: a random shard's mean activation norm matches the
 fixture's within 5% — print both. Must-fail: a truncated shard is caught by the

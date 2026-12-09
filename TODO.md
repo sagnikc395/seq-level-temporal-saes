@@ -41,15 +41,14 @@ claims from the freeze, this stops being urgent and becomes a writeup note.
 
 ## 4. Fill in the Unity details — only I can do this
 
-`env.sh:6` is still `STSAE_PI="pi_CHANGEME"` and `preflight.sh` refuses to
-submit anything while it is. From a login node, confirm the three guesses in
+Export the Unity PI account as `STSAE_PI` on the login node, then confirm the defaults in
 `scripts/slurm/_ladder.sh`:
 
 ```bash
 sacctmgr show assoc user=$USER format=account,partition   # the real PI account
 sinfo -o "%20P %10l %N" | sort -u                         # do the partitions exist
 sinfo -o "%20N %40f" | sort -u                            # is "a100|vram40" a real constraint
-source env.sh && bash scripts/slurm/pipeline.sh --dry-run
+bash scripts/slurm/pipeline.sh --dry-run
 ```
 
 Worth doing regardless of item 1: ten minutes now, versus finding a bad

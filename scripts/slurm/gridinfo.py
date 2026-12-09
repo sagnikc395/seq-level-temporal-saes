@@ -38,7 +38,7 @@ try:
     import yaml
     from stsae.train.config import expand_grid, merge_config, resolve_derived, run_id as make_run_id
 except ImportError as exc:  # pragma: no cover - a login node without the venv
-    sys.exit(f"cannot import stsae ({exc}).\nRun  source env.sh  first, or  uv sync --extra dev.")
+    sys.exit(f"cannot import stsae ({exc}).\nUse the shared venv Python, or run uv sync --extra dev.")
 
 # Short aliases for the block names in configs/grid.yaml, so a launcher can say
 # `headline` instead of `conv_headline`.

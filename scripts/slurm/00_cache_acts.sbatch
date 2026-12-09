@@ -25,7 +25,9 @@
 # This partition is gpu-preempt and the job is NOT resumable -- a preempted task
 # restarts its shard range from scratch. Use --partition=gpu if it keeps dying.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_cuda
+stsae_activate
 cd "$STSAE_REPO"
 
 N_TASKS=${SLURM_ARRAY_TASK_COUNT:-8}

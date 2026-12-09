@@ -3,6 +3,8 @@
 One entry per merged pull request. Dates are merge dates; issue numbers refer to
 the tracked work (— means the PR had no linked issue).
 
+- Unreleased — — — Moved shared Unity setup into the Slurm launchers and removed the root environment script. — Sagnik Chatterjee
+
 - Unreleased — #105 — Backfilled the run ledger from available records and verified restoration of the compact GitHub evidence. — Sagnik Chatterjee
 
 - Unreleased — #35 — Added the manuscript introduction, problem framing, and pre-registered hypotheses in the official ACL format. — Sagnik Chatterjee

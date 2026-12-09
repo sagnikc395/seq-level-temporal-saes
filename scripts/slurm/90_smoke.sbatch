@@ -16,7 +16,9 @@
 # the grid rather than merely recording a bad number. preflight.sh reads the
 # same value back out of $STSAE_RESULTS/smoke and warns.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_cuda
+stsae_activate
 cd "$STSAE_REPO"
 
 srun python -m stsae.train --config configs/base.yaml \

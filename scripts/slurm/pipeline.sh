@@ -3,7 +3,6 @@
 # node. Nothing here runs work itself; it queues the existing sbatch files in
 # order and wires --dependency between them.
 #
-#   source env.sh
 #   bash scripts/slurm/pipeline.sh --dry-run     # chain with a 100-step grid
 #   bash scripts/slurm/pipeline.sh               # the real thing
 #   bash scripts/slurm/pipeline.sh --from smoke  # cache already exists and is checked
@@ -25,10 +24,8 @@
 # --kill-on-invalid-dep turns into a clean cancellation.
 set -euo pipefail
 
-cd "${STSAE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_ladder.sh
-source "$HERE/_ladder.sh"
+cd "${STSAE_REPO:-$HERE/../..}" || exit
 
 FROM=cache
 DRY=0
@@ -47,7 +44,10 @@ STAGES=(cache check smoke grid eval tables sync)
 started=0
 want() { [[ "$1" == "$FROM" ]] && started=1; (( started )); }
 
+source "$HERE/_setup.sh"
+source "$HERE/_ladder.sh"
 require_env || exit 1
+stsae_activate
 read -r -a COMMON <<<"$(sbatch_common)"
 DEP=""
 

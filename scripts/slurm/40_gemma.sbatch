@@ -32,11 +32,13 @@
 # This is a STRETCH row (#34). If the queue is tight it is cut before a Pythia
 # seed is cut -- see PENDING.md.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_cuda
+stsae_activate
 cd "$STSAE_REPO"
 
-ACTS="${STSAE_ACTS_GEMMA:?set STSAE_ACTS_GEMMA (env.sh) to the Gemma cache root}"
-OUT="${STSAE_RESULTS_GEMMA:?set STSAE_RESULTS_GEMMA (env.sh)}"
+ACTS="${STSAE_ACTS_GEMMA:?set STSAE_ACTS_GEMMA to the Gemma cache root}"
+OUT="${STSAE_RESULTS_GEMMA:?set STSAE_RESULTS_GEMMA}"
 mkdir -p "$OUT"
 export STSAE_CKPT="${STSAE_CKPT_ROOT}/gemma_${SLURM_JOB_ID:-0}"
 

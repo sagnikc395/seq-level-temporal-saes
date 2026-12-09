@@ -6,13 +6,15 @@ decoding, costs no API credits, and can run with no network after its weights
 are staged. Its smaller size is a known quality tradeoff; report its identity
 with the scores as required by PLAN.md 7.
 
-Stage the snapshot from Unity's network-enabled CPU partition:
+Prepare the shared venv from Unity's network-enabled CPU partition.
 
 ```bash
-source env.sh
-mkdir -p logs/stage2
-sbatch scripts/slurm/stage_judge.sbatch
+mkdir -p logs/misc logs/stage2
+sbatch scripts/slurm/uv_sync.sbatch --extra cluster --extra eval --extra dev --extra judge
 ```
+
+After that job completes, stage the snapshot with
+`sbatch scripts/slurm/stage_judge.sbatch`.
 
 Weights are stored in `$HF_HOME` under `$STSAE_ROOT` on shared scratch. The
 generation job writes completions to `$STSAE_RESULTS/stage2/completions/`;
@@ -25,7 +27,8 @@ a scoring job. It verifies the snapshot with Hugging Face
 `local_files_only=True` and exits nonzero if the weights are missing, before
 submission or any generation run.
 
-Score a completion JSONL file after generation:
+Set `STSAE_RESULTS` to the shared results directory and score a completion
+JSONL file after generation.
 
 ```bash
 uv run python -m stsae.steer.judge \

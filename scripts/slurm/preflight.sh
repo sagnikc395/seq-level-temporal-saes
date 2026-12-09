@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Everything that should be true before the grid burns ~90 A100-hours.
-# Run from a Unity LOGIN node, after `source env.sh`:
+# Run from a Unity LOGIN node, with STSAE_PI or STSAE_ROOT set:
 #
 #   bash scripts/slurm/preflight.sh            # check, print a verdict
 #   SKIP_GATES=1 bash scripts/slurm/preflight.sh
@@ -13,9 +13,12 @@
 # is as the first lines of that launcher's output.
 set -uo pipefail
 
-cd "${STSAE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${STSAE_REPO:-$HERE/../..}" || exit
+source "$HERE/_setup.sh" || exit
+stsae_activate || exit
 # shellcheck source=_ladder.sh
-source "$(dirname "${BASH_SOURCE[0]}")/_ladder.sh"
+source "$HERE/_ladder.sh"
 
 FATAL=0
 WARN=0
@@ -27,21 +30,14 @@ echo "== preflight  ($(date))"
 
 # ---------------------------------------------------------------- environment
 
-if [[ -z "${STSAE_ROOT:-}" ]]; then
-  fatal "STSAE_ROOT unset -- run  source env.sh  first"
-else
-  ok "STSAE_ROOT=$STSAE_ROOT"
-fi
-if [[ "${STSAE_PI:-pi_CHANGEME}" == "pi_CHANGEME" ]]; then
-  fatal "STSAE_PI is still pi_CHANGEME -- edit env.sh with your real PI group"
-fi
+ok "STSAE_ROOT=$STSAE_ROOT"
 if [[ -z "${STSAE_ACCOUNT:-}" || "$STSAE_ACCOUNT" == "pi_CHANGEME" ]]; then
   warn "no slurm account resolved; submitting without -A. If Unity rejects the job, set STSAE_ACCOUNT."
 fi
 command -v sbatch >/dev/null 2>&1 || fatal "no sbatch on PATH -- this is a login-node script"
 
 PY="$(command -v python || true)"
-[[ -n "$PY" ]] || fatal "no python on PATH -- env.sh should have activated the shared venv"
+[[ -n "$PY" ]] || fatal "no python on PATH -- check the shared venv"
 if [[ -n "$PY" ]] && ! python -c "import stsae, torch, yaml, safetensors" 2>/dev/null; then
   fatal "cannot import stsae/torch/yaml/safetensors -- the shared venv is incomplete (sbatch scripts/slurm/uv_sync.sbatch)"
 else

@@ -17,10 +17,11 @@
 # NOTE: this partition has outbound network. Compute nodes do not, which is why
 # every job that needs weights or packages has to have them already cached.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
 cd "$STSAE_REPO"
 EXTRAS=("$@")
 [[ ${#EXTRAS[@]} -eq 0 ]] && EXTRAS=(--extra cluster --extra eval --extra dev)
 echo "node=$(hostname) venv=$UV_PROJECT_ENVIRONMENT"
 uv sync --link-mode=copy "${EXTRAS[@]}"
+stsae_activate
 python -c "import stsae, torch; print('stsae ok, torch', torch.__version__, 'cuda', torch.cuda.is_available())"

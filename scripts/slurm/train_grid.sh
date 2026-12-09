@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Submit part or all of configs/grid.yaml, from a Unity LOGIN node.
 #
-#   source env.sh
 #   bash scripts/slurm/train_grid.sh --dry-run        # 100 steps, 2 rows, no wandb  <- ALWAYS FIRST
 #   bash scripts/slurm/train_grid.sh headline         # the K sweep (rows 6-20)
 #   bash scripts/slurm/train_grid.sh                  # everything not already done
@@ -32,10 +31,8 @@
 #   - resubmitting a finished row wastes an A100 for eight hours.
 set -euo pipefail
 
-cd "${STSAE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_ladder.sh
-source "$HERE/_ladder.sh"
+cd "${STSAE_REPO:-$HERE/../..}" || exit
 
 DRY=0
 SELECT=()
@@ -49,7 +46,10 @@ for arg in "$@"; do
 done
 [[ ${#SELECT[@]} -eq 0 ]] && SELECT=(all)
 
+source "$HERE/_setup.sh"
+source "$HERE/_ladder.sh"
 require_env || exit 1
+stsae_activate
 
 LOGS="$(log_dir train)"
 export STSAE_TRAIN_LOGS="$LOGS"

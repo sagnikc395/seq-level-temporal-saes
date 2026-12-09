@@ -49,9 +49,9 @@ python -m stsae.cache_acts --out "$STSAE_ACTS" --n-tasks 8 --task-id 0
 python -m stsae.evaluate --results "$STSAE_RESULTS" --acts "$STSAE_ACTS"
 ```
 
-Cluster (Unity/SLURM): `source env.sh` first — it is the single shared
-environment (module loads, shared uv venv on `/work`, `WANDB_MODE=offline`, the
-`STSAE_*` path variables, the slurm knobs). Then, from a **login node**:
+For the shared Unity grid, configure the scratch path and prepare the shared
+venv as described in [the runbook](README.md#cluster-unity--slurm). From a
+**login node**, use the launchers below.
 
 ```bash
 bash scripts/slurm/pipeline.sh --dry-run    # whole chain, 100-step grid

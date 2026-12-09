@@ -15,7 +15,9 @@
 # Queued automatically after the grid by  CHAIN_EVAL=1 bash scripts/slurm/train_grid.sh
 # Idempotent: evaluate.py merges into each run's metrics.json, so rerunning is safe.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_cuda
+stsae_activate
 cd "$STSAE_REPO"
 
 python -m stsae.evaluate \

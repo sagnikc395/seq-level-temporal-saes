@@ -17,7 +17,9 @@
 # For anything run more than twice, write a named sbatch file instead: the
 # point of a wrapper is that the command is recorded, not retyped.
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_cuda
+stsae_activate
 cd "$STSAE_REPO"
 echo "node=$(hostname) gpu=${CUDA_VISIBLE_DEVICES:-none} cmd=python $*"
 srun python "$@"

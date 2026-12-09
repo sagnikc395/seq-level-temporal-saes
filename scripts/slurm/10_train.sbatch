@@ -26,7 +26,9 @@
 #     sbatch --array=12 scripts/slurm/10_train.sbatch
 #     STSAE_MAX_STEPS=100 sbatch --array=0-1 --export=ALL scripts/slurm/10_train.sbatch
 set -euo pipefail
-source "${SLURM_SUBMIT_DIR}/env.sh"
+source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
+stsae_cuda
+stsae_activate
 cd "$STSAE_REPO"
 
 EXTRA=()
