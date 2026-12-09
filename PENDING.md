@@ -101,4 +101,43 @@ training measures reconstruction. [Registered verdict rule](PREREGISTRATION.md) 
 | Calibration and AxBench | Keep the calibration figure out of the frozen bundle. The newer results are branch-only, the no-gain gate missed, and the uniform-weight anchor is pending. AxBench PR #94 has merged. Finish the one-read ledger and review the post-extraction layer-0 rule and its impact before citing the control. [#98](https://github.com/sagnikc395/seq-level-temporal-saes/issues/98) · [#115](https://github.com/sagnikc395/seq-level-temporal-saes/issues/115) · [#108](https://github.com/sagnikc395/seq-level-temporal-saes/issues/108) |
 | Extra Stage 1 experiments | Standard Pythia on the fresh items is an optional robustness check on shared test items. Extra layers, rhyme, cross-delimiter transfer, and context correction are follow-up. [#100](https://github.com/sagnikc395/seq-level-temporal-saes/issues/100) · [#101](https://github.com/sagnikc395/seq-level-temporal-saes/issues/101) · [#104](https://github.com/sagnikc395/seq-level-temporal-saes/issues/104) · [#10](https://github.com/sagnikc395/seq-level-temporal-saes/issues/10) · [#116](https://github.com/sagnikc395/seq-level-temporal-saes/issues/116) · [#15](https://github.com/sagnikc395/seq-level-temporal-saes/issues/15) |
 | Stage 2 and 3 | Stage 2 needs norm-matched generations, real judge scores, the strength sweep and regeneration analysis. Stage 3 needs the verified cache, full-cache smoke, real K=1 pair, matched sweep and evaluation. Capture first-checkpoint diagnostics and export kernels from a verified run. The epiplexity result is a compute decision for the sweep and the optional Gemma repeat. [#21](https://github.com/sagnikc395/seq-level-temporal-saes/issues/21) · [#24](https://github.com/sagnikc395/seq-level-temporal-saes/issues/24) · [#29](https://github.com/sagnikc395/seq-level-temporal-saes/issues/29) · [#30](https://github.com/sagnikc395/seq-level-temporal-saes/issues/30) · [#31](https://github.com/sagnikc395/seq-level-temporal-saes/issues/31) · [#33](https://github.com/sagnikc395/seq-level-temporal-saes/issues/33) · [#34](https://github.com/sagnikc395/seq-level-temporal-saes/issues/34) |
+| Unity slot | **Decided 2026-12-09: no second model.** Row 3 of #104's table. See the decision record below. [#104](https://github.com/sagnikc395/seq-level-temporal-saes/issues/104) · [#100](https://github.com/sagnikc395/seq-level-temporal-saes/issues/100) · [#110](https://github.com/sagnikc395/seq-level-temporal-saes/issues/110) |
 | Backup and ledger | The compact Stage 1 restore is verified. Backfill missing COOK accounting and uncommitted artifacts for #105, and complete #54 for real Stage 3 outputs. Preserve and independently verify the artifacts cited by this report before submission. [Restore record](docs/stage1_evidence/issue-105/RESULT.md) · [#105](https://github.com/sagnikc395/seq-level-temporal-saes/issues/105) · [#54](https://github.com/sagnikc395/seq-level-temporal-saes/issues/54) |
+
+## Unity slot decision (#104)
+
+**Decided 2026-12-09, before any second-model activation exists: do not run the
+optional standard-Pythia check. Row 3 of #104's table — a stated single-model
+limitation.** This is reversible until an extraction starts; it is recorded
+here because #104 fixes the rule before the number, not after.
+
+| Field | Value |
+| --- | --- |
+| Cluster | COOK, the same cluster that produced the fresh structural replication. No work is placed on Unity, whose root `env.sh` still lacks the three BLAS thread pins (#117 fixes that; `rehearsal.py:14` asserts on it). |
+| Model used | `EleutherAI/pythia-160m-deduped` @ `582159a2dfe3e712a8d47ae83dec95ae3bde8e7e`, hook 9, float32 (`docs/workshop_analysis_freeze.md`). |
+| Model declined | `EleutherAI/pythia-160m` @ `50f5173d932e8e61f858120bcb800b97af589f46`, the non-deduped variant behind the archived `results/stage1/gap.csv` rows. |
+
+**Reason.** #104's own gate spends the slot only "if the GPU is idle and #96
+through #99 are done". They are not: the replication's co-author sign-offs and
+strata review are open (#96, #97), the calibration summary missed its no-gain
+gate (#98), and the main figure is deferred from the bundle (#99). The slot is
+also contended — Stage 3 has a concrete, higher-value use for idle COOK time in
+the 150M cache and the FVE > 0.5 smoke gate (#30), which gate a claim the paper
+does not yet have at all. A deduplication robustness line on shared test items
+is worth less than the first learned-dictionary number.
+
+**Limitation text that follows, for #110 and the manuscript.** The confirmatory
+read uses one model family, one variant and one hook: deduped Pythia-160M at
+`hidden_states[9]`. No deduplication robustness check was run, so the result is
+not known to transfer to the non-deduped variant that the static EleutherAI
+SAEs target, and the two residual streams are not aligned. The archived
+`gap.csv` rows come from the non-deduped variant and are reported separately;
+the two readings are never pooled, because both variants share test items and
+neither is an independent replication of the other
+(`docs/stage1_evidence/README.md`).
+
+**What would reopen this.** If COOK sits idle after #96–#99 land, row 1 is
+still the right choice: both variants sequentially on COOK, with #100's
+`coef_sha256` parity line against `rehearsal.py` job 3799 produced first. Row 2
+— the two variants on different clusters — stays ruled out, with or without a
+free slot.
