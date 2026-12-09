@@ -3,6 +3,8 @@
 One entry per merged pull request. Dates are merge dates; issue numbers refer to
 the tracked work (— means the PR had no linked issue).
 
+- Unreleased — #35 — Added the manuscript introduction, problem framing, and pre-registered hypotheses to the paper build. — Sagnik Chatterjee
+
 - 2026-11-09 — — — Updated the ticket dependency graph and clarified Tinker credit scope. — Sagnik Chatterjee (PR #40)
 - 2026-11-09 — — — Added the Ponytail review lifecycle to the repository. — Sagnik Chatterjee (PR #55)
 - 2026-11-11 — #1 — Extended the activation fixture with token IDs and document boundaries. — Sagnik Chatterjee (PR #56)

@@ -30,20 +30,14 @@ recovers less than 1\% of the baseline's reconstruction error at lag one.
 % Issue #36 source audit for the architectural distinction: T-SAE Sections
 % 3.1--3.2; Persistent SAE Section 4, Equations 5--6, Figure 2.
 Neither method explicitly parameterizes a directed, lagged transition between
-distinct features \citep{bhalla2026tsae,luo2026persistent}. We test for such
+distinct features \citep{bhalla2026tsae,luo2026persistent}. Future work can test for such
 ordered changes with lag lift \(C_{ij}(\tau)\), which
 compares the activation rate of feature \(j\) after feature \(i\) activates
 with \(j\)'s marginal rate, and with a matched-weight-count context-correction
 comparison between self-feature and high-lift cross-feature writes.
 
-% Issue #36 source audit: Finzi et al., Section 3, Definition 8; Section 4,
-% Figure 2.
-\noindent\textbf{Information for bounded observers.} Epiplexity describes structural
-information available to a compute-limited observer, distinct from
-time-bounded entropy for unpredictable content.
-\citet{finzi2026epiplexity} estimate it from the area under a
-prequential training-loss curve above its final loss. This perspective
-motivates our task-specific probe gap \(\Delta_K\): the gain from a
-multi-position window over the best single position, measured against a matched
-control for the extra inputs. The gap measures predictive information
-available to a fixed probe, not epiplexity itself.
+\noindent\textbf{Information for bounded observers.}
+\citet{finzi2026epiplexity} estimate epiplexity from the area under a
+prequential training-loss curve above its final loss.
+Section~\ref{sec:information-gap} describes how this framing motivates our
+held-out probe comparison.
