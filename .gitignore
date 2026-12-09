@@ -25,6 +25,8 @@ paper/*.blg
 paper/*.synctex.gz
 data/behaviors/*.jsonl
 !data/behaviors/example_handwritten.jsonl
+/data/pile-pilot.jsonl
+/data/pile-pilot.revision
 results/stage*/completions/
 logs/
 paper/tables/

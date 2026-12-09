@@ -44,24 +44,25 @@ below.
 
 ### Pythia pilot with repository-only write access
 
-From the Unity checkout, prepare the local environment on a network-enabled
-node if `.venv` is missing. The pilot launcher uses this environment directly.
+From the Unity checkout, submit the pilot directly:
 
 ```bash
-mkdir -p .cache/tmp logs/train
-UV_PROJECT_ENVIRONMENT="$PWD/.venv" UV_CACHE_DIR="$PWD/.cache/uv" \
-  UV_PYTHON_INSTALL_DIR="$PWD/.cache/uv-python" TMPDIR="$PWD/.cache/tmp" \
-  uv sync --locked --extra cluster --link-mode=copy
-
-PILOT_ACTS="$PWD/path/to/verified-hook9-cache" \
-  sbatch scripts/slurm/91_pythia_pilot.sbatch
+sbatch scripts/slurm/91_pythia_pilot.sbatch
 ```
 
-Pass `--account` to `sbatch` if your Unity user requires an explicit account.
-To build a small cache in the job, set `PILOT_TEXT` to a staged Pile train JSONL
-file and `PILOT_DATASET_REVISION` to its upstream commit SHA in place of
-`PILOT_ACTS`. Stage the pinned Pythia snapshot in `.cache/huggingface` first.
-Outputs go to `results/pilot/<job-id>/` and the job log goes to `logs/train/`.
+The CPU setup job uses a verified hook-9 cache at `.cache/pythia-pilot-acts/`
+or reuses a cache from `results/pilot/*/acts/`. If there is no cache, stage the
+Pile training JSONL at `data/pile-pilot.jsonl` and put its upstream commit SHA
+in `data/pile-pilot.revision`. The CPU job stages the pinned Pythia snapshot
+for that path. To override the input paths, set `PILOT_ACTS` or set
+`PILOT_TEXT` with `PILOT_DATASET_REVISION`.
+
+If your account needs to be explicit, put `--account=YOUR_ACCOUNT` before the
+script path. The setup job passes its account to the GPU job. Setup writes
+`pythia-pilot-setup-<job-id>.out` in the checkout root and prints the GPU job
+ID and log path after successful setup. GPU outputs go to
+`results/pilot/<gpu-job-id>/`. To check either job after it leaves the queue,
+use `sacct -j JOB_ID --format=JobID,State,ExitCode,Elapsed`.
 
 ### 1. The whole thing as one dependency chain
 

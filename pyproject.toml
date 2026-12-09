@@ -17,6 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 # Cluster-only: not needed for laptop/fixture development.
 cluster = ["transformers>=4.44", "datasets>=2.20", "wandb"]
+pythia-pilot = ["transformers>=4.44"]
 eval = ["scikit-learn", "spacy", "pandas"]
 judge = ["vllm"]
 dev = ["pytest"]

@@ -2191,6 +2191,9 @@ eval = [
 judge = [
     { name = "vllm" },
 ]
+pythia-pilot = [
+    { name = "transformers" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -2207,10 +2210,11 @@ requires-dist = [
     { name = "torch", specifier = ">=2.4" },
     { name = "tqdm" },
     { name = "transformers", marker = "extra == 'cluster'", specifier = ">=4.44" },
+    { name = "transformers", marker = "extra == 'pythia-pilot'", specifier = ">=4.44" },
     { name = "vllm", marker = "extra == 'judge'" },
     { name = "wandb", marker = "extra == 'cluster'" },
 ]
-provides-extras = ["cluster", "eval", "judge", "dev"]
+provides-extras = ["cluster", "pythia-pilot", "eval", "judge", "dev"]
 
 [[package]]
 name = "sympy"
