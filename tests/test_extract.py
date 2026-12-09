@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 import torch
-from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
+from transformers import AutoModelForCausalLM, GPTNeoXConfig, GPTNeoXForCausalLM
 
 from stsae.measure.extract import (
     ALLOWED_BEHAVIORS,
@@ -23,6 +24,7 @@ from stsae.measure.extract import (
     compute_file_sha256,
     extract_activations,
     get_git_info,
+    main,
     parse_hooks_argument,
 )
 
@@ -325,7 +327,7 @@ def test_r_x_extractor_refuses_any_behavior_with_none_sha(
 ):
     """Gate R-X: Extractor refuses for ANY behavior whose frozen SHA is None."""
     jsonl_path = tmp_path / "data.jsonl"
-    make_synthetic_behavior_jsonl(jsonl_path, n_records=4, behavior="persistence")
+    sha = make_synthetic_behavior_jsonl(jsonl_path, n_records=4, behavior="persistence")
     out_dir = tmp_path / "runs" / "acts"
 
     # 1. Extractor refuses when behavior has FROZEN_DATASET_SHA256 == None
@@ -340,7 +342,52 @@ def test_r_x_extractor_refuses_any_behavior_with_none_sha(
             batch_size=2,
             input_file=jsonl_path,
             model=tiny_gptneox_model,
+            expected_sha256=sha,
         )
+
+
+@pytest.mark.parametrize("case", ["pass", "frozen", "missing-audit", "failed-audit", "different-audit", "different-input"])
+def test_cli_requires_a_passing_audit_for_fresh_jsonl(
+    case, tiny_gptneox_model, tmp_path, monkeypatch
+):
+    data = tmp_path / "fresh.jsonl"
+    sha = make_synthetic_behavior_jsonl(data, n_records=2)
+    frozen_sha = FROZEN_DATASET_SHA256["structural"]
+    revision = "a" * 40
+    monkeypatch.setattr(tiny_gptneox_model.config, "_commit_hash", revision)
+    monkeypatch.setattr(AutoModelForCausalLM, "from_pretrained", lambda *a, **kw: tiny_gptneox_model)
+    audit = tmp_path / "audit.json"
+    expected = "b" * 64 if case == "different-input" else sha
+    audit.write_text(json.dumps({
+        "jsonl_sha256": "c" * 64 if case == "different-audit" else expected,
+        "errors": ["overlap"] if case == "failed-audit" else [],
+    }), encoding="utf-8")
+    out = tmp_path / "out"
+    argv = [
+        "extract", "--behavior", "structural", "--hooks", "0", "--run-id", "run",
+        "--out-dir", str(out), "--batch-size", "2", "--input-file", str(data),
+        "--model-revision", revision, "--device", "cpu",
+    ]
+    if case != "frozen":
+        argv += ["--expected-sha256", expected]
+        if case != "missing-audit":
+            argv += ["--audit", str(audit)]
+    monkeypatch.setattr(sys, "argv", argv)
+
+    if case == "pass":
+        main()
+        manifest = json.loads((out / "run/structural/manifest.json").read_text())
+        assert manifest["input_sha256"] == sha
+        assert manifest["dataset_provenance"]["built_utc"] == "UNKNOWN"
+        assert FROZEN_DATASET_SHA256["structural"] == frozen_sha
+    elif case in {"frozen", "different-input"}:
+        with pytest.raises(ValueError, match="Input file sha256 mismatch"):
+            main()
+        assert not out.exists()
+    else:
+        with pytest.raises(SystemExit, match="^2$"):
+            main()
+        assert not out.exists()
 
 
 def test_r_git_extractor_git_fail_closed(monkeypatch: pytest.MonkeyPatch):
@@ -419,6 +466,7 @@ def test_e_man_manifest_fields_and_unknown(tiny_gptneox_model: torch.nn.Module, 
     monkeypatch.setitem(extract_mod.DATASET_PROVENANCE_TABLE, "langswitch", blanked)
     jsonl_path = tmp_path / "langswitch.jsonl"
     sha = make_synthetic_behavior_jsonl(jsonl_path, n_records=6, behavior="langswitch")
+    monkeypatch.setitem(FROZEN_DATASET_SHA256, "langswitch", sha)
     out_dir = tmp_path / "runs" / "acts"
 
     manifest = extract_activations(

@@ -1,6 +1,6 @@
 """Extract hooks 0 and 9 for the fresh workshop structural sample (float32, deduped Pythia).
-The extraction CLI only accepts the archived dataset hash, so this calls extract_activations directly with the fresh file's own hash,
-and writes a sidecar with the provenance the manifest does not record.  Never overwrites an existing run directory.
+Calls extract_activations with the audited dataset hash and writes the workshop provenance sidecar.
+Never overwrites an existing run directory.
 Usage: python workshop_extract.py --data-file runs/workshop/rep01/data/structural_v1.jsonl --out-dir runs/workshop/rep01/acts --run-id workshop-b
 """
 import argparse, json, os, sys, time

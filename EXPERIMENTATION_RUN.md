@@ -83,13 +83,16 @@ The original task places the possible closer at position c, 8–38 tokens before
 
 ### Extraction, training and scoring
 
-The following command is for a GPU allocation **after** the fresh JSONL exists. Set the two paths to the actual new dataset and a new run root. The JSONL filename is the builder's convention. The new parent directory identifies the replication.
+Run the following command on a GPU allocation after the fresh JSONL passes its construction audit. Set the paths to the audited dataset and a new run root. Keep the audit with the run evidence to document the input checksum.
 
 ```bash
 source "$HOME/stsae_stage1/scripts/stage1_cook/env.sh"
 workshop_data=runs/workshop/rep01/data/structural_v1.jsonl
 workshop_root=runs/workshop/rep01
+workshop_audit="$workshop_root/data/audit.json"
+workshop_sha=$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["jsonl_sha256"])' "$workshop_audit")
 python -m stsae.measure.extract --behavior structural --input-file "$workshop_data" \
+  --expected-sha256 "$workshop_sha" --audit "$workshop_audit" \
   --run-id workshop-b --out-dir "$workshop_root/acts" --hooks 0,9 \
   --batch-size 32 --model-name "$MODEL_B_NAME" --model-revision "$MODEL_B_REV" --device cuda
 ```
