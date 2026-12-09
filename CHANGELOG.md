@@ -24,7 +24,8 @@ the tracked work (— means the PR had no linked issue).
 - 2026-11-26 — #45 — Pinned dataset and model provenance (repo, config, revision sha, split) in the cache manifest, copied it into every run's metrics.json, and made a mismatched `data.pin` refuse the cache at load. — Sagnik Chatterjee (PR #86)
 - 2026-12-01 — #28 — Applied the saved global threshold in evaluation and added gates for causal inference and missing thresholds. — Sagnik Chatterjee (PR #123)
 - Unreleased — #118 — Added audit-backed checksum overrides to the activation extraction CLI. — Sagnik Chatterjee
-- Unreleased — #29 — Checked K=1 identity on the fixed-scale region `G` and exposed the trained-pair gate in the evaluation CLI. — Sagnik Chatterjee
+- 2026-12-01 — #29 — Checked K=1 identity on the fixed-scale region `G` and exposed the trained-pair gate in the evaluation CLI. — Sagnik Chatterjee (PR #124)
+- Unreleased — #29, #118 — Restored the standing checks on `main`: a synthetic fixture that needs a final read now pins the frozen input sha instead of using an audited override, and the audited-override path gained the provenance gate it shipped without. — Sagnik Chatterjee
 - Unreleased — #31, #34 — Wrote `results/stage3/core.csv` from measured run metrics only, added the paired Conv-vs-BatchTopK contrast table, and added the Gemma-2-2B stretch config, its dimension assertion and its Unity job. — Sagnik Chatterjee
 - Unreleased — #117 — Pinned Unity BLAS threads and required readable, explicit structural blacklists. — Sagnik Chatterjee
 - Unreleased — #106 — Recorded the December 8 Stage 1 evidence snapshot, deferred claims, and remaining submission gates. — Sagnik Chatterjee

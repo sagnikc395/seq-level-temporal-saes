@@ -502,6 +502,60 @@ def test_e_man_manifest_fields_and_unknown(tiny_gptneox_model: torch.nn.Module, 
 
 
 
+def test_e_ovr_audited_override_claims_no_frozen_provenance(
+    tiny_gptneox_model: torch.nn.Module, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Gate E-OVR: an audited `--expected-sha256` override must not inherit the frozen
+    dataset's provenance (#118).
+
+    The five pinned fields describe the frozen file, so claiming them for a different
+    input would put an unverified dataset's identity in a manifest. Writing UNKNOWN
+    instead is what makes the runner's final mode refuse such a read.
+
+    known answer: extracting the frozen input records the table's provenance.
+    must fail: extracting an audited override records UNKNOWN for every pinned field
+    while keeping the input's true sha.
+    """
+    import stsae.measure.extract as extract_mod
+
+    jsonl_path = tmp_path / "structural.jsonl"
+    sha = make_synthetic_behavior_jsonl(jsonl_path, n_records=6, behavior="structural")
+    out_dir = tmp_path / "runs" / "acts"
+    pinned = ("source_repo", "config", "split", "revision", "built_utc")
+
+    # known answer: this file *is* the frozen input, so no override is involved.
+    monkeypatch.setitem(FROZEN_DATASET_SHA256, "structural", sha)
+    frozen = extract_activations(
+        behavior="structural",
+        hooks=[0],
+        run_id="run_eovr_frozen",
+        out_dir=out_dir,
+        batch_size=2,
+        input_file=jsonl_path,
+        model=tiny_gptneox_model,
+    )["dataset_provenance"]
+    expected = dict(extract_mod.get_dataset_provenance("structural"), jsonl_sha256=sha)
+    assert frozen == expected
+    assert "UNKNOWN" not in frozen.values()
+
+    # must fail: the same bytes, now an audited override of a different frozen constant.
+    monkeypatch.setitem(FROZEN_DATASET_SHA256, "structural", "0" * 64)
+    audited = extract_activations(
+        behavior="structural",
+        hooks=[0],
+        run_id="run_eovr_audited",
+        out_dir=out_dir,
+        batch_size=2,
+        input_file=jsonl_path,
+        model=tiny_gptneox_model,
+        expected_sha256=sha,
+    )["dataset_provenance"]
+    assert audited["jsonl_sha256"] == sha, "the override still records the input's true sha"
+    for k in pinned:
+        assert audited[k] == "UNKNOWN", k
+    assert audited != frozen
+
+
 def test_axbench_is_extractable_with_pinned_provenance_and_stays_out_of_the_freeze_table():
     """known answer: the control set has a pinned sha and no UNKNOWN provenance field, and the table the locked
     FREEZE files are compared against (run_behavior, final mode) is unchanged."""
