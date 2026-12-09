@@ -30,10 +30,15 @@ cd "$STSAE_REPO"
 
 N_TASKS=${SLURM_ARRAY_TASK_COUNT:-8}
 TOKENS=${STSAE_CACHE_TOKENS:-150000000}
-OUT="$STSAE_ACTS_ROOT/pythia160m-L8-$((TOKENS / 1000000))M"
+# The second-model cache (#34) is the same job with three variables changed, not
+# a second copy of this file: STSAE_CACHE_MODEL / _LAYER / _NAME.
+MODEL=${STSAE_CACHE_MODEL:-EleutherAI/pythia-160m}
+LAYER=${STSAE_CACHE_LAYER:-8}
+NAME=${STSAE_CACHE_NAME:-pythia160m-L8}
+OUT="$STSAE_ACTS_ROOT/${NAME}-$((TOKENS / 1000000))M"
 python -m stsae.cache_acts \
-  --model EleutherAI/pythia-160m \
-  --layer 8 \
+  --model "$MODEL" \
+  --layer "$LAYER" \
   --tokens "$TOKENS" \
   --window-len 256 \
   --out "$OUT" \

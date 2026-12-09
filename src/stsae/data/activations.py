@@ -673,15 +673,28 @@ def build_loader(cfg: dict, device: str, seed: int = 0):
     # three loader signatures, and nothing collides with data.model_name (#45).
     # Only `cached` has a cache to check it against; the other kinds drop it.
     pinned = dict(dcfg.pop("pin", None) or {})
+    # data.expect_d_model (#34): a second model's config must not silently train
+    # on the first model's activations. d comes from the data, so a config that
+    # names the wrong model is otherwise a run that trains fine and is not
+    # comparable to anything. Checked for all three kinds, in this one place.
+    expect_d_model = dcfg.pop("expect_d_model", None)
     dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
     if kind == "cached":
-        return CachedShardLoader(seed=seed, device=device, dtype=dtype, pinned=pinned, **dcfg)
-    if kind == "onthefly":
-        return OnTheFlyLoader(seed=seed, device=device, dtype=dtype, **dcfg)
-    if kind == "tensor":
+        loader = CachedShardLoader(seed=seed, device=device, dtype=dtype, pinned=pinned, **dcfg)
+    elif kind == "onthefly":
+        loader = OnTheFlyLoader(seed=seed, device=device, dtype=dtype, **dcfg)
+    elif kind == "tensor":
         acts = torch.load(dcfg.pop("path"), map_location="cpu")
-        return TensorLoader(acts, seed=seed, device=device, dtype=dtype, **dcfg)
-    raise ValueError(f"unknown data kind {kind!r}")
+        loader = TensorLoader(acts, seed=seed, device=device, dtype=dtype, **dcfg)
+    else:
+        raise ValueError(f"unknown data kind {kind!r}")
+    if expect_d_model is not None and loader.d_model != expect_d_model:
+        raise ValueError(
+            f"data.expect_d_model={expect_d_model} but the {kind} source has "
+            f"d_model={loader.d_model}: this config and this activation source are for "
+            f"different models (#34)"
+        )
+    return loader
 
 
 if __name__ == "__main__":

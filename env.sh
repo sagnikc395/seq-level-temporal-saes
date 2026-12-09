@@ -11,6 +11,11 @@ export STSAE_ACTS_ROOT="${STSAE_ROOT}/acts"
 export STSAE_ACTS="${STSAE_ACTS_ROOT}/pythia160m-L8-150M"       # Stage 3 grid (#30)
 export STSAE_ACTS_50M="${STSAE_ACTS_ROOT}/pythia160m-L8-50M"    # Stage 1 epiplexity go/no-go (#16)
 export STSAE_RESULTS="${STSAE_ROOT}/results"
+# Second model (#34, stretch). Its own cache and its OWN results root: one
+# results/ per model, because results/stage3/core.csv has no model column and a
+# mixed root would pair a Gemma run against a Pythia one in the contrast table.
+export STSAE_ACTS_GEMMA="${STSAE_ACTS_ROOT}/gemma2-2b-L12-37M"
+export STSAE_RESULTS_GEMMA="${STSAE_ROOT}/results-gemma"
 export STSAE_CKPT_ROOT="${STSAE_ROOT}/ckpt"
 export STSAE_LOGS="${STSAE_ROOT}/logs"
 export STSAE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

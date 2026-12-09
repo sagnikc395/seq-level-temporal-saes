@@ -1,0 +1,40 @@
+# Stretch (#34): the same comparison on a larger model, Gemma-2-2B layer 12.
+#
+# Explicitly a stretch row -- it does not block the paper, and if compute is
+# short it is cut before a seed is cut. It differs from configs/base.yaml in
+# exactly four things: the model (via the cache it reads and the pin), the
+# layer, d, and the token budget. Everything else -- the accounting rules, G,
+# the write budget, the matching sentinels -- is inherited, because a second
+# model is only a robustness check if the accounting is identical.
+#
+#   python -m stsae.train --config configs/gemma.yaml \
+#     --results "$STSAE_RESULTS" --set data.root="$STSAE_ACTS_GEMMA"
+#
+# The two traps this file is written against:
+#   d -- `data.expect_d_model` is asserted against the activation source at
+#        load, so pointing this config at the Pythia cache (d=768) raises
+#        instead of training a perfectly healthy, incomparable run.
+#   c -- `scale_c: null` means "the c measured for THIS cache at cache time".
+#        Never copy Pythia's number here; XConvention's norm check would catch
+#        it, but after the fact.
+
+extends: base.yaml
+
+# results/stage3/core.csv has no model column (the schema is frozen, #6), so the
+# model is recorded where a frozen column can carry it: the run_id. Every run
+# from this config is `<arm>-K<K>-M<M>-k<k>-s<seed>-gemma`.
+tag: gemma
+
+data:
+  root: acts/gemma2-2b-L12-37M
+  layer: 12
+  expect_d_model: 2304        # Gemma-2-2B hidden size; Pythia-160M is 768
+  scale_c: null               # measured at cache time for this cache
+  pin:
+    model_name: google/gemma-2-2b
+
+train:
+  # A quarter of the Pythia budget: d is 3x and the model is 13x, so 150M
+  # tokens of Gemma activations is ~690 GB of cache. The point of this row is
+  # the K=1 identity gate plus one Conv-SAE K, not a second full sweep.
+  total_tokens: 37500000
