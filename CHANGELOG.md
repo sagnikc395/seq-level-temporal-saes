@@ -22,3 +22,4 @@ the tracked work (— means the PR had no linked issue).
 - Unreleased — #118 — Added audit-backed checksum overrides to the activation extraction CLI. — Sagnik Chatterjee
 - Unreleased — #29 — Checked K=1 identity on the fixed-scale region `G` and exposed the trained-pair gate in the evaluation CLI. — Sagnik Chatterjee
 - Unreleased — #31, #34 — Wrote `results/stage3/core.csv` from measured run metrics only, added the paired Conv-vs-BatchTopK contrast table, and added the Gemma-2-2B stretch config, its dimension assertion and its Unity job. — Sagnik Chatterjee
+- Unreleased — #117 — Pinned Unity BLAS threads and required readable, explicit structural blacklists. — Sagnik Chatterjee

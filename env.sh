@@ -53,5 +53,7 @@ export WANDB_DIR="${STSAE_ROOT}/wandb"
 export HF_HOME="${STSAE_ROOT}/hf"
 export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-0}"
 export TOKENIZERS_PARALLELISM=false
+# Stage 1's small probe fits and calibration require single-threaded BLAS.
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 echo "[env.sh] STSAE_ROOT=$STSAE_ROOT  python=$(python -V 2>&1)"
