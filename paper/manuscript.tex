@@ -1,18 +1,35 @@
-\documentclass{article}
-\usepackage[margin=1in]{geometry}
-\usepackage[authoryear,round]{natbib}
-\usepackage{url}
+\documentclass[11pt]{article}
+
+% acl.sty and acl_natbib.bst are unchanged from acl-org/acl-style-files
+% at d5adc823ff0f80f98c80405ca0ab66c68e684409.
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{placeins}
 
 \title{When Does a Four-Token Probe Help?}
 \author{}
-\date{}
 
 \begin{document}
 \maketitle
+
+\begin{abstract}
+We test whether a linear probe benefits from reading four successive
+Pythia-160M activations when predicting whether a delimiter remains open.
+The archived control-adjusted comparison leaves the pre-registered
+hypothesis inconclusive. On a fresh set of structural minimal pairs, the
+probe that shares weights across positions outperforms the probe that
+fits separate weights. This result concerns linear readout on the
+structural task. Testing whether different intervention sites matter
+requires a matched generation experiment.
+\end{abstract}
+
 \input{introduction}
 \input{related.tex}
 
 \input{stage1}
-\bibliographystyle{plainnat}
+\FloatBarrier
 \bibliography{related}
 \end{document}

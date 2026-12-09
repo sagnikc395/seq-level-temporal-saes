@@ -29,9 +29,11 @@ Let \(x_t\) be the residual-stream activation at token position \(t\) and
 \(y_t\) the label of interest. For a window ending at \(t\), define the raw
 gain in held-out AUROC \(A\) as
 \[
-  \Delta_K(y) = A(g_{\mathrm{win}}(x_{t-K+1:t}))
-    - A(g_{\mathrm{single}}(x_{t-\tau^*})),
-  \qquad 0 \leq \tau^* < K .
+  \begin{aligned}
+    \Delta_K(y) &= A(g_{\mathrm{win}}(x_{t-K+1:t})) \\
+      &\quad - A(g_{\mathrm{single}}(x_{t-\tau^*})),
+      \qquad 0 \leq \tau^* < K .
+  \end{aligned}
 \]
 We choose the single-position offset \(\tau^*\) on the selection split.
 The window reader sees \(K\) times as many inputs. The matched control
@@ -55,7 +57,7 @@ Table~\ref{tab:hypotheses} summarizes the original project tests at \(K=4\).
 The primary H2 and H4 interpretation is conditional on H1 support for
 entity identity. H2--H4 are proposed tests for future experiments.
 
-\begin{table}[htbp]
+\begin{table*}[t]
 \centering
 \small
 \begin{tabular}{@{}p{0.17\linewidth}p{0.78\linewidth}@{}}
@@ -84,4 +86,4 @@ H4. Discovery
 \end{tabular}
 \caption{Pre-registered comparisons and criteria for support.}
 \label{tab:hypotheses}
-\end{table}
+\end{table*}
