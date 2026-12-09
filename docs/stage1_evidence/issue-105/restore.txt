@@ -1,0 +1,16 @@
+GitHub backup commit: 6c2e0392ea325e404025986bcf970ed9b0c9a13e
+Restored with git archive into a new empty directory.
+Checksum check: 85/85 files OK.
+$ uv run --no-project --python <system-python> python analysis/workshop_numbers.py --out restored_numbers.tex
+wrote 132 values -> restored_numbers.tex
+Regenerated Stage 1 value macros match the restored copy byte for byte.
+Restored shared-minus-separate AUROC: +0.0177 [0.0084, 0.0270]
+Ledger validation: 62 historical rows rejected for missing fields.
+line 2 (s1-gap-v1_20261109): missing job_id, input_hash, exit_status, elapsed_seconds
+line 3 (s1-gap-v1_20261109_dd): missing job_id, code_hash, input_hash, exit_status, elapsed_seconds
+Verified 1 complete attempt records
+line 2 (synthetic validator check): missing code_hash
+line 2 (synthetic validator check): missing output_path
+Tampered restore: docs/workshop_results/paired.json: FAILED (nonzero exit)
+Side-branch backup commit: d57c3d69d04141f115eb253761d679d4ea3e0e10
+Independent side-branch restore: 24/24 SHA-256 checks OK.
