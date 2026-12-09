@@ -24,14 +24,28 @@ from stsae.measure.behaviors.structural import (
     BASE_T_MAX,
     BASE_T_MIN,
     WINDOW_LEN,
+    build_dataset,
     find_structural_pair,
     get_excluded_token_ids,
     is_contraction,
     is_plain_word,
+    load_blacklists,
     mined_split,
     synthetic_split,
     verify_tokens,
 )
+
+
+def test_build_requires_readable_blacklists(tmp_path):
+    existing = tmp_path / "existing.hashes"
+    existing.write_text("abc\n\nabc\ndef\n", encoding="utf-8")
+    assert load_blacklists([str(existing)]) == {"abc", "def"}
+
+    missing = tmp_path / "missing.hashes"
+    out = tmp_path / "out"
+    with pytest.raises(FileNotFoundError, match="missing.hashes"):
+        build_dataset(blacklist_paths=[str(existing), str(missing)], output_dir=str(out))
+    assert not out.exists()
 
 
 @pytest.fixture(scope="session")

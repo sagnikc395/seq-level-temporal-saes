@@ -103,13 +103,12 @@ def verify_tokens(tok: AutoTokenizer) -> dict[str, tuple[int, int]]:
 def load_blacklists(paths: list[str]) -> set[str]:
     """Load union of blacklist document hashes from specified paths."""
     skip_hashes = set()
-    for p in paths:
-        if os.path.exists(p):
-            with open(p) as f:
-                for line in f:
-                    h = line.strip()
-                    if h:
-                        skip_hashes.add(h)
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                h = line.strip()
+                if h:
+                    skip_hashes.add(h)
     return skip_hashes
 
 
@@ -313,26 +312,23 @@ def build_dataset(
     target_pairs_per_sub: int = TARGET_PAIRS_PER_SUB,
     max_scan_bytes: int = SCAN_CAP_BYTES,
     output_dir: str = "data/behaviors",
-    blacklist_paths: list[str] | None = None,
+    *,
+    blacklist_paths: list[str],
     doc_iter: Iterator[dict] | None = None,
 ) -> dict[str, Any]:
     """Build the real structural_v1 dataset for ticket #8 (structural commitments).
     Emits data/behaviors/structural_v1.jsonl and data/behaviors/structural_v1.hashes.txt.
     """
+    if not blacklist_paths:
+        raise ValueError("At least one blacklist path is required")
+    skip_hashes = load_blacklists(blacklist_paths)
+    print(f"[Structural v1] Loaded {len(skip_hashes)} blacklisted hashes to skip.")
+
     if tok is None:
         tok = AutoTokenizer.from_pretrained("EleutherAI/pythia-160m")
 
     token_pairs = verify_tokens(tok)
     excluded_tokens = get_excluded_token_ids(tok)
-
-    if blacklist_paths is None:
-        blacklist_paths = [
-            "/Users/danny/Downloads/conv-sae-pilot/pilot_stage1/blacklist_hashes.txt",
-            "data/behaviors/multitoken_entity_v2.hashes.txt",
-            "data/behaviors/multitoken_entity.v1.hashes.txt",
-        ]
-    skip_hashes = load_blacklists(blacklist_paths)
-    print(f"[Structural v1] Loaded {len(skip_hashes)} blacklisted hashes to skip.")
 
     os.makedirs(output_dir, exist_ok=True)
     jsonl_path = os.path.join(output_dir, "structural_v1.jsonl")
@@ -739,6 +735,7 @@ def main():
     parser.add_argument("--max-scan-bytes", type=int, default=SCAN_CAP_BYTES)
     parser.add_argument("--output-dir", type=str, default="data/behaviors")
     parser.add_argument("--sanity-only", action="store_true", help="Run sanity probes only on existing jsonl")
+    parser.add_argument("--blacklist", action="append", help="Document hash file to exclude (repeat for each file)")
     args = parser.parse_args()
 
     jsonl_path = os.path.join(args.output_dir, "structural_v1.jsonl")
@@ -746,6 +743,8 @@ def main():
     if args.sanity_only:
         run_sanity_probes(jsonl_path, seed=args.seed)
         return
+    if not args.blacklist:
+        parser.error("--blacklist is required when building a dataset")
 
     # Build dataset
     res = build_dataset(
@@ -753,6 +752,7 @@ def main():
         target_pairs_per_sub=args.target_pairs_per_sub,
         max_scan_bytes=args.max_scan_bytes,
         output_dir=args.output_dir,
+        blacklist_paths=args.blacklist,
     )
 
     # Freeze: compute SHA256 before sanity probes
