@@ -16,7 +16,7 @@
 #   NO_PREFLIGHT=1    skip scripts/slurm/preflight.sh
 #   PRINT_ONLY=1      show the sbatch commands, submit nothing
 #   DEPEND=<jobid>    start only after that job succeeds
-#   CHAIN_EVAL=1      queue 20_eval_core.sbatch + 30_tables.sbatch afterwards
+#   CHAIN_EVAL=1      queue 20_eval_core.sbatch + 30_tables.sbatch + 35_sync.sbatch afterwards
 #   STSAE_PARTITION=gpu          not gpu-preempt (no requeue, longer queue wait)
 #   STSAE_THROTTLE=4             max concurrent array tasks (default 8)
 #   STSAE_MEM / STSAE_TIME       override the ladder for every row in this submit
@@ -170,6 +170,11 @@ if [[ -n "${CHAIN_EVAL:-}" && ${#IDS[@]} -gt 0 ]]; then
        --partition="$STSAE_PARTITION_CPU" --job-name="stsae-tables" \
        -o "$EV_LOGS/%x-%j.out" "$HERE/30_tables.sbatch")
   echo "-- tables: $TB (after $EV)"
+  # Scratch is purged on a schedule; this is what survives it (#54).
+  SY=$(sbatch --parsable "${COMMON[@]+"${COMMON[@]}"}" --dependency="afterok:$TB" --kill-on-invalid-dep=yes \
+       --partition="$STSAE_PARTITION_CPU" --job-name="stsae-sync" \
+       -o "$EV_LOGS/%x-%j.out" "$HERE/35_sync.sbatch")
+  echo "-- sync: $SY (after $TB)"
 fi
 
 echo

@@ -28,3 +28,4 @@ the tracked work (— means the PR had no linked issue).
 - Unreleased — #31, #34 — Wrote `results/stage3/core.csv` from measured run metrics only, added the paired Conv-vs-BatchTopK contrast table, and added the Gemma-2-2B stretch config, its dimension assertion and its Unity job. — Sagnik Chatterjee
 - Unreleased — #117 — Pinned Unity BLAS threads and required readable, explicit structural blacklists. — Sagnik Chatterjee
 - Unreleased — #106 — Recorded the December 8 Stage 1 evidence snapshot, deferred claims, and remaining submission gates. — Sagnik Chatterjee
+- Unreleased — #54 — Copied the three frozen files of every run off scratch at the end of the pipeline, recorded the purge policy and the durable path in `env.sh`, and gated the restore. — Sagnik Chatterjee
