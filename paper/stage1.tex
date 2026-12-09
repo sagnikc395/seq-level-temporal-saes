@@ -2,7 +2,6 @@
 % Every result is a value macro written by analysis/workshop_numbers.py into stage1_numbers.tex; no value is typed here.
 % Not in this section, by design of the workshop plan (PENDING.md): lag lift, the context-correction replication and the epiplexity verdict (follow-up work).
 % Open against the issue text: the AxBench negative control (#10, PR #94) was run after this draft; the table does not list it yet.
-% Needs a LaTeX toolchain to compile; none is installed where this was drafted, so it has not been compiled.
 \input{stage1_numbers}
 
 \section{When does a four-token reader help? Measurement on Pythia-160M}
@@ -40,7 +39,7 @@ the separate reader \val{fresh-separate} and the single reader \val{fresh-single
 The primary contrast is \val{fresh-shsep} \val{fresh-shsep-ci}, close to the \val{arch-dd-shsep} \val{arch-dd-shsep-ci} measured on the original sample.
 The selected single offset is $\tau^*=\val{fresh-tau}$, the edge of the allowed range, as it was on the original sample.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \begin{tabular}{lrrr}
@@ -59,13 +58,13 @@ Shared $-$ single        & ---                    & ---                     & \v
 \caption{Held-out AUROC at layer 8 on the structural task. ``Original'' is the sample used for the registered analysis (\val{arch-dd-n} examples);
 ``fresh'' is a new sample with no document in common with it. The standard model is reported only on the original sample.}
 \label{tab:stage1-main}
-\end{table}
+\end{table*}
 
 \paragraph{Strata.}
 Table~\ref{tab:stage1-strata} splits the fresh result by delimiter type and by the distance from the candidate closer to the readout.
 The primary contrast has the same sign in both delimiter types and in all three distance bins, but its interval spans zero for distances of 16 to 23 tokens.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \begin{tabular}{lrrrr}
@@ -81,7 +80,7 @@ Distance 24 to 38 & \val{st-distance-24-38-n}         & \val{st-distance-24-38-s
 \end{tabular}
 \caption{Fresh sample, by delimiter type and by distance (in tokens) from the candidate closer to the readout. Every stratum has at least 150 records.}
 \label{tab:stage1-strata}
-\end{table}
+\end{table*}
 
 % TODO(#98): this subsection and the next are withheld. Their prose mislabels the no-gain cell, reads the offset at zero gain as attenuation,
 % over-reads the shared-minus-separate contrast, and the table pools two pilot runs. See docs/stage1_evidence/issue-96/RESULT.md.
