@@ -38,9 +38,30 @@ on another person.
 
 ## Cluster (Unity / SLURM)
 
-`source env.sh` first — it is the single shared environment (modules, the uv
+`source env.sh` for the shared launchers below. It sets modules, the uv
 venv on `/work`, `WANDB_MODE=offline`, the `STSAE_*` paths, and the slurm knobs
-below). Then pick one of three levels.
+below.
+
+### Pythia pilot with repository-only write access
+
+From the Unity checkout, prepare the local environment on a network-enabled
+node if `.venv` is missing. The pilot launcher uses this environment directly.
+
+```bash
+mkdir -p .cache/tmp logs/train
+UV_PROJECT_ENVIRONMENT="$PWD/.venv" UV_CACHE_DIR="$PWD/.cache/uv" \
+  UV_PYTHON_INSTALL_DIR="$PWD/.cache/uv-python" TMPDIR="$PWD/.cache/tmp" \
+  uv sync --locked --extra cluster --link-mode=copy
+
+PILOT_ACTS="$PWD/path/to/verified-hook9-cache" \
+  sbatch scripts/slurm/91_pythia_pilot.sbatch
+```
+
+Pass `--account` to `sbatch` if your Unity user requires an explicit account.
+To build a small cache in the job, set `PILOT_TEXT` to a staged Pile train JSONL
+file and `PILOT_DATASET_REVISION` to its upstream commit SHA in place of
+`PILOT_ACTS`. Stage the pinned Pythia snapshot in `.cache/huggingface` first.
+Outputs go to `results/pilot/<job-id>/` and the job log goes to `logs/train/`.
 
 ### 1. The whole thing as one dependency chain
 
