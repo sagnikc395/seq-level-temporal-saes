@@ -51,10 +51,13 @@ sbatch scripts/slurm/91_pythia_pilot.sbatch
 ```
 
 The CPU setup job uses a verified hook-9 cache at `.cache/pythia-pilot-acts/`
-or reuses a cache from `results/pilot/*/acts/`. If there is no cache, stage the
-Pile training JSONL at `data/pile-pilot.jsonl` and put its upstream commit SHA
-in `data/pile-pilot.revision`. The CPU job stages the pinned Pythia snapshot
-for that path. To override the input paths, set `PILOT_ACTS` or set
+or reuses a cache from `results/pilot/*/acts/`. With neither a cache nor staged
+JSONL, it stages the pinned Pythia snapshot and streams about 2M tokens from
+the pinned Pile training shard `train/00.jsonl.zst` into
+`.cache/pile-pilot-<setup-job-id>.jsonl` using `curl` and `zstd`. The GPU job
+builds the activation cache under `results/pilot/<gpu-job-id>/acts/`.
+To provide your own data, use `data/pile-pilot.jsonl` and
+`data/pile-pilot.revision` (its upstream commit SHA), or set `PILOT_ACTS` or
 `PILOT_TEXT` with `PILOT_DATASET_REVISION`.
 
 If your account needs to be explicit, put `--account=YOUR_ACCOUNT` before the

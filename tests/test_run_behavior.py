@@ -104,6 +104,18 @@ def make_valid_freeze_data(
     }
 
 
+def freeze_synthetic_input(monkeypatch: pytest.MonkeyPatch, behavior: str, sha: str) -> None:
+    """Make a synthetic fixture stand in for the *frozen* input, not an audited override.
+
+    `extract_activations` records the real dataset provenance only when the input
+    sha equals the frozen one; an audited `--expected-sha256` override is written
+    as all-UNKNOWN on purpose (#118), and final mode refuses UNKNOWN provenance.
+    A test that needs a final read therefore has to pin the frozen sha, because
+    an override can never produce one. See test_extract.py's E-OVR gate.
+    """
+    monkeypatch.setitem(FROZEN_DATASET_SHA256, behavior, sha)
+
+
 def make_synthetic_jsonl_dataset(
     path: Path,
     behavior: str,
@@ -395,10 +407,11 @@ def test_r3_final_mode_refusal_missing_freeze_yaml(tiny_model: torch.nn.Module, 
         )
 
 
-def test_r3_final_mode_refusal_dirty_working_tree(tiny_model: torch.nn.Module, tmp_path: Path):
+def test_r3_final_mode_refusal_dirty_working_tree(tiny_model: torch.nn.Module, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """MUST-FAIL: final mode refuses when git status check indicates dirty working tree."""
     data_path = tmp_path / "data.jsonl"
     sha = make_synthetic_jsonl_dataset(data_path, "structural", n_pairs_per_split=4)
+    freeze_synthetic_input(monkeypatch, "structural", sha)
     out_dir = tmp_path / "acts"
 
     extract_activations(
@@ -409,7 +422,6 @@ def test_r3_final_mode_refusal_dirty_working_tree(tiny_model: torch.nn.Module, t
         batch_size=4,
         input_file=data_path,
         model=tiny_model,
-        expected_sha256=sha,
     )
 
     acts_dir = out_dir / "run_f2" / "structural"
@@ -437,10 +449,11 @@ def test_r3_final_mode_refusal_dirty_working_tree(tiny_model: torch.nn.Module, t
             )
 
 
-def test_r3_final_mode_refusal_existing_test_read(tiny_model: torch.nn.Module, tmp_path: Path):
+def test_r3_final_mode_refusal_existing_test_read(tiny_model: torch.nn.Module, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """MUST-FAIL: final mode refuses when runs/<run_id>/TEST_READ already exists."""
     data_path = tmp_path / "data.jsonl"
     sha = make_synthetic_jsonl_dataset(data_path, "structural", n_pairs_per_split=4)
+    freeze_synthetic_input(monkeypatch, "structural", sha)
     out_dir = tmp_path / "acts"
 
     extract_activations(
@@ -451,7 +464,6 @@ def test_r3_final_mode_refusal_existing_test_read(tiny_model: torch.nn.Module, t
         batch_size=4,
         input_file=data_path,
         model=tiny_model,
-        expected_sha256=sha,
     )
 
     acts_dir = out_dir / "run_f3" / "structural"
@@ -533,7 +545,7 @@ def test_r3_final_mode_refusal_manifest_freeze_mismatch(tiny_model: torch.nn.Mod
 # ============================================================================
 
 
-def test_r4_end_to_end_extractor_runner_final_gap(tiny_model: torch.nn.Module, tmp_path: Path):
+def test_r4_end_to_end_extractor_runner_final_gap(tiny_model: torch.nn.Module, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """R4: Complete integration pipeline on tiny synthetic fixtures for two behaviors:
 
     1. Extractor generates float32 arrays and manifest.
@@ -548,7 +560,9 @@ def test_r4_end_to_end_extractor_runner_final_gap(tiny_model: torch.nn.Module, t
     data_ent = tmp_path / "entities.jsonl"
 
     sha_str = make_synthetic_jsonl_dataset(data_str, "structural", n_pairs_per_split=6, seed=42)
+    freeze_synthetic_input(monkeypatch, "structural", sha_str)
     sha_ent = make_synthetic_jsonl_dataset(data_ent, "entities", n_pairs_per_split=6, seed=43)
+    freeze_synthetic_input(monkeypatch, "entities", sha_ent)
 
     # 1. Extractor for structural and entities
     extract_activations(
@@ -559,7 +573,6 @@ def test_r4_end_to_end_extractor_runner_final_gap(tiny_model: torch.nn.Module, t
         batch_size=4,
         input_file=data_str,
         model=tiny_model,
-        expected_sha256=sha_str,
     )
     extract_activations(
         behavior="entities",
@@ -569,7 +582,6 @@ def test_r4_end_to_end_extractor_runner_final_gap(tiny_model: torch.nn.Module, t
         batch_size=4,
         input_file=data_ent,
         model=tiny_model,
-        expected_sha256=sha_ent,
     )
 
     acts_dir_str = acts_dir / "run_acts_str" / "structural"
@@ -827,6 +839,7 @@ def test_r_git_runner_final_mode_git_fail_closed(tiny_model: torch.nn.Module, mo
     # Set up valid manifest and FREEZE so it reaches git clean check
     data_path = tmp_path / "data.jsonl"
     sha = make_synthetic_jsonl_dataset(data_path, "structural", n_pairs_per_split=4)
+    freeze_synthetic_input(monkeypatch, "structural", sha)
     out_dir = tmp_path / "acts"
 
     extract_activations(
@@ -837,7 +850,6 @@ def test_r_git_runner_final_mode_git_fail_closed(tiny_model: torch.nn.Module, mo
         batch_size=4,
         input_file=data_path,
         model=tiny_model,
-        expected_sha256=sha,
     )
     acts_dir = out_dir / "run_git_test" / "structural"
 
@@ -963,13 +975,14 @@ def test_r_drop_position_filter_unit_dropping(tmp_path: Path):
     assert res_ls.drop_stats["dropped_units"] == 0
 
 
-def test_r_prov_metrics_provenance_and_freeze_mismatch(tiny_model: torch.nn.Module, tmp_path: Path):
+def test_r_prov_metrics_provenance_and_freeze_mismatch(tiny_model: torch.nn.Module, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """Gate R-PROV:
     - metrics.json written with provenance in final mode.
     - Mismatch between manifest and FREEZE refuses.
     """
     data_path = tmp_path / "data.jsonl"
     sha = make_synthetic_jsonl_dataset(data_path, "structural", n_pairs_per_split=6)
+    freeze_synthetic_input(monkeypatch, "structural", sha)
     out_dir = tmp_path / "acts"
     runs_dir = tmp_path / "runs"
 
@@ -981,7 +994,6 @@ def test_r_prov_metrics_provenance_and_freeze_mismatch(tiny_model: torch.nn.Modu
         batch_size=4,
         input_file=data_path,
         model=tiny_model,
-        expected_sha256=sha,
     )
     acts_dir = out_dir / "run_prov_test" / "structural"
 
@@ -1123,7 +1135,7 @@ def test_e_man_runner_final_mode_refuses_unknown_provenance(tiny_model: torch.nn
             )
 
 
-def test_r_layers_descriptive_sweeps_and_byte_identical_verdict(tiny_model: torch.nn.Module, tmp_path: Path):
+def test_r_layers_descriptive_sweeps_and_byte_identical_verdict(tiny_model: torch.nn.Module, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """Gate R-LAYERS:
     - A fixture run with 4 hooks writes one TEST_READ and a test_metadata.json containing all four sweeps.
     - A second final run is refused.
@@ -1135,7 +1147,9 @@ def test_r_layers_descriptive_sweeps_and_byte_identical_verdict(tiny_model: torc
     data_str = tmp_path / "structural.jsonl"
     data_ent = tmp_path / "entities.jsonl"
     sha_str = make_synthetic_jsonl_dataset(data_str, "structural", n_pairs_per_split=6, seed=42)
+    freeze_synthetic_input(monkeypatch, "structural", sha_str)
     sha_ent = make_synthetic_jsonl_dataset(data_ent, "entities", n_pairs_per_split=6, seed=43)
+    freeze_synthetic_input(monkeypatch, "entities", sha_ent)
 
     extract_activations(
         behavior="structural",
@@ -1145,7 +1159,6 @@ def test_r_layers_descriptive_sweeps_and_byte_identical_verdict(tiny_model: torc
         batch_size=4,
         input_file=data_str,
         model=tiny_model,
-        expected_sha256=sha_str,
     )
     extract_activations(
         behavior="entities",
@@ -1155,7 +1168,6 @@ def test_r_layers_descriptive_sweeps_and_byte_identical_verdict(tiny_model: torc
         batch_size=4,
         input_file=data_ent,
         model=tiny_model,
-        expected_sha256=sha_ent,
     )
 
     acts_dir_str = acts_dir / "run_rlayers_str" / "structural"
