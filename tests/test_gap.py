@@ -140,12 +140,14 @@ def make_behavior_test_metadata(
     select_aurocs_map: dict[str, dict[str, float]] = {}
     select_aurocs_by_tau_map: dict[str, dict[str, float]] = {}
 
-    for layer in ("L8", "L0"):
+    # A per-layer offset, not hash(layer): str hashing is salted per process, so
+    # the synthetic scores -- and test_g9_determinism -- changed run to run.
+    for layer_index, layer in enumerate(("L8", "L0")):
         t_star = 0 if layer == "L8" else 0
         tau_star_map[layer] = t_star
         delta = 0.8 if (behavior in ("entities", "structural") and layer == "L8") else 0.4
         sw_scores = make_synthetic_sweep_scores(
-            np.asarray(y), delta=delta, seed=seed + hash(layer) % 10000, tau_star=t_star
+            np.asarray(y), delta=delta, seed=seed + 1000 * layer_index, tau_star=t_star
         )
         scores[layer] = sw_scores
         converged_map[layer] = {p: True for p in sw_scores}
