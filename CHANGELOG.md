@@ -3,6 +3,8 @@
 One entry per merged pull request. Dates are merge dates; issue numbers refer to
 the tracked work (— means the PR had no linked issue).
 
+- Unreleased — #21 — Implemented the α sweep and the success–coherence AUC (trapezoid of judge success over the shared α grid, normalised to [0,1]), with refusals for a single operating point, mismatched α grids, mismatched completion sets and a missing clean point; replaced the per-process `hash(layer)` seed in `tests/test_gap.py`; rewrote `PENDING.md` around running the remaining experiments on Unity. — Sagnik Chatterjee
+
 - Unreleased — — — Moved shared Unity setup into the Slurm launchers and removed the root environment script. — Sagnik Chatterjee
 
 - Unreleased — #105 — Backfilled the run ledger from available records and verified restoration of the compact GitHub evidence. — Sagnik Chatterjee
