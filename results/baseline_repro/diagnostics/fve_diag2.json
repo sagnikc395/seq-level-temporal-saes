@@ -1,0 +1,42 @@
+{
+ "bt16k-batchtopk-s1-b500M": {
+  "pooled_all": 0.9166157442371899,
+  "pooled_prefix127": 0.9437364085460531,
+  "pooled_G": 0.8854817909690498,
+  "tsae_per_ctx_prefix127": 0.9361305659792075,
+  "tsae_per_ctx_all": 0.9106429516493032,
+  "tsae_per_ctx_G": 0.8575203986062357
+ },
+ "bt16k-tsae-s2-b500M": {
+  "pooled_all": 0.9163280091451909,
+  "pooled_prefix127": 0.9433136533301597,
+  "pooled_G": 0.8855450910282454,
+  "tsae_per_ctx_prefix127": 0.9354445409262553,
+  "tsae_per_ctx_all": 0.9101013788798203,
+  "tsae_per_ctx_G": 0.8572744434544196
+ },
+ "bt16k-batchtopk-s0-b150M": {
+  "pooled_all": 0.9122020224399912,
+  "pooled_prefix127": 0.9407660573630382,
+  "pooled_G": 0.8794418009923703,
+  "tsae_per_ctx_prefix127": 0.9324306688892344,
+  "tsae_per_ctx_all": 0.9055069821576277,
+  "tsae_per_ctx_G": 0.8494290428546568
+ },
+ "bt16k-batchtopk-s0-b50M": {
+  "pooled_all": 0.8995977691448249,
+  "pooled_prefix127": 0.9323191941762548,
+  "pooled_G": 0.8620169550693252,
+  "tsae_per_ctx_prefix127": 0.9234947139630094,
+  "tsae_per_ctx_all": 0.8929348910848299,
+  "tsae_per_ctx_G": 0.8292094593246778
+ },
+ "bt16k-batchtopk-s0-b50M-hs8": {
+  "pooled_all": 0.9189489109170176,
+  "pooled_prefix127": 0.9457908110226074,
+  "pooled_G": 0.8848307547562144,
+  "tsae_per_ctx_prefix127": 0.9343682818580419,
+  "tsae_per_ctx_all": 0.9108068734252205,
+  "tsae_per_ctx_G": 0.8499507123293976
+ }
+}
