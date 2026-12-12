@@ -105,6 +105,24 @@ overwrites an earlier one, and a run with `git_sha` `unknown` or a dummy run is 
 | `final_gap` | num | yes | S2 (descriptive): `1 - L_f,natural / L_f,shuffled`, per pair | #16 |
 | `git_sha` | txt | no | provenance | #6 |
 
+## `results/stage1/context_correction.csv`
+
+One row per SAE run, variant and lag. `ci_lo`/`ci_hi` bound `error_removed`
+over evaluation documents. A variant written `a - b` is the difference between
+two variants with the same weight count.
+
+| Column | Type | Required | Meaning | Ticket |
+|---|---|---|---|---|
+| `run_id` | txt | yes | the `results/<run_id>/` of the token-level SAE | #15 |
+| `variant` | txt | yes | diagonal, pairs, their controls and differences | #15 |
+| `lag` | num | yes | lag in tokens | #15 |
+| `n_weights` | num | yes | fitted correction weights | #15 |
+| `error_removed` | num | yes | `1 − SSE_ctx / SSE_base`, or a difference of two | #15 |
+| `ci_lo` | num | yes | 2.5% bootstrap bound | #15 |
+| `ci_hi` | num | yes | 97.5% bootstrap bound | #15 |
+| `hs_index` | num | yes | `hidden_states` index the activations were read at | #15 |
+| `git_sha` | txt | yes | provenance | #6 |
+
 ## `results/stage2/arms.csv`
 
 | Column | Type | Required | Meaning | Ticket |
