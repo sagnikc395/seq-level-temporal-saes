@@ -1,0 +1,3 @@
+run_id,variant,lag,n_weights,error_removed,ci_lo,ci_hi,hs_index,git_sha
+example,diagonal,1,16384,,,,,example
+example,pairs,1,0,,,,,example

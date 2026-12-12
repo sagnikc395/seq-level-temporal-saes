@@ -21,7 +21,8 @@ no runtime has been measured.  The token budget and the first timing go in the P
 Parameters below were fixed before any real run (there is no real 16k-atom run yet); changing them after one is an amendment.
 Q_FDR = 0.10 is the level PREREGISTRATION.md section 7.3 sets for secondaries; its families do not include lag lift, so the family above is defined here.
 The null does not separate order from co-persistence: two features that stay on together for 20 tokens have lift far above the null in both
-directions (C_ij ~ C_ji).  ``lift_ji`` is reported beside every pair so that can be seen; whether to require asymmetry is the Stage 1 owner's call (#15).
+directions (C_ij ~ C_ji).  ``lift_ji`` is reported beside every pair so that can be seen; ``ordered_pairs`` (#15) keeps only pairs whose direction is supported by a conditional sign test.
+Its thresholds (q 0.10, at least 10 co-occurrences, lift ratio 2) are proposals until recorded as an amendment in PREREGISTRATION.md, and must be recorded before any real 16k run.
 
 shortcut: batches are densified per batch (bool [B, L, M] -> int32 sparse); upgrade: build the CSR from the active indices if B*L*M is too large.
 shortcut: ``MIN_MARGINAL`` leaves rare features untested; upgrade: lower it when the 16k run has more tokens.
@@ -33,7 +34,7 @@ from typing import Callable, Iterable
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.stats import poisson
+from scipy.stats import binom, poisson
 
 from stsae.positions import burn_in_mask
 
@@ -108,7 +109,7 @@ def lag_lift(batches: Batches, M: int, tau: int) -> dict:
     with np.errstate(divide="ignore", invalid="ignore"):
         lift_ji = (rev / ni[j]) / (nj[i] / P)               # nan if the reverse feature never fires at a valid t
     family = int(elig_i.sum() * elig_j.sum() - (elig_i & elig_j).sum())      # ordered pairs i != j that could be tested
-    return {"i": i, "j": j, "n": n, "lift": lift, "lift_ji": lift_ji, "n_pos": P, "family": family}
+    return {"i": i, "j": j, "n": n, "n_rev": rev.astype(float), "lift": lift, "lift_ji": lift_ji, "n_pos": P, "family": family}
 
 
 def shuffled_null(batches: Batches, M: int, tau: int, i: np.ndarray, j: np.ndarray, R: int = R_NULL, seed: int = 0) -> np.ndarray:
@@ -145,13 +146,73 @@ def high_lift_pairs(batches: Batches, M: int, taus: Iterable[int] = range(1, MAX
             continue
         e = expected_count(np.asarray(ctc[c["i"], c["j"]]).ravel(), np.asarray(xtx[c["i"], c["j"]]).ravel(), L, tau)
         z = (c["n"] - e) / np.sqrt(np.maximum(e, 1.0))
-        rows += [{"i": int(a), "j": int(b), "tau": tau, "lift": float(l), "lift_ji": float(lr), "n_cooccur": int(n), "expected": float(ee), "z": float(zz)}
-                 for a, b, l, lr, n, ee, zz in zip(c["i"], c["j"], c["lift"], c["lift_ji"], c["n"], e, z)]
+        rows += [{"i": int(a), "j": int(b), "tau": tau, "lift": float(l), "lift_ji": float(lr), "n_cooccur": int(n), "n_rev": int(nr), "expected": float(ee), "z": float(zz)}
+                 for a, b, l, lr, n, nr, ee, zz in zip(c["i"], c["j"], c["lift"], c["lift_ji"], c["n"], c["n_rev"], e, z)]
     if rows:
         q = bh_q(np.array([poisson.sf(r["n_cooccur"] - 1, max(r["expected"], 1e-12)) for r in rows]), family)
         for r, qq in zip(rows, q):
             r["q"] = float(qq)
+        # symmetric screen for ``ordered_pairs``: n_ij + n_ji against twice the null mean (E_ij = E_ji, since both terms of expected_count are symmetric)
+        q_sym = bh_q(np.array([poisson.sf(r["n_cooccur"] + r["n_rev"] - 1, max(2 * r["expected"], 1e-12)) for r in rows]), family)
+        for r, qq in zip(rows, q_sym):
+            r["q_sym"] = float(qq)
     return sorted(rows, key=lambda r: (r["q"], -r["z"]))
+
+
+def window_direction(batches: Batches, tau: int, i: np.ndarray, j: np.ndarray, block: int = 512) -> tuple[np.ndarray, np.ndarray]:
+    """([W, n_pairs] n_ij^w, [W, n_pairs] n_ji^w): the lag-tau counts of each pair in each window, in the order the windows are yielded.
+    Summed over windows they equal ``lag_counts`` (``ordered_pairs`` checks it).  shortcut: pairs go through in blocks of ``block`` to bound memory, upgrade to a sparse per-window product if the candidate set outgrows it."""
+    fwd, rev = [], []
+    for c in batches():
+        L = c.shape[1]
+        if L <= tau:
+            raise ValueError(f"window of {L} positions has no lag {tau}")
+        early, late = c[:, : L - tau], c[:, tau:]
+        f = np.empty((c.shape[0], len(i)), dtype=np.int64)
+        r = np.empty_like(f)
+        for k in range(0, len(i), block):
+            ii, jj = i[k : k + block], j[k : k + block]
+            f[:, k : k + block] = (early[:, :, ii] & late[:, :, jj]).sum(1)
+            r[:, k : k + block] = (early[:, :, jj] & late[:, :, ii]).sum(1)
+        fwd.append(f)
+        rev.append(r)
+    return np.concatenate(fwd), np.concatenate(rev)
+
+
+def ordered_pairs(rows: list[dict], batches: Batches, q: float = Q_FDR, min_total: int = 10, min_windows: int = 5, ratio: float = 2.0) -> list[dict]:
+    """Pairs whose order matters, not only their co-occurrence (#15).  Two stages that stay valid after selection:
+    (1) screen on the symmetric excess: q_sym <= q and n_ij + n_ji >= min_total;
+    (2) among the screened, an exact one-sided sign test over WINDOWS, BH at q over the screened set.  Per window w, d_w = n_ij^w - n_ji^w;
+        the test counts windows with d_w > 0 among those with d_w != 0 (at least ``min_windows`` of them), null probability 1/2.
+    Why windows, not token pairs: the pairs of one window share their history, so they are not independent coin flips, and a binomial over the pooled
+    n_ij + n_ji gives p-values that are too small (a pair seen in 3 windows can look like p = 0.004 when the honest figure is 1/8).  Reversing the
+    positions of a window swaps n_ij^w and n_ji^w exactly, so under "no order" each d_w is symmetric about 0 and the sign test is exact.  Neither the
+    screen (n_ij + n_ji) nor ``min_windows`` (a count of d_w != 0) changes under that reversal, so selection does not bias stage 2.
+    ``ratio`` is an effect-size filter applied after the BH step: lift_ij >= ratio * lift_ji with lift_ji finite.  It drops rejections, so the FDR claim holds for the BH set before it, not after.
+    ``rows`` is the output of ``high_lift_pairs``; ``batches`` is the same re-callable that produced it.  The result carries ``n_windows`` (d_w != 0),
+    ``n_windows_ij`` (d_w > 0), ``p_dir`` and ``q_dir`` and is sorted by q_dir then z."""
+    cand = [r for r in rows if r.get("q_sym", 1.0) <= q and r["n_cooccur"] + r["n_rev"] >= min_total]
+    if not cand:
+        return []
+    n_nz, n_pos = np.zeros(len(cand), dtype=int), np.zeros(len(cand), dtype=int)
+    for tau in sorted({r["tau"] for r in cand}):
+        idx = [k for k, r in enumerate(cand) if r["tau"] == tau]
+        fwd, rev = window_direction(batches, tau, np.array([cand[k]["i"] for k in idx]), np.array([cand[k]["j"] for k in idx]))
+        if not (np.array_equal(fwd.sum(0), [cand[k]["n_cooccur"] for k in idx]) and np.array_equal(rev.sum(0), [cand[k]["n_rev"] for k in idx])):
+            raise ValueError(f"per-window counts at lag {tau} do not add up to the pooled counts: ``batches`` is not the one ``rows`` came from")
+        d = fwd - rev
+        n_nz[idx], n_pos[idx] = (d != 0).sum(0), (d > 0).sum(0)
+    keep = np.where(n_nz >= min_windows)[0]
+    if len(keep) == 0:
+        return []
+    p = binom.sf(n_pos[keep] - 1, n_nz[keep], 0.5)
+    qd = bh_q(p)
+    out = []
+    for k, pp, qq in zip(keep, p, qd):
+        r = cand[k]
+        if qq <= q and np.isfinite(r["lift_ji"]) and r["lift"] >= ratio * r["lift_ji"]:
+            out.append({**r, "n_windows": int(n_nz[k]), "n_windows_ij": int(n_pos[k]), "p_dir": float(pp), "q_dir": float(qq)})
+    return sorted(out, key=lambda r: (r["q_dir"], -r["z"]))
 
 
 def write_pairs(rows: list[dict], path) -> int:

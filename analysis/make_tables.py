@@ -134,6 +134,14 @@ SCHEMA: dict[str, dict[str, dict[str, str]]] = {
         },
         "optional": {"git_sha": TXT},
     },
+    "stage1/context_correction.csv": {
+        "required": {
+            "run_id": TXT, "variant": TXT, "lag": NUM, "n_weights": NUM,
+            "error_removed": NUM, "ci_lo": NUM, "ci_hi": NUM, "hs_index": NUM,
+            "git_sha": TXT,
+        },
+        "optional": {},
+    },
     "stage2/arms.csv": {
         "required": {
             "arm": NUM, "behavior": TXT, "K": NUM, "alpha": NUM, "success": NUM,
