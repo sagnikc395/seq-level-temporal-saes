@@ -1,0 +1,52 @@
+arm: batchtopk
+seed: 1
+device: null
+window_len: 256
+tag: null
+accounting:
+  budget_atoms: 16384
+  effective_l0_target: 20
+  k_max: 8
+  burn_in: 14
+  write_tolerance: 0.1
+  enforce_write_budget: false
+model:
+  kernel_width: 1
+  n_atoms: 16384
+  k: 20
+  causal: true
+  k_aux: 512
+  auxk_coeff: 0.03125
+  dead_after_tokens: 10000000
+  normalize_decoder: true
+  hi_frac: 0.2
+  alpha: 1.0
+  k_max: 8
+data:
+  kind: cached
+  root: /nfs/cook-home/dparpani/stsae_base/acts525M_dd
+  layer: 9
+  drop_sink: true
+  scale_c: null
+  batch_size: 16
+  shuffle_buffer: 4096
+  pin:
+    model_name: EleutherAI/pythia-160m-deduped
+    model_revision: 582159a2dfe3e712a8d47ae83dec95ae3bde8e7e
+    dataset: null
+    dataset_revision: 3be90335b66f24456a5d6659d9c8d208c0357119
+  expect_d_model: null
+train:
+  total_tokens: 500000000
+  max_steps: null
+  batch_size: 16
+  lr: 0.0003
+  warmup_frac: 0.05
+  clip_grad: 1.0
+  log_every: 100
+  ckpt_every: 2000
+wandb:
+  enabled: false
+  project: stsae
+  dir: wandb
+run_id: bt16k-batchtopk-s1-b500M-dd

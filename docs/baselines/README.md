@@ -3,7 +3,7 @@
 Reproduction of the two baselines on Pythia-160M with 16,384 features and k=20,
 at 50M, 150M and 500M Pile tokens, seeds 0, 1 and 2 (18 runs), plus three
 single-seed 50M variants. It was run on COOK (GTX 1080 Ti / TITAN X, 11-12 GB),
-outside the Unity pipeline in `scripts/slurm/`. Nothing here is a Conv-SAE run.
+outside the Unity pipeline in `scripts/slurm/`. The sections up to "Not tested" are token-local baselines; "Conv-SAE K=4 against BatchTopK (pilot)" adds the first Conv-SAE runs and a BatchTopK on the deduped model.
 
 The targets are the Persistent SAE paper (BatchTopK FVE 0.94 +- 0.01, T-SAE about
 0.93, ~500M tokens, Pythia-160M-deduped) and the T-SAE paper (BatchTopK 0.95,
@@ -136,9 +136,108 @@ the burn-in stay the headline.
   after the burn-in only (item 3), and window batches against shuffled-token
   batches (item 4).
 
+## Conv-SAE K=4 against BatchTopK (pilot)
+
+Run after the baselines above, on the same recipe and cache layout. Conv-SAE `K = 4`,
+`M = 4096` atoms (`M * K = 16384`), `k = 5` fresh codes per position so that the
+effective L0 (`k * K`) is about 20, causal, on `hidden_states[9]`. Both models,
+non-deduped `EleutherAI/pythia-160m` and `EleutherAI/pythia-160m-deduped`, at 50M, 150M
+and 500M tokens, seeds 0, 1 and 2 (18 Conv runs). A BatchTopK baseline on the deduped model
+was added with the same recipe as the non-deduped one (9 runs). T-SAE was not run on the
+deduped model. The evaluation is the one above: FVE on positions at or after the burn-in
+over windows of the training cache (not held out), `loss_recovered` on 8 windows.
+
+Mean over three seeds. `gap` is BatchTopK FVE minus Conv FVE.
+
+| model | tokens | BatchTopK FVE | Conv K=4 FVE | gap | BatchTopK CE recovered | Conv CE recovered | Conv frac_alive |
+|---|---|---|---|---|---|---|---|
+| non-deduped | 50M | 0.8635 | 0.7354 | 0.128 | 0.938 | 0.798 | 0.34 |
+| non-deduped | 150M | 0.8783 | 0.7773 | 0.101 | 0.950 | 0.847 | 0.58 |
+| non-deduped | 500M | 0.8854 | 0.7980 | 0.087 | 0.955 | 0.872 | 0.75 |
+| deduped | 50M | 0.8737 | 0.7492 | 0.124 | 0.937 | 0.683 | 0.31 |
+| deduped | 150M | 0.8874 | 0.7923 | 0.095 | 0.949 | 0.841 | 0.51 |
+| deduped | 500M | 0.8947 | 0.8174 | 0.077 | 0.954 | 0.877 | 0.77 |
+
+The full table with ranges, trace L0 and effective L0 is `results/baseline_repro/summary.md`.
+Measured writes per position are 19.4 to 20.2 for every run in it, inside the 20 +- 10%
+gate, and `collapsed_to_K1` is false for all 18 Conv runs.
+
+What the numbers say:
+
+- Conv K=4 reconstructs worse than BatchTopK at every budget and on both models. The
+  three seeds agree to within 0.004 FVE, so the gap is not seed noise.
+- The gap shrinks as training lengthens (0.128 to 0.087 non-deduped, 0.124 to 0.077
+  deduped) while the Conv alive fraction rises (0.34 to 0.75). At these budgets the
+  trend is confounded with under-training, and the evaluation windows are in-sample, so
+  nothing here says where the gap ends.
+- BatchTopK on the deduped model scores 0.009 FVE higher than on the non-deduped model at
+  500M (0.8947 against 0.8854) and has the same CE recovered. Neither reaches the papers'
+  0.94 on the convention above (see the previous sections).
+- Deduped Conv at 50M has one poor `loss_recovered` seed (0.542, against 0.730 and 0.775
+  for the other two). `loss_recovered` uses 8 shared windows, so read single values loosely.
+
+Diagnostics at one seed, 50M, non-deduped (`scripts/baselines_cook/submit_diag.sh`; most
+are off the 20-write budget on purpose). The Conv K=4 reference at this budget and seed
+is FVE 0.7333.
+
+| run | FVE | CE recovered | trace L0 | measured writes |
+|---|---|---|---|---|
+| BatchTopK 16384 atoms, k=20 (reference) | 0.8615 | 0.936 | 19.9 | 19.9 |
+| Conv K=1, 16384 atoms, k=20 | 0.8618 | 0.936 | 19.9 | 19.9 |
+| BatchTopK 16384 atoms, k=5 | 0.7261 | 0.796 | 5.0 | 4.8 |
+| BatchTopK 4096 atoms, k=5 | 0.7189 | 0.793 | 4.9 | 4.9 |
+| Conv K=2, 8192 atoms, k=10 | 0.7983 | 0.879 | 9.9 | 19.8 |
+| BatchTopK 16384 atoms, k=10 | 0.8045 | 0.889 | 10.0 | 9.8 |
+| Conv K=4, non-causal encoder | 0.7587 | 0.916 | 5.0 | 20.0 |
+| Conv K=4, shuffled token order | 0.7091 | 0.774 | 4.9 | 19.4 |
+| Conv K=4, lr 1e-3 | 0.7140 | 0.432 | 5.0 | 19.9 |
+| BatchTopK, lr 1e-3 | 0.8672 | 0.941 | 20.0 | 20.2 |
+
+- A one-tap Conv (K=1) trains to the baseline's score at this seed (0.8618 against 0.8615).
+  The bit-level identity is the `tests/test_k1_identity.py` gate, not these runs.
+- A BatchTopK with the same number of fresh codes per position (k=5 or k=10) scores close
+  to Conv K=4 and K=2 (0.72 against 0.7333, 0.80 against 0.7983), although the Conv models
+  write 4 and 2 times as often. Within one Conv model the taps are not redundant (see the
+  leave-one-tap-out below), so this is a comparison of capacity at equal fresh codes, not a
+  statement about the taps. One seed.
+- Training on shuffled token order lowers Conv K=4 FVE from 0.7333 to 0.7091, and the
+  shuffled run's write count is lower (19.4), so the 0.024 is an upper bound on what order
+  explains at this seed and budget.
+- With a non-causal encoder the FVE rises to 0.7587, so the causal restriction costs some
+  reconstruction. A higher learning rate (1e-3) hurts Conv K=4 and not BatchTopK.
+- Leave-one-tap-out on the Conv K=4 seed 0 50M run (`results/baseline_repro/diagnostics/e12_conv4-s0-b50M-nd.json`):
+  FVE is 0.7333 with all taps; zeroing tap 1, 2 or 3 gives 0.6930, 0.7157 and 0.7231
+  (drops of 0.040, 0.018 and 0.010); tap 0 alone gives 0.6089. The decoder energy per tap
+  is 0.39, 0.22, 0.19 and 0.19. The fraction of kernels classified as onset
+  (`motif_frac_onset`) is 0.32 at 50M and 0.41 at 500M for seed 0 non-deduped, and 0.40 for seed 0 at 500M deduped.
+  These are in-sample, include dead kernels, and come from the last checkpoint. At the first
+  checkpoint (step 2000) of the 50M seed-0 runs the onset fraction was 0.0063 non-deduped and
+  0.0059 deduped, printed by the chain's `--first-checkpoint --temporal-use` call and kept
+  only in its logs; `PREREGISTRATION.md` section 5 asks for this value on the first checkpoint.
+
+What this does not settle: the Conv comparison with T-SAE (the T-SAE arm is not reproduced
+against the paper, see above), a held-out or paper-protocol score (a Pile-10k, 128-token
+reader is not computed by `evaluate.py`), and H4's primary test, which is steering
+(`PREREGISTRATION.md` section 5). These runs use the recipe at the top of this file (its
+listed deviations, hook 9, its own schedule), not the registered grid, so they are
+descriptive and do not stand in for that section's secondary row on reconstruction at
+matched capacity.
+
+Code and provenance. The COOK copy was run without `.git` (`git_sha: unknown` in every
+`metrics.json`). Its `src/` and `configs/` are byte-identical to `origin/main` at 78a739f
+except the three files `docs/baselines/cook_baseline.patch` changes and
+`src/stsae/steer/sweep.py`, which these runs do not use; applying the patch to
+78a739f reproduces the three files. Nothing under `src/` or `configs/` other than
+`steer/sweep.py` differs between 6d91ead, which the baselines above report, and 78a739f, so
+all runs share the training and evaluation code. Each chain link had a 5 h 55 min limit and resumed from the last checkpoint, with
+a check after the 50M seed-0 run (`gate.py`: config, finite metrics, 18 to 22 writes,
+alive above 0.3, onset fraction at most 0.9) that stops the longer runs if it fails;
+all three gates passed. The deduped cache was verified against its manifest before use.
+Checkpoints stay on COOK at `~/stsae_base/results/`.
+
 ## Not tested
 
-- `pythia-160m-deduped` against `pythia-160m` (item 1).
+- T-SAE on `pythia-160m-deduped`, and Conv K=6 and K=8 (item 1 is now tested for BatchTopK and Conv K=4 only).
 - `hidden_states[8]` beyond one 50M seed (item 2).
 - Constant LR and batch 8 at 150M and 500M, or combined with the hook change.
 - Token-shuffled batches for BatchTopK, as in the Persistent paper (item 4).
@@ -162,8 +261,16 @@ baseline run and `submit_all.sh` queues the 18; `train_variant.sbatch` and
 `train_hs8.sbatch` run the variants; `collect.py RESULTS_DIR OUT_PREFIX` builds
 the table above. These scripts are COOK-specific (nodes `cook033` and `cook034`
 are excluded; the first was unreliable and the second has a broken CUDA stack),
-four `#SBATCH --output` lines and the committed `config.yaml` files contain the
+five `#SBATCH --output` lines and the committed `config.yaml` files contain the
 author's COOK home path, and `env.sh` sources a personal venv (`~/venvs/cs684`).
 The older cache for the `hidden_states[8]` variant is not built by any script here.
+
+The Conv and deduped runs used a resumable chain: `train_link.sbatch CFG BUDGET_M SEED` runs one
+5 h 55 min link through `train_link_body.sh` (train, evaluate, check the metrics), `submit_cfg.sh`
+and `submit_seeds.sh` queue the chains behind the gate, `gate.py` and `gate.sbatch` are the
+gate after the 50M seed-0 run, `env_dd.sh` points at the deduped cache, `submit_diag.sh` and
+`diag_run.sbatch` run the nine diagnostics, and `diag_eval.py` and `diag_eval.sbatch` the leave-one-tap-out.
+`env.sh` now also excludes `cook037` (its GPU failed). `collect.py` takes a `model` column from the
+`-nd`/`-dd` suffix and lists the diagnostics separately.
 `scripts/` is Sagnik's directory in the ownership table; these files are kept in
 their own subfolder for that reason.
