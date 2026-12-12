@@ -159,10 +159,10 @@ Mean over three seeds. `gap` is BatchTopK FVE minus Conv FVE.
 | deduped | 500M | 0.8947 | 0.8174 | 0.077 | 0.954 | 0.877 | 0.77 |
 
 **Do not quote the deduped CE-loss recovered values (here and in `results/baseline_repro/summary.md`).**
-The deduped runs report a clean cross-entropy of 5.05 against 3.59 for the non-deduped model, yet on
-identical text the two models score 4.18 and 4.17. The CE evaluation scores only 8 windows, streamed
-from the dataset without a pinned revision, and the cause of the gap has not been found. FVE is not
-affected (added 2026-12-12).
+The deduped runs report a clean cross-entropy of 5.05 against 3.59 for the non-deduped model. The cause is that
+the deduped model gives the end-of-document token effectively zero probability (744.8 nats against 3.6, on 4 of
+2,040 positions in the 8 windows scored); elsewhere the two score 3.598 and 3.594. FVE is computed from correct
+activations. Details: [ce_eos/RESULT.md](../side_experiments/2026-12-12/ce_eos/RESULT.md) (added 2026-12-12).
 
 The full table with ranges, trace L0 and effective L0 is `results/baseline_repro/summary.md`.
 Measured writes per position are 19.4 to 20.2 for every run in it, inside the 20 +- 10%

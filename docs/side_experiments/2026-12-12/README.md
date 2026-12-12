@@ -27,5 +27,5 @@ No fault was found in the Conv model or its training path: at K = 1 it matches B
 - Zeroing the forward taps of the trained model drops FVE to 0.6089, so the taps are used.
 - Not ruled out: dead atoms. At 500M, 75 to 77% of Conv atoms are alive against 97% for BatchTopK. A lower learning rate was never tried.
 
-## Open problem in the CE-loss evaluation
-The deduped runs report clean cross-entropy 5.05 against 3.59 for the non-deduped model. On identical local text the two models score 4.18 and 4.17, so the model is not the cause. `evaluate.py` scores 8 windows streamed from the dataset without a pinned revision. **Do not quote the deduped CE-recovered numbers until this is explained.**
+## The deduped CE-loss gap (`ce_eos/`)
+The deduped runs report clean cross-entropy 5.05 against 3.59 for the non-deduped model. **Cause found:** the deduped model gives the end-of-document token effectively zero probability (744.8 nats against 3.6, on 4 of 2,040 positions); everywhere else the two models score 3.598 and 3.594. **Do not quote the deduped CE-recovered values** until they are recomputed without those targets.
