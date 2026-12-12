@@ -256,6 +256,8 @@ Checkpoints stay on COOK at `~/stsae_base/results/`.
 
 ## Reproducing
 
+Where the caches, dictionaries and checkpoints are, their format, and who can read them: [COOK_ARTIFACTS.md](COOK_ARTIFACTS.md).
+
 Apply `docs/baselines/cook_baseline.patch` to `src/` first (`git apply -p1`; it
 applies to `origin/main` at 25de24b and was made against 6d91ead, and none of the
 patched files changed between them). Without it, `train.lr_schedule: constant` is
