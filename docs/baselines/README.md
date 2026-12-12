@@ -213,7 +213,11 @@ is FVE 0.7333.
   These are in-sample, include dead kernels, and come from the last checkpoint. At the first
   checkpoint (step 2000) of the 50M seed-0 runs the onset fraction was 0.0063 non-deduped and
   0.0059 deduped, printed by the chain's `--first-checkpoint --temporal-use` call and kept
-  only in its logs; `PREREGISTRATION.md` section 5 asks for this value on the first checkpoint.
+  only in its logs. Both are below the 0.90 line `PREREGISTRATION.md` section 5 sets for the
+  first checkpoint, but at step 2000 it is a weak test: the kernels have barely left their
+  flat initialisation, where all four taps have equal energy and the kernel classifies as
+  `sustained` (the deduped seed-0 run's mean effective duration at step 2000 is 3.99 of 4).
+  The onset share among live kernels at the last checkpoint is not computed here.
 
 What this does not settle: the Conv comparison with T-SAE (the T-SAE arm is not reproduced
 against the paper, see above), a held-out or paper-protocol score (a Pile-10k, 128-token
