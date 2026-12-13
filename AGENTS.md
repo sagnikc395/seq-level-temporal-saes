@@ -8,7 +8,7 @@ The `src/stsae/` package contains measurement (`measure/`), steering
 Cluster launchers live in `scripts/slurm/`, and `analysis/` builds tables and
 figures. Tests and fixtures live in `tests/` and `tests/fixtures/`.
 Use `data/behaviors/example_handwritten.jsonl` for the behavior format and
-`results/dummy-*/` for example runs. Consult `README.md` for the runbook,
+`tests/fixtures/results/dummy-*/` for example runs. Consult `README.md` for the runbook,
 `PLAN.md` for design decisions, and `TICKETS.md` for issue ownership.
 
 ## Development Commands

@@ -73,8 +73,10 @@ def test_first_and_later_slice_arms_partition_the_window_arm_support():
     assert not torch.any((first != 0) & (later != 0))
 
 
-def test_registry_contains_all_eight_plan_arms_and_prompting_has_no_schedule():
-    assert list(ARMS.values()) == list(range(1, 9))
+def test_registry_keeps_plan_numbering_and_prompting_has_no_schedule():
+    # PLAN.md 3.2 numbers the arms 1-8 and the number is the contract, so cutting
+    # arm 7 (#24) leaves a hole rather than renumbering arm 8.
+    assert sorted(ARMS.values()) == [1, 2, 3, 4, 5, 6, 8]
     assert build_schedule("prompting") is None
 
 
@@ -88,16 +90,12 @@ def test_prompting_arm_rejects_an_injection_alpha():
         build_schedule("prompting", alpha=1.0)
 
 
-def test_conv_kernel_arm_rejects_a_dictionary_with_the_wrong_window_width():
-    dictionary = {"W_dec": torch.randn(8, 3, 2)}
-
-    with pytest.raises(ValueError, match="K mismatch"):
-        build_schedule("conv_kernel", alpha=1.0, K=4, dictionary=dictionary, behavior="entities")
-
-
-def test_conv_kernel_arm_remains_owned_by_ticket_24():
-    with pytest.raises(NotImplementedError, match="#24"):
-        build_schedule("conv_kernel", alpha=1.0, K=4, dictionary={"W_dec": torch.randn(8, 4, 2)})
+def test_the_cut_conv_kernel_arm_is_not_in_the_registry():
+    # Arm 7 (#24) was never implemented and is cut, so it is an unknown arm,
+    # not a slot that raises NotImplementedError.  See arms.py's docstring.
+    assert "conv_kernel" not in ARMS
+    with pytest.raises(ValueError, match="unknown arm"):
+        build_schedule("conv_kernel", alpha=1.0, K=4)
 
 
 def test_window_schedule_rejects_a_wrong_k():

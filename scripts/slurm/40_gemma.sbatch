@@ -30,7 +30,7 @@
 #     paired contrast table would pair a Gemma run against a Pythia one.
 #
 # This is a STRETCH row (#34). If the queue is tight it is cut before a Pythia
-# seed is cut -- see PENDING.md.
+# seed is cut -- see WHERE_WE_ARE.md.
 set -euo pipefail
 source "${SLURM_SUBMIT_DIR}/scripts/slurm/_setup.sh"
 stsae_cuda

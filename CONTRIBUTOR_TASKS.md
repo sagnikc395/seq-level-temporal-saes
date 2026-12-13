@@ -366,7 +366,7 @@ with 16384² × 8 candidate pairs, an uncorrected "top pair" is noise.
 a feature that fires everywhere gives lift ≈ 1.
 
 **Trap.** You can build and test all of this today against
-`results/dummy-batchtopk-K1-M512-k20-s0/` — do not wait for the real 16k run.
+`tests/fixtures/results/dummy-batchtopk-K1-M512-k20-s0/` — do not wait for the real 16k run.
 
 ---
 
@@ -624,7 +624,7 @@ numbers.
 kernel learned without labels, injected at matched strength, compared against the
 supervised window direction.
 
-**How.** Build it today against `results/dummy-conv-K4-M128-k5-s0/`; the real
+**How.** Build it today against `tests/fixtures/results/dummy-conv-K4-M128-k5-s0/`; the real
 export (#33) substitutes with no code change. Record candidate count and split in
 `results/stage2/kernel_selection.csv`.
 
@@ -953,7 +953,8 @@ Must-fail: >90% `onset` raises a **visible** warning in the run log and in the P
 **Really being asked.** `python -m stsae.export --run <id> --out
 results/stage3/kernels/<id>/` writing kernels plus `meta.json` (model, layer, K,
 M, k̄, scale c, burn-in, threshold, git_sha), a loader in the shape
-`steer/kernel_arm.py` expects, and the schema documented.
+`steer/arms.py` expects, and the schema documented. (Arm 7 itself is cut; see
+`WHERE_WE_ARE.md` 3.2.)
 
 **Why.** It is the Stage 3 → Stage 2 handoff for H4. `src/stsae/export.py` does
 not exist yet.
@@ -1126,7 +1127,7 @@ cut order if it overruns (Gemma → feature-matched/tied ablations → seeds 1,2
 K values). Decide the cut order *before* you are out of hours.
 
 ### #54 — Back up `results/` off scratch *(Sagnik)*
-Only `results/dummy-*/` is in git; real runs land on `/work` scratch, which on
+Only `tests/fixtures/results/dummy-*/` is in git; real runs land on `/work` scratch, which on
 most clusters is purged. The paper's reproducibility claim (PLAN.md 8) depends on
 those directories existing in March. **Deliverable:** a sync step in
 `pipeline.sh` copying `metrics.json`, `config.yaml` and `dictionary.safetensors`
@@ -1147,8 +1148,8 @@ Everything else develops against a stand-in that is already in the repo:
 | You need | Use today | Real thing arrives in |
 |---|---|---|
 | activations | `tests/fixtures/tiny_acts.npz` | #3 |
-| a trained token-level SAE | `results/dummy-batchtopk-K1-M512-k20-s0/` | #30 |
-| a Conv-SAE dictionary | `results/dummy-conv-K4-M128-k5-s0/` | #30, #33 |
+| a trained token-level SAE | `tests/fixtures/results/dummy-batchtopk-K1-M512-k20-s0/` | #30 |
+| a Conv-SAE dictionary | `tests/fixtures/results/dummy-conv-K4-M128-k5-s0/` | #30, #33 |
 | behavior records | `example_handwritten.jsonl` (#2), `_synth.py` (#49) | #7–#10 |
 | stage CSVs | the committed example CSVs (#6) | each stage's run |
 

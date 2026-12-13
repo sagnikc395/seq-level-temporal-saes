@@ -231,8 +231,8 @@ repo or synthetic. Three contracts make that true, and they are frozen:
    laptop, no GPU.
 2. `results/<run_id>/` — `config.yaml`, flat `metrics.json`,
    `dictionary.safetensors` (`W_enc [M,d,K]`, `W_dec [M,K,d]`, `b_enc`,
-   `b_dec`, `threshold`). `results/dummy-*/` are committed examples, so
-   analysis code is written before a run exists.
+   `b_dec`, `threshold`). `tests/fixtures/results/dummy-*/` are committed
+   examples, so analysis code is written before a run exists.
 3. `data/behaviors/<behavior>.jsonl` — one record per example:
    `{text, token_ids, span: [start, end], label, behavior, doc_id}`. Stage 1
    produces them, Stage 2 consumes them, both can hand-write a few to start.

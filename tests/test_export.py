@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from conftest import FIXTURE_RESULTS
 import torch
 import yaml
 from safetensors.torch import load_file, save_file
@@ -122,7 +123,7 @@ def test_a_kernel_off_unit_norm_is_reported_not_renormalised(tmp_path):
 def test_the_committed_dummy_run_is_refused():
     from pathlib import Path
 
-    dummy = Path(__file__).resolve().parents[1] / "results" / "dummy-conv-K4-M128-k5-s0"
+    dummy = FIXTURE_RESULTS / "dummy-conv-K4-M128-k5-s0"
     with pytest.raises(ExportError, match="dummy run"):
         export_run(dummy, Path("/nonexistent-should-not-be-written"))
     assert not Path("/nonexistent-should-not-be-written").exists()

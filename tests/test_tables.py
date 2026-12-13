@@ -22,10 +22,17 @@ from pathlib import Path
 
 import pytest
 
+from conftest import FIXTURE_RESULTS
 from test_preregistration import check as prereg_check
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_MD = ROOT / "results" / "SCHEMA.md"
+
+
+def _root(rel: str) -> Path:
+    """Where one stage CSV lives: ``results/`` holds measured numbers only, so a
+    stage with no run yet is read from the schema fixtures instead (#6)."""
+    return ROOT / "results" if (ROOT / "results" / rel).is_file() else FIXTURE_RESULTS
 
 
 def _load_make_tables():
@@ -49,7 +56,7 @@ def _write(tmp_path: Path, rel: str, header: list[str], rows: list[list[str]]) -
 
 
 def _example(rel: str) -> tuple[list[str], list[list[str]]]:
-    with (ROOT / "results" / rel).open(newline="") as fh:
+    with (_root(rel) / rel).open(newline="") as fh:
         rows = list(csv.reader(fh))
     return rows[0], rows[1:]
 
@@ -59,14 +66,14 @@ def _example(rel: str) -> tuple[list[str], list[list[str]]]:
 @pytest.mark.parametrize("stage", sorted(mt.STAGE_FILES))
 def test_example_csvs_exist_and_validate(stage):
     for rel in mt.STAGE_FILES[stage]:
-        rows = mt.read_stage_csv(ROOT / "results", rel)
+        rows = mt.read_stage_csv(_root(rel), rel)
         assert rows, f"{rel} has no example rows"
 
 
 @pytest.mark.parametrize("stage", sorted(mt.STAGE_FILES))
 def test_latex_cells_equal_the_csv_cells(stage):
     for rel in mt.STAGE_FILES[stage]:
-        rows = mt.read_stage_csv(ROOT / "results", rel)
+        rows = mt.read_stage_csv(_root(rel), rel)
         tex = mt.table_stage_csv(rel, rows)
         body = [ln for ln in tex.splitlines() if ln.endswith("\\\\")][1:]  # drop the header row
         assert len(body) == len(rows)
@@ -83,13 +90,15 @@ def test_latex_cells_equal_the_csv_cells(stage):
 
 @pytest.mark.parametrize("stage", sorted(mt.STAGE_FILES))
 def test_cli_writes_one_tex_per_stage_csv(stage, tmp_path):
+    roots = {_root(rel) for rel in mt.STAGE_FILES[stage]}
+    assert len(roots) == 1, f"stage {stage} is split across {roots}"
     out = subprocess.run(
         [sys.executable, "analysis/make_tables.py", "--stage", str(stage),
-         "--results", "results", "--out", str(tmp_path)],
+         "--results", str(roots.pop()), "--out", str(tmp_path)],
         cwd=ROOT, check=True, capture_output=True, text=True,
     )
     # the warning is for example rows only: a CSV of real runs (git_sha is a commit) must not carry it
-    has_example = any("example" in (ROOT / "results" / rel).read_text() for rel in mt.STAGE_FILES[stage])
+    has_example = any("example" in (_root(rel) / rel).read_text() for rel in mt.STAGE_FILES[stage])
     assert ("do not put these numbers in the paper" in out.stdout) == has_example, "example rows must warn, real rows must not"
     for rel in mt.STAGE_FILES[stage]:
         name = rel.replace("/", "_").removesuffix(".csv") + ".tex"

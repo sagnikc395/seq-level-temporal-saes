@@ -1,4 +1,4 @@
-"""Fresh structural pairs for the workshop replication (PENDING.md, runbook "Fresh sample and freeze").
+"""Fresh structural pairs for the workshop replication (the "Fresh sample and freeze" runbook step).
 
 Wraps structural.build_dataset with (a) a local document iterator over a staged Pile shard and (b) an explicit blacklist that holds
 the 2,000 source-document hashes of the archived structural_v1 sample plus the 6,000-hash blacklist.  Exits nonzero on any failed audit.

@@ -33,7 +33,7 @@ uv run pytest -q
 ```
 
 Everything develops against `tests/fixtures/tiny_acts.npz` and the committed
-`results/dummy-*/` runs. No ticket in `TICKETS.md` blocks on a cluster run or
+`tests/fixtures/results/dummy-*/` runs. No ticket in `TICKETS.md` blocks on a cluster run or
 on another person.
 
 ## Cluster (Unity / SLURM)
@@ -337,16 +337,23 @@ results/<run_id>/
   ckpt/step_*.pt          # first checkpoint and the latest two; resume uses the latest
 
 results/stage1/{gap,epiplexity}.csv                      # frozen columns: results/SCHEMA.md
-results/stage2/{arms,regeneration}.csv
-results/stage3/core.csv
+results/stage2/{arms,regeneration}.csv                   # unmeasured: Stage 2 was never scored
+results/stage3/core.csv                                  # unmeasured here: see results/baseline_repro/
 ```
+
+Measured today: `results/stage1/{gap,epiplexity}.csv` and the 57 trained runs
+under `results/baseline_repro/` (`summary.md` is their table). The Stage 3 rows
+have not been written into `stage3/core.csv` yet — that needs the full run
+directories, which are on COOK; see `WHERE_WE_ARE.md` 5.
 
 `analysis/make_tables.py` and `eval/core.py:load_run` read only this.
 `make_tables.py --stage {1,2,3}` emits one LaTeX tabular per stage CSV, with
 every cell copied verbatim, and rejects a CSV whose header does not match
-`results/SCHEMA.md` — naming the column. A tiny example CSV is committed at each
-of those paths, so table code runs on a fresh checkout with no runs (its rows
-carry `git_sha: example` and are warned about like `results/dummy-*/`).
+`results/SCHEMA.md` — naming the column. `results/` holds measured numbers only;
+a tiny example CSV is committed under `tests/fixtures/results/` for each of those
+paths, so table code runs on a fresh checkout with no runs (`--results
+tests/fixtures/results`; its rows carry `git_sha: example` and are warned about
+like a dummy run).
 
 ## Stage 3 temporal use
 
@@ -364,7 +371,8 @@ pruned the earlier files.
 Both commands write `results/stage3/temporal_use.csv` and
 `results/stage3/effective_duration.png`, replacing the previous report. The
 figure pools kernel durations by width. With no explicit run selection, the
-report uses dummy runs only when they are the sole inputs.
+report uses dummy runs only when they are the sole inputs (`--results
+tests/fixtures/results` on a laptop).
 For K > 1, an onset fraction above 90%
 prints a warning and gives the evaluation command exit status 1 after the
 report is written. Training prints the same warning on its first checkpoint

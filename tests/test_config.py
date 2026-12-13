@@ -89,6 +89,10 @@ def test_grid_launcher_distinguishes_empty_selection_from_invalid_selector(tmp_p
         executable = tmp_path / command
         executable.write_text(f"#!/bin/sh\n{body}\n")
         executable.chmod(0o755)
+    # scripts/slurm/_setup.sh:stsae_activate refuses to run without the shared
+    # venv; an empty activate script is enough to source.
+    (tmp_path / "venv" / "bin").mkdir(parents=True)
+    (tmp_path / "venv" / "bin" / "activate").write_text("")
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     monkeypatch.setenv("STSAE_ROOT", str(tmp_path))
     monkeypatch.setenv("STSAE_RESULTS", str(tmp_path / "results"))

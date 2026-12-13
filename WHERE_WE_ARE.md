@@ -3,10 +3,10 @@
 Written 2026-12-11, revised 2026-12-12 against `c209323`. For the three of us,
 three days before the 15th.
 
-This file is orientation, not design. `PLAN.md` is the design, `PENDING.md` is
-the task-level plan, `EXPLANATION.md` is the file-by-file code walkthrough,
-`TICKETS.md` is the issue index. If you are confused right now, read only this
-one, then go to `PENDING.md` for the commands.
+This file is orientation, not design. `PLAN.md` is the design, `EXPLANATION.md`
+is the file-by-file code walkthrough, `TICKETS.md` is the issue index,
+`README.md` is the runbook. If you are confused right now, read only this one,
+then go to `README.md` for the commands.
 
 Section 3 is the part to read if you only read one: every experiment and
 sub-experiment the proposal promised, marked with what is done and what needs
@@ -150,7 +150,7 @@ Three amendments worth knowing, all recorded in the repo rather than silent:
   submit, cutting the feature-matched and tied-weight ablations: the proposal
   claims neither and neither is a control for anything. One dated index reset,
   append-only ever since.
-- **`FLOW.md` (2026-11-27)** proposed a narrower workshop paper — *"When does a
+- **A narrower workshop framing (2026-11-27)** was proposed — *"When does a
   four-token probe help?"* — built on the structural result alone.
   `paper/manuscript.tex` is currently written that way. This is the pivot nobody
   ever formally adopted or rejected; see §4.3.
@@ -246,7 +246,7 @@ anyone else's run to start coding.
 | #7 Behavior: multi-token entities | "largest gaps expected here" | **DONE, negative** | Gap is **negative at every $K$** (−0.041 at $K=4$), verdict `excluded`. The single-position probe is already at .975 — no headroom. This is the proposal's flagship prediction, and it failed |
 | #8 Behavior: structural commitments | quotes, brackets, lists | **DONE — the headline** | 1,000 minimal pairs, 500 documents. $G = +0.0287$ (standard) / $+0.0181$ (deduped) at $K=4$ — **both under the registered 0.03 bar**. Gap grows with $K$: +0.0013 / +0.029 / +0.048 / +0.067 at $K = 2/4/6/8$ |
 | #9 Behavior: language switch point | — | **PARTIAL** | Dataset built (`behaviors/langswitch.py`), result is descriptive only, no verdict |
-| #10a Behavior: rhyme planning | — | **TODO** | `behaviors/rhyme.py` raises `NotImplementedError("#10")`. Never built |
+| #10a Behavior: rhyme planning | — | **CUT** | Never built; the empty `behaviors/rhyme.py` stub was deleted on Dec 12 |
 | #10b AxBench concepts as negative control | "we expect no gap" | **PARTIAL** | `behaviors/axbench_control.py` built and merged (PR #94), with the donor-concept negative design. Three things open before it can be cited: the no-gain gate was missed (#98), the one-read ledger is unfinished (#115), the post-extraction layer-0 rule needs review (#108) |
 | — Persistence control (extra, not in proposal) | — | **DONE** | `behaviors/persistence.py` v2/v3 — a document-level readability label readable at every position |
 | — Fresh prospective replication (extra) | — | **DONE** | Document-disjoint rebuild, blacklisted against all original splits. **shared − separate = +0.0177 [0.0084, 0.0270]**; survives dropping three near-duplicate documents (+0.0173 [0.0082, 0.0266]) |
@@ -270,9 +270,9 @@ project.
 
 ### 3.2 Stage 2 — intervention (H2, H3). Owner: Harish
 
-The mechanism is in better shape than `PENDING.md` suggests — #21 landed after
-that file was last revised. What is missing is **inputs and a driver**, not
-machinery.
+The mechanism is in better shape than the old status files suggested — #21
+landed after they were last revised. What is missing is **inputs and a driver**,
+not machinery.
 
 | # | Sub-experiment | Status | Where it stands |
 |---|---|---|---|
@@ -281,19 +281,20 @@ machinery.
 | #19 | Arms registry, all eight slots, every one norm-matched | **BUILT** | `config.py:ARMS` has all 8: `single`, `repeated_single`, `window`, `first_slice`, `later_slices`, `baseline_feature`, `conv_kernel`, `prompting` |
 | — | Arms 1–5 (the five controls) | **BUILT** | Implemented and tested in `clamping.py` |
 | #23 | Arm 6: T-SAE / Persistent-SAE feature directions | **PARTIAL** | `arms.py:_build_baseline_feature` is implemented. A T-SAE checkpoint now exists (§3.3); no Persistent-SAE checkpoint is wired |
-| #24 | Arm 7: Conv-SAE kernel + selection rule | **TODO** | `arms.py:75` and `kernel_arm.py` both raise `#24`. The project's one hard cross-stage handoff — needs #33's export, which **is** done |
+| #24 | Arm 7: Conv-SAE kernel + selection rule | **CUT** | Never implemented. The project's one hard cross-stage handoff; #33's export **is** done, but with Stage 2 unscored nothing would select a kernel, so the stubs, the `conv_kernel` registry entry and the K-consistency checker were deleted on Dec 12. `ARMS` now numbers 1-6 and 8 |
 | #50 | Arm 8: prompting, and how it enters the AUC table | **PARTIAL** | `steer/prompts.py` exists; arm 8 has no $\alpha$, so how it appears in every figure was never settled |
 | #20 | Generation harness + AxBench-style judge | **BUILT** | `generate.py` (seeded, persisted per behavior/arm/alpha), `judge.py` (pinned local vLLM judge, offline weight staging, `score_file`, `replay`), `preflight_judge.sh` |
-| #21 | $\alpha$ sweep and success–coherence AUC | **BUILT** | **Landed since `PENDING.md` was written.** `sweep.py:sweep_alpha` + `success_coherence_auc`: trapezoid over the shared $\alpha$ grid normalised to [0,1], refusing a single operating point, mismatched grids, mismatched completion sets and a missing clean point |
+| #21 | $\alpha$ sweep and success–coherence AUC | **BUILT** | **Landed late.** `sweep.py:sweep_alpha` + `success_coherence_auc`: trapezoid over the shared $\alpha$ grid normalised to [0,1], refusing a single operating point, mismatched grids, mismatched completion sets and a missing clean point |
 | #22 | H3 regeneration $R_\tau$ | **BUILT** | `regeneration.py`: $R_\tau$, random-direction null, bootstrap intervals, `write_regeneration_results` |
 | #49 | ≥100 real behavior records | **TODO — the blocker** | `data/behaviors/` holds only `example_handwritten.jsonl`, 20 records. `sweep.py` *refuses* synthetic records in `arms.csv` by design, so `_synth.py` is not a way around it |
 | — | The driver (behavior × arm × α → judge → CSV) | **TODO** | One entry point, no per-experiment wrappers. Does not exist |
 | #51 | Document total-vs-per-slice norm matching for arms 4/5 | **DONE** | Written into `PLAN.md 3.2`: at the same total $\alpha$, arm 4 is *not* arm 3 with slices zeroed — the ratio is $\lVert W \rVert_F / \lVert w_0 \rVert_2$ |
 | #48 | Decide and provision the judge | **DONE** | Pinned local judge, offline staging (PR #68) — compute nodes have no outbound internet |
 
-**Stage 2 verdict: H2 and H3 unmeasured.** `results/stage2/arms.csv` and
-`regeneration.csv` carry `git_sha=example`; they are schema fixtures, not
-results.
+**Stage 2 verdict: H2 and H3 unmeasured.** `results/stage2/` is empty. The
+`arms.csv` and `regeneration.csv` that used to sit there carried
+`git_sha=example`: they are schema fixtures, not results, and moved to
+`tests/fixtures/results/stage2/` on Dec 12.
 
 ### 3.3 Stage 3 — discovery (H4). Owner: Sagnik
 
@@ -307,7 +308,7 @@ results.
 | #30 | Train the matched $K$ sweep on Pythia-160M layer 8 | **PARTIAL — $K=4$ done, Dec 12** | **18 Conv runs on COOK** (PR #139): $K=4$, $M=4096$, $k=5$ so effective L0 $\approx 20$, causal, hook 9, both Pythia-160M models, 50M/150M/500M, seeds 0–2. Plus nine single-seed diagnostics. **$K \in \{2,6,8\}$ at three seeds was not run** ($K=2$ exists only as one diagnostic); the registered 36-row grid was never submitted |
 | — | Baseline reproduction (extra, not a numbered ticket) | **DONE** | **21 real runs on COOK**, merged Dec 10: BatchTopK and T-SAE, 16,384 features, $k=20$, at 50M/150M/500M tokens, seeds 0–2, plus three single-seed variants. Nine more BatchTopK runs on the **deduped** model landed Dec 12; T-SAE was not run on it |
 | #31 | Stage 3 core metrics → `core.csv` | **PARTIAL — the loose end** | `eval/core.py`, `core_csv.py` written and tested, and real metrics now exist, but `results/stage3/core.csv` **still holds only the two `git_sha=example` rows**. Every measured Conv and baseline number lives in `results/baseline_repro/summary.md` and `docs/baselines/README.md` instead. Moving them into the frozen CSV is a half-hour job and the paper tables read the CSV |
-| #32 | Temporal-use diagnostics: lag differences, fading-direction fraction | **PARTIAL — run, not filed** | `eval/temporal_use.py`, `motifs.py:taxonomy`. Real numbers exist for the Conv runs: `motif_frac_onset` 0.32 at 50M and 0.41 at 500M (seed 0, non-deduped), well under the 0.90 alarm line, and leave-one-tap-out drops FVE by 0.040 / 0.018 / 0.010 for taps 1/2/3 with tap 0 alone at 0.6089 — **the forward taps are used**. But `results/stage3/temporal_use.csv` and `effective_duration.png` still come from the `dummy-*` laptop runs. The first-checkpoint onset values (0.0063 / 0.0059 at step 2000) exist only in job logs, and at step 2000 the kernels have barely left a flat initialisation, so that check is weak rather than reassuring |
+| #32 | Temporal-use diagnostics: lag differences, fading-direction fraction | **PARTIAL — run, not filed** | `eval/temporal_use.py`, `motifs.py:taxonomy`. Real numbers exist for the Conv runs: `motif_frac_onset` 0.32 at 50M and 0.41 at 500M (seed 0, non-deduped), well under the 0.90 alarm line, and leave-one-tap-out drops FVE by 0.040 / 0.018 / 0.010 for taps 1/2/3 with tap 0 alone at 0.6089 — **the forward taps are used**. The `results/stage3/temporal_use.csv` and `effective_duration.png` that used to sit there came from the `dummy-*` laptop runs and were removed on Dec 12; the real numbers are still unfiled. The first-checkpoint onset values (0.0063 / 0.0059 at step 2000) exist only in job logs, and at step 2000 the kernels have barely left a flat initialisation, so that check is weak rather than reassuring |
 | #33 | Export learned kernels in a frozen schema | **DONE** | `src/stsae/export.py` — `[M, K, d]`, with `tap_lag`, `position` and `hidden_states_index` written into `meta.json` so Stage 2 cannot inject at the wrong position |
 | #34 | Stretch: Gemma-2-2B layer 12 | **CUT** | Config, dimension assertion and `40_gemma.sbatch` exist; never run. Cut first if the queue is tight |
 | — | Persistent SAE as a secondary baseline | **TODO** | The proposal says "if compute allows". The uncommitted `sae.py` diff is the start of it — see §5 |
@@ -429,30 +430,33 @@ failure to run the experiment.
 
 ## 4. Why this feels confusing (it isn't only you)
 
-1. **The documentation outgrew the results.** `PLAN.md`, `PENDING.md`,
-   `TICKETS.md`, `FLOW.md`, `PREREGISTRATION.md`, `EXPERIMENTATION_RUN.md`,
-   `EXPLANATION.md`, `TODO.md`, `CONTRIBUTOR_TASKS.md`, `docs/` — roughly 4,000
-   lines of planning against two directories of measured numbers.
-2. **`example`-sha rows look like results.** Four committed CSVs have the right
-   schema and plausible values and mean nothing. They exist so table code could
-   be written before any run finished — a good decision that reads badly at 2am.
-   Since Dec 12 it is worse in one specific way: `results/stage3/core.csv` is
-   still `example` rows while 48 runs' worth of real metrics sit in
-   `results/baseline_repro/`. The real numbers are *not* in the frozen schema
-   the paper tables read.
+Most of this was cleaned up on 2026-12-12; what is left is recorded here so the
+history makes sense.
+
+1. **The documentation outgrew the results.** `PLAN.md`, `TICKETS.md`,
+   `PREREGISTRATION.md`, `EXPLANATION.md`, `CONTRIBUTOR_TASKS.md`, `docs/` —
+   thousands of lines of planning against two directories of measured numbers.
+   The four dated status files that contradicted this one (`PENDING.md`,
+   `TODO.md`, `FLOW.md`, `EXPERIMENTATION_RUN.md`) were deleted; this file and
+   `README.md` replace them.
+2. **`example`-sha rows used to look like results.** Four committed CSVs had the
+   right schema, plausible values, and no meaning: they existed so table code
+   could be written before any run finished. They now live under
+   `tests/fixtures/results/`, and `results/` holds measured numbers only. One
+   consequence is still open: the real Stage 3 numbers sit in
+   `results/baseline_repro/` and **not** in `results/stage3/core.csv`, the
+   frozen schema the paper tables read. See §5.
 3. **The project pivoted without anyone deciding — and then un-pivoted in the
-   deck.** `FLOW.md` reframes everything as *"when does a four-token probe
-   help?"*, and `paper/manuscript.tex` is still written that way. `PLAN.md`, the
-   tickets and all of Stage 3 describe the four-hypothesis project.
-   `slides/main.tex` (Dec 12) takes the **four-hypothesis** framing — three
-   parts, one hypothesis table, "four hypotheses, three answers and one honest
-   blank". That is now the de facto decision; the manuscript has not caught up.
-4. **Some status files are stale.** `PENDING.md` says `sweep_alpha` raises; it
-   has been implemented. Trust the code over the plan.
-5. **The plan bet on a cluster we never used.** `PENDING.md` puts every
-   remaining experiment on Unity, which has never run a single job, while COOK —
-   the only machine that has ever produced a result in this project — is treated
-   as historical.
+   deck.** The workshop reframing (*"when does a four-token probe help?"*) is
+   how `paper/manuscript.tex` is still written. `PLAN.md`, the tickets and all of
+   Stage 3 describe the four-hypothesis project. `slides/main.tex` (Dec 12) takes
+   the **four-hypothesis** framing — three parts, one hypothesis table, "four
+   hypotheses, three answers and one honest blank". That is now the de facto
+   decision; the manuscript has not caught up.
+4. **The plan bet on a cluster we never used.** Every remaining experiment was
+   planned for Unity, which has never run a single job, while COOK — the only
+   machine that has ever produced a result in this project — was treated as
+   historical.
 
 ---
 
@@ -472,9 +476,18 @@ exactly one cheap experiment left on the table.
 
 The numbers exist; nothing in the paper reads them yet. In order:
 
-1. **Move the measured rows into the frozen schema.** `results/stage3/core.csv`
-   and `temporal_use.csv` still hold `example` / `dummy-*` rows. Write the real
-   Conv and BatchTopK metrics in, then `analysis/make_tables.py --stage 3`.
+1. **Move the measured rows into the frozen schema.** As of Dec 12 the
+   `example` / `dummy-*` versions of `results/stage3/core.csv` and
+   `temporal_use.csv` are gone (they are fixtures under
+   `tests/fixtures/results/` now), so `results/stage3/` is simply empty and the
+   real numbers live only in `results/baseline_repro/`.
+   **This cannot be done from a laptop checkout:** `eval/core_csv.py` skips a
+   run with no `threshold` in `dictionary.safetensors` and a run whose
+   `git_sha` is `unknown`, and all 57 committed runs are both — the dictionaries
+   are on COOK and the trainer recorded no SHA. So it has to run on COOK, over
+   the full run directories, with the SHA recorded: `python -m stsae.evaluate
+   --results <COOK results root> --acts <cache>`, then
+   `analysis/make_tables.py --stage 3`.
    Put the token budget, seed count and **`data.layer=9`** beside every number
    so nobody reads a 50M in-sample pilot as the registered 150M three-seed grid.
 2. **Write `paper/stage3.tex`** around the negative result, in this order: the

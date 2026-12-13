@@ -23,7 +23,6 @@ ARMS = MappingProxyType(
         "first_slice": 4,
         "later_slices": 5,
         "baseline_feature": 6,
-        "conv_kernel": 7,
         "prompting": 8,
     }
 )

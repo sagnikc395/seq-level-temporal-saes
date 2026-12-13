@@ -62,3 +62,8 @@ def pytest_runtest_makereport(item, call):
         if missing:
             rep.outcome = "skipped"
             rep.longrepr = (str(item.fspath), item.location[1] or 0, f"Skipped: needs gitignored resource not present here: {missing}")
+
+
+# The schema fixtures and dummy runs live here, not under results/: results/ holds
+# only measured numbers, so nothing fake can be mistaken for a result (#6).
+FIXTURE_RESULTS = Path(__file__).parent / "fixtures" / "results"

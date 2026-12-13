@@ -8,7 +8,7 @@ Every piece of open work, as a GitHub issue on
 known-answer case and a must-fail case (`PLAN.md 8`). Every ticket's inputs are
 already in the repo or synthetic, so **no ticket blocks on another person's run
 to start**: you can write the code and pass the gate against
-`tests/fixtures/tiny_acts.npz` or `results/dummy-*/` today. What does have an
+`tests/fixtures/tiny_acts.npz` or `tests/fixtures/results/dummy-*/` today. What does have an
 order is the *number* a ticket finally reports — that order is the `Needs`
 column below. A gate is never weakened to pass: a failing gate keeps the issue
 open with the failure recorded in it.
@@ -77,7 +77,7 @@ Is the information actually spread over positions? Behaviors, probes, the gap, a
 | [#7](https://github.com/sagnikc395/seq-level-temporal-saes/issues/7) | Behavior dataset: multi-token entities being written | Deepesh | H1 | #2 † | #11, #12, #18 † |
 | [#8](https://github.com/sagnikc395/seq-level-temporal-saes/issues/8) | Behavior dataset: structural commitments (open quote, open bracket, announced list) | Deepesh | H1 | #2 † | #11, #12, #18 † |
 | [#9](https://github.com/sagnikc395/seq-level-temporal-saes/issues/9) | Behavior dataset: the point where the text switches language | Deepesh | H1 | #2 † | #11, #12, #18 † |
-| [#10](https://github.com/sagnikc395/seq-level-temporal-saes/issues/10) | Behavior dataset: rhyme planning, plus the AxBench concept control set | Deepesh | H1 | #2 † | #11, #12, #18 † |
+| [#10](https://github.com/sagnikc395/seq-level-temporal-saes/issues/10) | Behavior dataset: rhyme planning *(rhyme cut, never built)*, plus the AxBench concept control set | Deepesh | H1 | #2 † | #11, #12, #18 † |
 | [#11](https://github.com/sagnikc395/seq-level-temporal-saes/issues/11) | Probe trainer: single-position, window (K ∈ {2,4,6,8}), and matched control | Deepesh | H1 | #1 †, ~#7–#10 | #12 |
 | [#12](https://github.com/sagnikc395/seq-level-temporal-saes/issues/12) | Compute Δ_K with bootstrap CIs, swept over layers | Deepesh | H1 | #11, #7–#10, #3 † | #13, #19 †, #21 † |
 | [#13](https://github.com/sagnikc395/seq-level-temporal-saes/issues/13) | Stage 1 table and figure: Δ_K vs K per behavior and layer | Deepesh | H1 | #12, #6 †, #5 † | #37 |
@@ -103,11 +103,11 @@ Eight arms at one norm budget, judged on success and coherence; plus the regener
 | [#21](https://github.com/sagnikc395/seq-level-temporal-saes/issues/21) | α sweep and the success–coherence AUC per arm | Harish | H2 | #19, #20, #12 †, #6 †, #5 †, ~#24 | #38 |
 | [#22](https://github.com/sagnikc395/seq-level-temporal-saes/issues/22) | H3 regeneration metric R_τ after first-slice-only injection | Harish | H3 | #17, #19, #20, #6 †, #5 †, ~#24 | #38 |
 | [#23](https://github.com/sagnikc395/seq-level-temporal-saes/issues/23) | Wire T-SAE and Persistent-SAE feature directions in as arm 6 *(stretch)* | Harish | H2 | #19, ~#14 † | — |
-| [#24](https://github.com/sagnikc395/seq-level-temporal-saes/issues/24) | Conv-SAE kernel arm (arm 7) and the kernel-selection rule | Harish | H4 | #19, **#33 †** | #21, #22 |
+| [#24](https://github.com/sagnikc395/seq-level-temporal-saes/issues/24) | Conv-SAE kernel arm (arm 7) and the kernel-selection rule **— CUT, never implemented** | Harish | H4 | #19, **#33 †** | #21, #22 |
 
 #24 is the project's one hard cross-stage handoff: arm 7 *is* the Stage 3
 contribution, so it cannot report a number until #33 exports kernels in the
-frozen schema. Build it against `results/dummy-*/` and swap the path.
+frozen schema. Build it against `tests/fixtures/results/dummy-*/` and swap the path.
 
 #19 deliberately does **not** wait on #23 or #24: the registry ships all eight
 slots, with arms 6 and 7 registered and raising until their own ticket fills
@@ -133,7 +133,9 @@ The causal Conv-SAE: positions, burn-in, sparsity budget, the K=1 identity gate,
 
 #25–#29 are a chain, in that order, and all five are fixture-only — none of
 them needs the cache. The schema half of #33 can be frozen and tested against
-`results/dummy-*/` before #30 finishes, which is how Harish starts #24 early.
+`tests/fixtures/results/dummy-*/` before #30 finishes, which was how Harish was
+to start #24 early. #24 is now cut (`WHERE_WE_ARE.md` 3.2), so #33's export has
+no consumer.
 
 ## Writeup
 
@@ -171,7 +173,7 @@ between issues and PRs.
 | [#51](https://github.com/sagnikc395/seq-level-temporal-saes/issues/51) | Document total-vs-per-slice norm matching for arms 4 and 5 (inside #19) | Harish | At the same total α, arm 4 is not "arm 3 with slices zeroed" |
 | [#52](https://github.com/sagnikc395/seq-level-temporal-saes/issues/52) | Resolve "delete ablations" vs "grid.yaml is append-only" (inside #4) | Sagnik | #4 and CLAUDE.md currently contradict each other |
 | [#53](https://github.com/sagnikc395/seq-level-temporal-saes/issues/53) | Compute budget sheet before the grid | Sagnik | 37 rows × 150M tokens, ~230 GB of activations; decide the cut order first |
-| [#54](https://github.com/sagnikc395/seq-level-temporal-saes/issues/54) | Back up `results/` off scratch | Sagnik | Only `results/dummy-*/` is in git; scratch is purged |
+| [#54](https://github.com/sagnikc395/seq-level-temporal-saes/issues/54) | Back up `results/` off scratch | Sagnik | Only `tests/fixtures/results/dummy-*/` is in git; scratch is purged |
 
 ## Load
 

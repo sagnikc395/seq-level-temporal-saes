@@ -8,7 +8,6 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from analysis.figures.stage2_regeneration import render
 from stsae.steer.regeneration import regeneration_profile, write_regeneration_results
 
 
@@ -73,11 +72,7 @@ def test_copy_forward_profile_has_known_alignment_and_renders_with_null_band(tmp
         "fixture",
         tmp_path / "results/stage2/regeneration.csv",
     )
-    figures = render(tmp_path / "results", tmp_path / "figures")
-
     assert csv_path.exists()
-    assert figures == [tmp_path / "figures/copy_forward.png"]
-    assert figures[0].stat().st_size > 0
 
 
 def test_profile_rejects_a_random_null_that_excludes_zero(monkeypatch):

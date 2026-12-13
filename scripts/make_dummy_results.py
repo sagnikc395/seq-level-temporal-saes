@@ -1,5 +1,7 @@
-"""Write a hand-made, schema-valid ``results/dummy-run/`` so B can build
-``analysis/make_tables.py`` before a single real run finishes (PLAN.md 6.1)."""
+"""Write a hand-made, schema-valid dummy run under ``tests/fixtures/results/`` so
+``analysis/make_tables.py`` can be built and tested without a real run (PLAN.md 6.1).
+
+These live outside ``results/`` on purpose: that tree holds measured numbers only."""
 
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def write(run_id: str, arm: str, kw: int, n_atoms: int, k: int, seed: int, d_model: int = 768) -> None:
-    out = ROOT / "results" / run_id
+    out = ROOT / "tests" / "fixtures" / "results" / run_id
     out.mkdir(parents=True, exist_ok=True)
     cfg = {
         "arm": arm,
