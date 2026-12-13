@@ -278,23 +278,24 @@ not machinery.
 |---|---|---|---|
 | #17 | Injection hooks with norm accounting | **BUILT** | `steer/inject.py`, `clamping.py`; `rescale_to_alpha`; norm matching at the registry boundary |
 | #18 | Difference-in-means directions, single $v$ and window $W$ | **BUILT** | `steer/directions.py` |
-| #19 | Arms registry, all eight slots, every one norm-matched | **BUILT** | `config.py:ARMS` has all 8: `single`, `repeated_single`, `window`, `first_slice`, `later_slices`, `baseline_feature`, `conv_kernel`, `prompting` |
-| — | Arms 1–5 (the five controls) | **BUILT** | Implemented and tested in `clamping.py` |
-| #23 | Arm 6: T-SAE / Persistent-SAE feature directions | **PARTIAL** | `arms.py:_build_baseline_feature` is implemented. A T-SAE checkpoint now exists (§3.3); no Persistent-SAE checkpoint is wired |
-| #24 | Arm 7: Conv-SAE kernel + selection rule | **CUT** | Never implemented. The project's one hard cross-stage handoff; #33's export **is** done, but with Stage 2 unscored nothing would select a kernel, so the stubs, the `conv_kernel` registry entry and the K-consistency checker were deleted on Dec 12. `ARMS` now numbers 1-6 and 8 |
-| #50 | Arm 8: prompting, and how it enters the AUC table | **PARTIAL** | `steer/prompts.py` exists; arm 8 has no $\alpha$, so how it appears in every figure was never settled |
+| #19 | Arms registry, implemented slots 1–6 and 8 | **BUILT** | `config.py:ARMS` preserves the plan's numbering. Arm 7 remains cut; all active injection arms use the same total Frobenius norm |
+| — | Arms 1–5 (the five controls) | **BUILT** | Implemented and tested in `steer/arms.py` |
+| #23 | Arm 6: T-SAE / Persistent-SAE feature directions | **PARTIAL — optional** | `run_stage2.py --baseline-run` wires a matching token-local T-SAE checkpoint. Persistent SAE is not available; core H2/H3 runs do not require arm 6 |
+| #24 | Arm 7: Conv-SAE kernel + selection rule | **CUT** | Never implemented. The stubs, `conv_kernel` registry entry and K-consistency checker were deleted on Dec 12; `ARMS` numbers 1–6 and 8 |
+| #50 | Arm 8: prompting in the AUC table | **BUILT** | `sweep.py` keeps success and fluency while leaving alpha and AUC blank; the table gate requires a prompting row per behavior and K |
 | #20 | Generation harness + AxBench-style judge | **BUILT** | `generate.py` (seeded, persisted per behavior/arm/alpha), `judge.py` (pinned local vLLM judge, offline weight staging, `score_file`, `replay`), `preflight_judge.sh` |
 | #21 | $\alpha$ sweep and success–coherence AUC | **BUILT** | **Landed late.** `sweep.py:sweep_alpha` + `success_coherence_auc`: trapezoid over the shared $\alpha$ grid normalised to [0,1], refusing a single operating point, mismatched grids, mismatched completion sets and a missing clean point |
-| #22 | H3 regeneration $R_\tau$ | **BUILT** | `regeneration.py`: $R_\tau$, random-direction null, bootstrap intervals, `write_regeneration_results` |
+| #22 | H3 regeneration $R_\tau$ | **BUILT** | `regeneration.py`: $R_\tau$, direction-shuffled null, later-lag mean, example bootstrap and shuffle-seed null intervals |
 | #49 | ≥100 real behavior records | **TODO — the blocker** | `data/behaviors/` holds only `example_handwritten.jsonl`, 20 records. `sweep.py` *refuses* synthetic records in `arms.csv` by design, so `_synth.py` is not a way around it |
-| — | The driver (behavior × arm × α → judge → CSV) | **TODO** | One entry point, no per-experiment wrappers. Does not exist |
+| — | The driver (behavior × arm × α → judge → CSV) | **BUILT, not run** | `steer/run_stage2.py` verifies records and activation provenance, fits on `fit`, generates and judges matched `test` prompts, then writes H2/H3 CSVs. Synthetic records are refused |
 | #51 | Document total-vs-per-slice norm matching for arms 4/5 | **DONE** | Written into `PLAN.md 3.2`: at the same total $\alpha$, arm 4 is *not* arm 3 with slices zeroed — the ratio is $\lVert W \rVert_F / \lVert w_0 \rVert_2$ |
 | #48 | Decide and provision the judge | **DONE** | Pinned local judge, offline staging (PR #68) — compute nodes have no outbound internet |
 
-**Stage 2 verdict: H2 and H3 unmeasured.** `results/stage2/` is empty. The
-`arms.csv` and `regeneration.csv` that used to sit there carried
-`git_sha=example`: they are schema fixtures, not results, and moved to
-`tests/fixtures/results/stage2/` on Dec 12.
+**Stage 2 verdict: H2 and H3 unmeasured.** The driver is ready, but
+`data/behaviors/` still has no frozen run dataset and `results/stage2/` is
+empty. The `arms.csv` and `regeneration.csv` under
+`tests/fixtures/results/stage2/` carry `git_sha=example`; they are schema
+fixtures, not results.
 
 ### 3.3 Stage 3 — discovery (H4). Owner: Sagnik
 

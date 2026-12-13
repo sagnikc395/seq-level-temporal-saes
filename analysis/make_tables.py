@@ -145,7 +145,8 @@ SCHEMA: dict[str, dict[str, dict[str, str]]] = {
     "stage2/arms.csv": {
         "required": {
             "arm": NUM, "behavior": TXT, "K": NUM, "alpha": NUM, "success": NUM,
-            "fluency": NUM, "auc": NUM, "ci_lo": NUM, "ci_hi": NUM, "n_bootstrap": NUM,
+            "fluency": NUM, "auc": NUM, "ci_lo": NUM, "ci_hi": NUM,
+            "auc_delta": NUM, "delta_ci_lo": NUM, "delta_ci_hi": NUM, "n_bootstrap": NUM,
             "n_tests": NUM, "n_candidates": NUM, "judge_id": TXT, "seed": NUM,
             "git_sha": TXT,
         },
@@ -154,7 +155,10 @@ SCHEMA: dict[str, dict[str, dict[str, str]]] = {
     "stage2/regeneration.csv": {
         "required": {
             "tau": NUM, "R_tau": NUM, "ci_lo": NUM, "ci_hi": NUM, "null_lo": NUM,
-            "null_hi": NUM, "behavior": TXT, "seed": NUM,
+            "null_hi": NUM, "mean_later_R": NUM, "mean_later_ci_lo": NUM,
+            "mean_later_ci_hi": NUM, "mean_later_null_lo": NUM,
+            "mean_later_null_hi": NUM, "behavior": TXT, "seed": NUM,
+            "n_bootstrap": NUM,
         },
         "optional": {"git_sha": TXT},
     },

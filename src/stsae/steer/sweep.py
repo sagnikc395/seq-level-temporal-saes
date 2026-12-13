@@ -17,14 +17,15 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..data.behaviors import filter_spans_in_G
-from ..measure.run_behavior import get_git_commit
+from stsae.data.behaviors import filter_spans_in_G
+from stsae.measure.run_behavior import get_git_commit
 
 PROMPTING_ARM = 8
 
 COLUMNS = (
     "arm", "behavior", "K", "alpha", "success", "fluency", "auc", "ci_lo", "ci_hi",
-    "n_bootstrap", "n_tests", "n_candidates", "judge_id", "seed", "git_sha",
+    "auc_delta", "delta_ci_lo", "delta_ci_hi", "n_bootstrap", "n_tests",
+    "n_candidates", "judge_id", "seed", "git_sha",
 )
 
 
@@ -88,6 +89,52 @@ def _one(values: list, field: str, label: str):
     return distinct[0]
 
 
+def _paired_auc_differences(swept: dict, n_bootstrap: int, generator) -> dict:
+    """Bootstrap the paired arm contrast over the registered seed × prompt units."""
+    groups = {(key[0], key[2], key[3], key[1]): value for key, value in swept.items()}
+    contrasts = {}
+    behavior_windows = {(key[0], key[1]) for key in groups}
+    for behavior, K in sorted(behavior_windows):
+        seeds2 = {seed for b, k, seed, arm in groups if (b, k, arm) == (behavior, K, 2)}
+        seeds3 = {seed for b, k, seed, arm in groups if (b, k, arm) == (behavior, K, 3)}
+        if not seeds2 or not seeds3:
+            continue
+        if seeds2 != seeds3:
+            raise ValueError(f"{behavior}, K={K}: arms 2 and 3 use different seed sets")
+        per_unit = []
+        reference_units = None
+        for seed in sorted(seeds2):
+            alpha2, rows2 = groups[(behavior, K, seed, 2)]
+            alpha3, rows3 = groups[(behavior, K, seed, 3)]
+            if alpha2 != alpha3:
+                raise ValueError(f"{behavior}, K={K}, seed={seed}: arms 2 and 3 use different alpha grids")
+            # Pair by document and prompt within each seed, then pool seed × prompt units.
+            paired2 = {a: {_unit(r): r for r in rows2[a]} for a in alpha2}
+            paired3 = {a: {_unit(r): r for r in rows3[a]} for a in alpha3}
+            units2, units3 = sorted(paired2[alpha2[0]]), sorted(paired3[alpha3[0]])
+            if units2 != units3:
+                raise ValueError(
+                    f"{behavior}, K={K}, seed={seed}: arms 2 and 3 scored different prompts"
+                )
+            if reference_units is not None and units2 != reference_units:
+                raise ValueError(f"{behavior}, K={K}: seed runs scored different prompts")
+            reference_units = units2
+            for unit in units2:
+                auc2 = success_coherence_auc(
+                    alpha2, [paired2[alpha][unit]["success"] for alpha in alpha2],
+                )
+                auc3 = success_coherence_auc(
+                    alpha3, [paired3[alpha][unit]["success"] for alpha in alpha3],
+                )
+                per_unit.append(auc3 - auc2)
+        values = np.asarray(per_unit)
+        draws = generator.integers(len(values), size=(n_bootstrap, len(values)))
+        sampled = values[draws].mean(axis=1)
+        ci_lo, ci_hi = np.quantile(sampled, [0.025, 0.975])
+        contrasts[(behavior, 3, K)] = (float(values.mean()), float(ci_lo), float(ci_hi))
+    return contrasts
+
+
 def sweep_alpha(records, *, n_bootstrap: int = 2000, seed: int = 0, git_sha: str | None = None):
     """Aggregate judge-scored records into ``results/stage2/arms.csv`` rows.
 
@@ -131,6 +178,7 @@ def sweep_alpha(records, *, n_bootstrap: int = 2000, seed: int = 0, git_sha: str
             )
     n_tests = len({(key[0], key[1], key[2]) for key in swept})
     generator = np.random.default_rng(seed)
+    contrasts = _paired_auc_differences(swept, n_bootstrap, generator)
 
     rows = []
     for key, members in sorted(groups.items()):
@@ -144,6 +192,7 @@ def sweep_alpha(records, *, n_bootstrap: int = 2000, seed: int = 0, git_sha: str
                 "success": float(np.mean(_scores(members, "success"))),
                 "fluency": float(np.mean(_scores(members, "fluency"))),
                 "auc": "", "ci_lo": "", "ci_hi": "", "n_bootstrap": "", "n_tests": "",
+                "auc_delta": "", "delta_ci_lo": "", "delta_ci_hi": "",
                 "n_candidates": candidates, "judge_id": judge_id, "seed": run_seed,
                 "git_sha": git_sha,
             })
@@ -161,6 +210,7 @@ def sweep_alpha(records, *, n_bootstrap: int = 2000, seed: int = 0, git_sha: str
             [success_coherence_auc(alphas, per_alpha[:, draw].mean(axis=1)) for draw in draws]
         )
         ci_lo, ci_hi = (float(v) for v in np.quantile(resampled, [0.025, 0.975]))
+        delta = contrasts.get((behavior, 3, K), ("", "", "")) if arm == 3 else ("", "", "")
         for alpha in alphas:
             at_alpha = by_alpha[alpha]
             rows.append({
@@ -168,6 +218,7 @@ def sweep_alpha(records, *, n_bootstrap: int = 2000, seed: int = 0, git_sha: str
                 "success": float(np.mean(_scores(at_alpha, "success"))),
                 "fluency": float(np.mean(_scores(at_alpha, "fluency"))),
                 "auc": auc, "ci_lo": ci_lo, "ci_hi": ci_hi, "n_bootstrap": n_bootstrap,
+                "auc_delta": delta[0], "delta_ci_lo": delta[1], "delta_ci_hi": delta[2],
                 "n_tests": n_tests, "n_candidates": candidates, "judge_id": judge_id,
                 "seed": run_seed, "git_sha": git_sha,
             })

@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -78,4 +79,66 @@ def test_generation_rejects_an_alpha_that_disagrees_with_its_schedule(tmp_path):
         generate_completions(
             TinyGenerator(), TinyTokenizer(), "prompt", spec, behavior="demo", arm=1,
             seed=0, alpha=0.5, output_dir=tmp_path,
+        )
+
+
+def test_generation_preserves_stable_prompt_indices_and_input_tokens(tmp_path):
+    rows = generate_completions(
+        TinyGenerator(), TinyTokenizer(), ["first", "second"], None,
+        behavior="demo", arm=8, seed=0, output_dir=tmp_path,
+        prompt_indices=[8, 3],
+    )
+    assert [row["prompt_index"] for row in rows] == [8, 3]
+    assert all(row["prompt_token_ids"] == [0] for row in rows)
+    saved = tmp_path / "demo" / "8" / "0.0.jsonl"
+    assert {row["prompt_index"] for row in map(json.loads, saved.read_text().splitlines())} == {3, 8}
+
+
+def test_generation_records_the_pinned_model_revision(tmp_path):
+    row = generate_completions(
+        TinyGenerator(), TinyTokenizer(), "prompt", None,
+        behavior="demo", arm=8, seed=0, output_dir=tmp_path,
+        model_name="tiny-model", model_revision="a" * 40,
+    )[0]
+
+    assert row["model_name"] == "tiny-model"
+    assert row["model_revision"] == "a" * 40
+
+
+def test_generation_sampling_is_stable_when_prompts_are_grouped_differently(tmp_path):
+    model = TinyGenerator()
+    tokenizer = TinyTokenizer()
+    grouped = generate_completions(
+        model, tokenizer, ["first", "second"], None,
+        behavior="demo", arm=8, seed=42, output_dir=tmp_path / "grouped",
+        max_new_tokens=8, prompt_indices=[3, 8],
+    )
+    alone = generate_completions(
+        model, tokenizer, "second", None,
+        behavior="demo", arm=8, seed=42, output_dir=tmp_path / "alone",
+        max_new_tokens=8, prompt_indices=[8],
+    )
+
+    assert alone[0]["completion_token_ids"] == grouped[1]["completion_token_ids"]
+
+
+def test_generation_rejects_duplicate_prompt_indices(tmp_path):
+    with pytest.raises(ValueError, match="unique nonnegative integers"):
+        generate_completions(
+            TinyGenerator(), TinyTokenizer(), ["first", "second"], None,
+            behavior="demo", arm=8, seed=0, output_dir=tmp_path,
+            prompt_indices=[1, 1],
+        )
+
+    with pytest.raises(ValueError, match="nonnegative integers"):
+        generate_completions(
+            TinyGenerator(), TinyTokenizer(), "first", None,
+            behavior="demo", arm=8, seed=0, output_dir=tmp_path,
+            prompt_indices=[-1],
+        )
+
+    with pytest.raises(ValueError, match="seed must be a nonnegative integer"):
+        generate_completions(
+            TinyGenerator(), TinyTokenizer(), "first", None,
+            behavior="demo", arm=8, seed=-1, output_dir=tmp_path,
         )

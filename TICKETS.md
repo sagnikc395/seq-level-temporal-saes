@@ -92,7 +92,7 @@ steering — Harish can build every arm without it, but cannot choose targets.
 
 ## Stage 2 — intervention (H2, H3)
 
-Eight arms at one norm budget, judged on success and coherence; plus the regeneration profile that decides whether later positions are a separate causal object.
+Plan numbers eight arms; arm 7 is cut. The remaining arms share one norm budget and are judged on success and coherence, plus the regeneration profile that tests whether later positions are a separate causal object.
 
 | # | Ticket | Owner | Hyp. | Needs | Blocks |
 |---|---|---|---|---|---|
@@ -109,10 +109,10 @@ Eight arms at one norm budget, judged on success and coherence; plus the regener
 contribution, so it cannot report a number until #33 exports kernels in the
 frozen schema. Build it against `tests/fixtures/results/dummy-*/` and swap the path.
 
-#19 deliberately does **not** wait on #23 or #24: the registry ships all eight
-slots, with arms 6 and 7 registered and raising until their own ticket fills
-them. That is what keeps the dependency graph acyclic — #19 → #23/#24, never
-back.
+#19 did **not** wait on #23 or #24. Arm 6 is an optional stretch baseline;
+arm 7 was cut after its Stage 3 handoff. The active registry keeps the original
+arm numbers and includes arms 1–6 and 8, so neither optional baseline blocks the
+core H2/H3 run.
 
 ## Stage 3 — discovery (H4)
 

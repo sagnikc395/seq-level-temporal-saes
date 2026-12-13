@@ -16,19 +16,20 @@ from stsae.steer.arms import build_schedule
 from stsae.steer.inject import InjectionSpec, injection_hook
 
 
-def random_direction_null(changes: Tensor, seed: int = 0) -> Tensor:
-    """Return per-example cosines against random unit directions."""
-    if changes.ndim != 3 or not all(changes.shape):
-        raise ValueError("changes must have shape [N, K, d] with nonempty axes")
-    if not torch.isfinite(changes).all():
-        raise ValueError("changes must contain only finite values")
+def shuffled_direction_null(changes: Tensor, directions: Tensor, seed: int = 0) -> Tensor:
+    """Compare each observed lag with a seeded permutation of the measured ``w_tau`` slices."""
+    if changes.ndim != 3 or not all(changes.shape) or directions.shape != changes.shape[1:]:
+        raise ValueError("changes and directions must have shapes [N, K, d] and [K, d]")
+    if not torch.isfinite(changes).all() or not torch.isfinite(directions).all():
+        raise ValueError("changes and directions must contain only finite values")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a nonnegative integer")
 
-    generator = torch.Generator().manual_seed(seed)
-    random = torch.randn(changes.shape, generator=generator)
-    random = F.normalize(random, dim=-1).to(changes.device)
-    return F.cosine_similarity(changes.float(), random, dim=-1)
+    permutation = torch.randperm(directions.shape[0], generator=torch.Generator().manual_seed(seed))
+    if torch.equal(permutation, torch.arange(directions.shape[0])):
+        permutation = permutation.roll(1)
+    null_directions = directions[permutation].to(changes.device)
+    return F.cosine_similarity(changes.float(), null_directions.unsqueeze(0), dim=-1)
 
 
 def _bootstrap_interval(values: Tensor, n_bootstrap: int, seed: int) -> tuple[Tensor, Tensor]:
@@ -49,26 +50,32 @@ def regeneration_profile(
     examples: Sequence[dict],
     window_direction: Tensor,
     seed: int = 0,
+    seeds: Sequence[int] | None = None,
     n_bootstrap: int = 2000,
 ) -> list[dict]:
     """Measure H3 on held-out examples with the same teacher-forced tokens.
 
-    ``window_direction`` is estimated on the fit split in the same residual
-    space as the final hidden state. ``examples`` must be held-out behavior
-    records, so clean and steered runs use identical token sequences without
-    conditioning on generated continuations. The hook injects at ``layer``;
-    changes are measured after subsequent attention blocks.
+    ``window_direction`` is estimated on the fit split at the injection layer.
+    ``examples`` must be held-out behavior records, so clean and steered runs
+    use identical token sequences without conditioning on generated
+    continuations. Changes are measured after subsequent attention blocks.
+    Observed intervals resample held-out examples: eval-mode, teacher-forced
+    forwards are deterministic, so repeating them under different seeds would
+    create false replicates. Null intervals pool shuffle-seed × example units.
     """
     if not behavior:
         raise ValueError("behavior must be nonempty")
     if isinstance(layer, bool) or not isinstance(layer, int) or layer < 1:
         raise ValueError("layer must be a positive integer")
-    if isinstance(K, bool) or not isinstance(K, int) or K < 1:
-        raise ValueError("K must be a positive integer")
+    if isinstance(K, bool) or not isinstance(K, int) or K < 2:
+        raise ValueError("H3 requires K >= 2")
     if isinstance(alpha, bool) or not math.isfinite(alpha) or alpha <= 0:
         raise ValueError("alpha must be finite and positive")
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ValueError("seed must be a nonnegative integer")
+    bootstrap_seeds = tuple(seeds) if seeds is not None else (seed,)
+    if not bootstrap_seeds or len(set(bootstrap_seeds)) != len(bootstrap_seeds):
+        raise ValueError("seeds must contain at least one unique seed")
+    if any(isinstance(value, bool) or not isinstance(value, int) or value < 0 for value in bootstrap_seeds):
+        raise ValueError("seeds must be nonnegative integers")
     if isinstance(n_bootstrap, bool) or not isinstance(n_bootstrap, int) or n_bootstrap < 100:
         raise ValueError("n_bootstrap must be an integer of at least 100")
     if len(examples) < 2:
@@ -126,23 +133,40 @@ def regeneration_profile(
 
     changes = torch.stack(deltas)
     observed = F.cosine_similarity(changes, direction.unsqueeze(0), dim=-1).cpu()
-    null = random_direction_null(changes.cpu(), seed=seed).cpu()
-    ci_lo, ci_hi = _bootstrap_interval(observed, n_bootstrap, seed + 1)
-    null_lo, null_hi = _bootstrap_interval(null, n_bootstrap, seed + 2)
-    if (null_lo > 0).any() or (null_hi < 0).any():
-        raise ValueError("random-direction null excludes zero; check clean/steered token pairing")
+    null = torch.stack([
+        shuffled_direction_null(changes.cpu(), direction.cpu(), seed=value).cpu()
+        for value in bootstrap_seeds
+    ])
+    # Repeating deterministic observed values across seeds would falsely narrow
+    # their interval. Seeds vary only the direction-shuffled null here.
+    pooled_observed = observed
+    pooled_null = null.reshape(-1, K)
+    base_seed = bootstrap_seeds[0]
+    ci_lo, ci_hi = _bootstrap_interval(pooled_observed, n_bootstrap, base_seed + 1)
+    null_lo, null_hi = _bootstrap_interval(pooled_null, n_bootstrap, base_seed + 2)
+    later_observed = pooled_observed[:, 1:].mean(dim=1)
+    later_null = null[:, :, 1:].mean(dim=2).reshape(-1)
+    mean_ci_lo, mean_ci_hi = _bootstrap_interval(later_observed, n_bootstrap, base_seed + 3)
+    mean_null_lo, mean_null_hi = _bootstrap_interval(later_null, n_bootstrap, base_seed + 4)
 
     return [
         {
             "tau": tau,
-            "R_tau": float(observed[:, tau].mean()),
+            "R_tau": float(pooled_observed[:, tau].mean()),
             "ci_lo": float(ci_lo[tau]),
             "ci_hi": float(ci_hi[tau]),
             "null_lo": float(null_lo[tau]),
             "null_hi": float(null_hi[tau]),
+            "mean_later_R": float(later_observed.mean()),
+            "mean_later_ci_lo": float(mean_ci_lo),
+            "mean_later_ci_hi": float(mean_ci_hi),
+            "mean_later_null_lo": float(mean_null_lo),
+            "mean_later_null_hi": float(mean_null_hi),
             "behavior": behavior,
-            "seed": seed,
+            "seed": profile_seed,
+            "n_bootstrap": n_bootstrap,
         }
+        for profile_seed in bootstrap_seeds
         for tau in range(K)
     ]
 
@@ -152,13 +176,18 @@ def write_regeneration_results(
     git_sha: str,
     path: str | Path = "results/stage2/regeneration.csv",
 ) -> Path:
-    """Replace matching ``(behavior, seed, tau)`` rows in the frozen CSV."""
+    """Replace each included behavior's profiles in the frozen CSV."""
     if not rows:
         raise ValueError("at least one regeneration row is required")
     if not git_sha:
         raise ValueError("git_sha is required for Stage 2 result rows")
     path = Path(path)
-    fields = ["tau", "R_tau", "ci_lo", "ci_hi", "null_lo", "null_hi", "behavior", "seed", "git_sha"]
+    fields = [
+        "tau", "R_tau", "ci_lo", "ci_hi", "null_lo", "null_hi",
+        "mean_later_R", "mean_later_ci_lo", "mean_later_ci_hi",
+        "mean_later_null_lo", "mean_later_null_hi", "behavior", "seed",
+        "n_bootstrap", "git_sha",
+    ]
     existing = {}
     if path.exists():
         with path.open(newline="", encoding="utf-8") as csv_file:
@@ -166,9 +195,9 @@ def write_regeneration_results(
                 (row["behavior"], row["seed"], row["tau"]): row
                 for row in csv.DictReader(csv_file)
             }
-    replaced_profiles = {(str(row["behavior"]), str(row["seed"])) for row in rows}
+    replaced_behaviors = {str(row["behavior"]) for row in rows}
     existing = {
-        key: row for key, row in existing.items() if key[:2] not in replaced_profiles
+        key: row for key, row in existing.items() if key[0] not in replaced_behaviors
     }
     for row in rows:
         key = (str(row["behavior"]), str(row["seed"]), str(row["tau"]))
