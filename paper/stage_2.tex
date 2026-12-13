@@ -1,0 +1,93 @@
+% Stage 2 draft (H2 and H3); results are pending.
+
+\section{Do position-specific interventions improve task performance?}
+\label{sec:stage2}
+
+\paragraph{Question.}
+Does applying a different direction at each position in a four-token window
+improve task performance over repeating a single direction across the same
+window, when both interventions have the same total strength? A second test
+asks whether an intervention at the first position produces later activation
+changes aligned with the directions estimated for those positions.
+
+\subsection{Behaviors and directions}
+Each example is labeled according to whether it exhibits the target behavior;
+$y=1$ denotes a positive example and $y=0$ a negative one.
+We group examples by source document into fit, selection, and test splits so
+that documents do not cross split boundaries. At Pythia-160M layer 8, let
+$x_{T+\tau}$ denote the residual-stream activation at offset $\tau$ from the
+start $T$ of a behavior span. From the fit split, we estimate
+the single-position direction
+\[
+  v = \mathbb{E}[x_T\mid y=1]-\mathbb{E}[x_T\mid y=0]
+\]
+and the position-specific directions
+\[
+  \begin{aligned}
+    w_\tau &= \mathbb{E}[x_{T+\tau}\mid y=1]
+             -\mathbb{E}[x_{T+\tau}\mid y=0],\\
+    &\qquad \tau\in\{0,1,2,3\}.
+  \end{aligned}
+\]
+The primary analysis uses $K=4$. Entity identity is the registered primary
+behavior when its Stage 1 information-gap criterion is met. Because Stage 1
+was inconclusive, the registered fallback selects the confirmatory behavior
+with the larger per-position direction divergence on the validation
+(selection) split. This choice is fixed before Stage 2 generation; other
+eligible behaviors are secondary.
+
+\subsection{Interventions and evaluation}
+The primary H2 contrast compares arm 2, which repeats $v$ at all four
+positions, with arm 3, which applies $w_\tau$ at position $T+\tau$. Injection
+schedules are rescaled to the same total Frobenius norm $\alpha$. Arms 4 and 5
+serve as first-slice-only and later-slices-only controls at the same total
+budget. The prompt-only arm is reported as a reference and is not assigned an
+injection strength or an AUC.
+
+We generate completions from the same held-out prompts across arms and a
+shared $\alpha$ sweep that includes the clean condition ($\alpha=0$). A
+fixed, local Qwen2.5-3B-Instruct judge scores task
+success and fluency. The primary statistic is the arm-3-minus-arm-2 difference
+in normalized success AUC over the $\alpha$ sweep. For arm $a$, this is
+\[
+  \mathrm{AUC}_a =
+  \frac{1}{\alpha_{\max}-\alpha_{\min}}
+  \int_{\alpha_{\min}}^{\alpha_{\max}}\bar{s}_a(\alpha)\,d\alpha,
+\]
+estimated by trapezoidal integration, where $\bar{s}_a(\alpha)$ is the mean
+judge-rated success at strength $\alpha$. Fluency is reported at each
+strength as a separate measure of coherence; it does not weight the AUC. The
+paired 95\% interval is estimated from 10,000 bootstrap resamples of the
+registered seed-by-example units. H2 is supported when
+$\Delta\mathrm{AUC}=\mathrm{AUC}_3-\mathrm{AUC}_2\geq 0.05$ and its interval
+excludes zero. Secondary
+comparisons test other arms against arm 2 and arms 4 and 5 against arm 3;
+they are adjusted with the Benjamini--Hochberg procedure at $q=0.10$.
+
+For H3, arm 4 injects only $w_0$ at position $T$. We run clean and steered
+forwards on identical, teacher-forced tokens and measure the change in
+residual-stream activations at each position. Alignment with the supervised
+direction at lag $\tau$ is
+\[
+  R_\tau = \cos\!\left(
+    x^{\mathrm{steer}}_{T+\tau}-x^{\mathrm{clean}}_{T+\tau},\,w_\tau
+  \right).
+\]
+The primary H3 statistic is the mean of $R_\tau$ over $\tau\geq 1$. For the
+null, we shuffle the measured direction slices across lags and recompute this
+same mean. The observed and null intervals use 10,000 bootstrap resamples of
+the registered seed-by-example units. H3 is supported when the mean is at
+least 0.20 and the observed interval's lower bound exceeds the null interval's
+upper bound. Lag-specific contrasts are secondary and use the registered
+Benjamini--Hochberg correction at $q=0.10$. The alignment at $\tau=0$ is a
+sanity check: a value far from one invalidates the profile.
+
+\subsection{Results}
+% Placeholder: add the registered outcomes after the Stage 2 run is complete.
+\emph{Results pending.}
+
+\subsection{Limitations}
+The conclusions will be specific to the registered behaviors and Pythia-160M
+at layer 8. They will not establish that the same interventions generalize to
+other models or tasks. Judge-rated fluency is an operational measure and does
+not capture every aspect of coherence.
