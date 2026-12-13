@@ -14,7 +14,7 @@ wandb/
 *.out
 .pytest_cache/
 # LaTeX build artifacts
-paper/*.pdf
+#paper/*.pdf
 paper/*.aux
 paper/*.fdb_latexmk
 paper/*.fls
@@ -25,7 +25,7 @@ paper/*.synctex.gz
 data/behaviors/*.jsonl
 !data/behaviors/example_handwritten.jsonl
 /data/pile-pilot.jsonl
-/data/pile-pilot.revision
-results/stage*/completions/
+#/data/pile-pilot.revision
+#results/stage*/completions/
 logs/
 paper/tables/
