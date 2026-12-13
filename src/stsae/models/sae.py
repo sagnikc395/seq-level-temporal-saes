@@ -74,6 +74,11 @@ class BatchTopKSAE(nn.Module):
             return threshold_acts(pre, float(self.threshold))
         return batch_topk(pre, self.cfg.k)
 
+    def states(self, acts: Tensor) -> Tensor:
+        """What the decoder actually reads.  Token-local here, so the codes
+        themselves; the Persistent arm overrides it with its per-feature EMA."""
+        return acts
+
     def decode_nobias(self, acts: Tensor) -> Tensor:
         return torch.einsum("bml,md->bdl", acts, self.W_dec)
 
@@ -88,7 +93,8 @@ class BatchTopKSAE(nn.Module):
         else:
             acts = threshold_acts(pre, float(self.threshold))
 
-        x_hat = self.decode(acts)
+        written = self.states(acts)
+        x_hat = self.decode(written)
         # K=1 does not exempt the baseline from the burn-in: the comparison is
         # only honest if both arms are scored on the same G (PLAN.md 3.3, #26).
         mse = recon_loss(x, x_hat, self.cfg.k_max)
@@ -105,12 +111,14 @@ class BatchTopKSAE(nn.Module):
             self._update_dead(acts, n_tokens=x.shape[0] * x.shape[1])
 
         with torch.no_grad():
-            l0 = float(trace_l0(acts))
+            # The three sparsity numbers are measured, never assumed equal
+            # (PLAN.md 3.3): `written` is `acts` for a token-local arm and the
+            # EMA state for the Persistent arm, whose state L0 is far larger.
             metrics = {
-                "trace_l0": l0,
-                "effective_l0": l0,
+                "trace_l0": float(trace_l0(acts)),
+                "effective_l0": float(trace_l0(written)),
                 "frac_alive": float((self.tokens_since_fired <= self.cfg.dead_after_tokens).float().mean()),
-                **write_budget_metrics(acts, self.cfg.kernel_width, self.cfg.k_max),
+                **write_budget_metrics(written, self.cfg.kernel_width, self.cfg.k_max),
             }
         return SAEOutput(x_hat=x_hat, acts=acts, pre_acts=pre, loss=loss, mse=mse, auxk=auxk, metrics=metrics)
 
