@@ -247,3 +247,25 @@ checkpoint.
 | `effective_duration_mean` | Mean of exp(entropy) over the normalized lag-norm profiles |
 | `participation_ratio_mean` | Mean participation ratio of squared singular values |
 | `across_lag_cosine_median` | Median signed cosine over all distinct nonzero slice pairs within an atom, pooled over atoms. Blank if there are no such pairs |
+
+## Stage 3 pilot dictionaries
+
+`results/stage3/pilot_dictionaries.csv` is exploratory: one row per trained
+dictionary that was rescored on held-out text (2026-12-13). It is not the frozen
+`core.csv` of #31 and no table generator reads it. Run settings come from each
+run's saved `config.yaml`; the training code's git sha was not recorded. Rules and
+caveats: `docs/side_experiments/2026-12-13/`.
+
+| Column | Meaning |
+|---|---|
+| `run_id` | Run directory on COOK |
+| `model` | `standard` or `deduped` Pythia-160M |
+| `arm`, `kernel_width`, `n_atoms`, `k` | Architecture and per-position code budget |
+| `causal`, `shuffled_tokens` | Causal encoder; trained on tokens shuffled within the window |
+| `seed`, `total_tokens`, `dead_after_tokens`, `lr` | Training settings |
+| `fve_heldout` | Fraction of variance explained on 128 pile-10k documents, pooled |
+| `fve_train_windows` | The stored value, on training-cache windows |
+| `ce_recovered_heldout` | Cross-entropy recovered on the same 128 documents (invalid for non-causal runs) |
+| `frac_alive`, `measured_writes` | Stored live fraction and mean entries written per position |
+| `reproduced` | The independent rescore matched the stored FVE, L0, writes and live fraction |
+

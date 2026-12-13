@@ -1,0 +1,6 @@
+static_tau0        +0.235 [+0.001, +0.505] not above
+random_kernel      +3.259 [+2.928, +3.593] above
+time_averaged      -0.176 [-0.311, -0.022] not above
+shuffled_tau       +1.425 [+1.218, +1.655] above
+static_batchtopk   +0.512 [+0.244, +0.812] above
+static_profile     +0.049 [-0.043, +0.173] not above

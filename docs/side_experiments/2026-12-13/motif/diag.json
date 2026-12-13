@@ -1,0 +1,463 @@
+[
+ {
+  "arm": "conv4c",
+  "M": 10,
+  "seed": 0,
+  "train_mse": 0.4802832305431366,
+  "classes": {
+   "shifted": 7,
+   "exact": 2,
+   "partial": 1
+  },
+  "offsets": [
+   -2,
+   -2,
+   -2,
+   -2,
+   -1,
+   -1,
+   -1
+  ],
+  "motifs_exact": 2,
+  "kernels_in_2plus_groups": 1,
+  "fve": 0.7059346437454224,
+  "codes_per_pos": 0.5133082270622253,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   0.296,
+   0.003,
+   0.82,
+   0.005,
+   0.004,
+   0.005,
+   0.002,
+   0.006
+  ],
+  "motifs_cos99": 2,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 7
+ },
+ {
+  "arm": "conv4c",
+  "M": 40,
+  "seed": 0,
+  "train_mse": 0.06962565332651138,
+  "classes": {
+   "shifted": 7,
+   "weak": 17,
+   "single": 7,
+   "partial": 1,
+   "exact": 8
+  },
+  "offsets": [
+   -2,
+   -2,
+   -2,
+   -2,
+   -2,
+   -1,
+   -1
+  ],
+  "motifs_exact": 8,
+  "kernels_in_2plus_groups": 0,
+  "fve": 0.9508626461029053,
+  "codes_per_pos": 0.4961768388748169,
+  "motif_cos_each": [
+   1.0,
+   0.501,
+   1.0,
+   1.0,
+   0.5,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "motifs_cos99": 8,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 2
+ },
+ {
+  "arm": "conv4n",
+  "M": 10,
+  "seed": 0,
+  "train_mse": 0.19283370673656464,
+  "classes": {
+   "exact": 7,
+   "single": 1,
+   "shifted": 2
+  },
+  "offsets": [
+   -1,
+   1
+  ],
+  "motifs_exact": 7,
+  "kernels_in_2plus_groups": 0,
+  "fve": 0.8765782117843628,
+  "codes_per_pos": 0.4984208643436432,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   1.0,
+   0.002,
+   0.008,
+   1.0,
+   1.0,
+   0.003,
+   1.0,
+   1.0
+  ],
+  "motifs_cos99": 7,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 2
+ },
+ {
+  "arm": "conv4n",
+  "M": 40,
+  "seed": 0,
+  "train_mse": 0.06534378975629807,
+  "classes": {
+   "weak": 26,
+   "exact": 8,
+   "shifted": 3,
+   "single": 3
+  },
+  "offsets": [
+   -1,
+   1,
+   2
+  ],
+  "motifs_exact": 8,
+  "kernels_in_2plus_groups": 0,
+  "fve": 0.9525716304779053,
+  "codes_per_pos": 0.5005194544792175,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.312,
+   0.337,
+   1.0,
+   1.0
+  ],
+  "motifs_cos99": 8,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 2
+ },
+ {
+  "arm": "conv4c",
+  "M": 10,
+  "seed": 1,
+  "train_mse": 0.48211950063705444,
+  "classes": {
+   "shifted": 7,
+   "exact": 3
+  },
+  "offsets": [
+   -2,
+   -2,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ],
+  "motifs_exact": 3,
+  "kernels_in_2plus_groups": 0,
+  "fve": 0.7757427096366882,
+  "codes_per_pos": 0.500135064125061,
+  "motif_cos_each": [
+   0.004,
+   0.003,
+   0.002,
+   0.003,
+   0.002,
+   1.0,
+   0.002,
+   1.0,
+   1.0,
+   0.006
+  ],
+  "motifs_cos99": 3,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 7
+ },
+ {
+  "arm": "conv4c",
+  "M": 40,
+  "seed": 1,
+  "train_mse": 0.3346032500267029,
+  "classes": {
+   "single": 18,
+   "shifted": 7,
+   "mixed": 1,
+   "weak": 9,
+   "exact": 4,
+   "partial": 1
+  },
+  "offsets": [
+   -2,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ],
+  "motifs_exact": 4,
+  "kernels_in_2plus_groups": 1,
+  "fve": 0.8547530770301819,
+  "codes_per_pos": 0.5045191645622253,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   0.492,
+   0.502,
+   0.501,
+   1.0,
+   0.421,
+   0.477,
+   1.0,
+   0.52
+  ],
+  "motifs_cos99": 4,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 6
+ },
+ {
+  "arm": "conv4n",
+  "M": 10,
+  "seed": 1,
+  "train_mse": 0.5373679399490356,
+  "classes": {
+   "exact": 2,
+   "shifted": 7,
+   "mixed": 1
+  },
+  "offsets": [
+   -1,
+   -1,
+   -1,
+   -1,
+   1,
+   1,
+   1
+  ],
+  "motifs_exact": 2,
+  "kernels_in_2plus_groups": 1,
+  "fve": 0.7484014630317688,
+  "codes_per_pos": 0.49809879064559937,
+  "motif_cos_each": [
+   0.005,
+   0.004,
+   0.008,
+   0.007,
+   0.002,
+   0.002,
+   1.0,
+   1.0,
+   0.199,
+   0.003
+  ],
+  "motifs_cos99": 2,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 7
+ },
+ {
+  "arm": "conv4n",
+  "M": 40,
+  "seed": 1,
+  "train_mse": 0.2543618679046631,
+  "classes": {
+   "weak": 19,
+   "shifted": 5,
+   "exact": 6,
+   "mixed": 4,
+   "single": 6
+  },
+  "offsets": [
+   -1,
+   -1,
+   -1,
+   1,
+   1
+  ],
+  "motifs_exact": 6,
+  "kernels_in_2plus_groups": 4,
+  "fve": 0.9046803712844849,
+  "codes_per_pos": 0.504259467124939,
+  "motif_cos_each": [
+   0.582,
+   0.337,
+   0.386,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.255,
+   1.0
+  ],
+  "motifs_cos99": 6,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 4
+ },
+ {
+  "arm": "conv4c",
+  "M": 10,
+  "seed": 2,
+  "train_mse": 0.45702895522117615,
+  "classes": {
+   "shifted": 5,
+   "exact": 4,
+   "single": 1
+  },
+  "offsets": [
+   -2,
+   -2,
+   -1,
+   -1,
+   -1
+  ],
+  "motifs_exact": 4,
+  "kernels_in_2plus_groups": 0,
+  "fve": 0.7456964254379272,
+  "codes_per_pos": 0.4879072308540344,
+  "motif_cos_each": [
+   0.005,
+   1.0,
+   1.0,
+   0.005,
+   0.003,
+   0.007,
+   1.0,
+   0.007,
+   0.002,
+   1.0
+  ],
+  "motifs_cos99": 4,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 5
+ },
+ {
+  "arm": "conv4c",
+  "M": 40,
+  "seed": 2,
+  "train_mse": 0.26045656204223633,
+  "classes": {
+   "single": 25,
+   "partial": 1,
+   "exact": 4,
+   "mixed": 1,
+   "shifted": 8,
+   "weak": 1
+  },
+  "offsets": [
+   -2,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ],
+  "motifs_exact": 4,
+  "kernels_in_2plus_groups": 1,
+  "fve": 0.8635945320129395,
+  "codes_per_pos": 0.512840747833252,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   1.0,
+   0.504,
+   0.5,
+   0.498,
+   1.0,
+   0.516,
+   0.498,
+   0.502
+  ],
+  "motifs_cos99": 4,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 6
+ },
+ {
+  "arm": "conv4n",
+  "M": 10,
+  "seed": 2,
+  "train_mse": 0.2418166995048523,
+  "classes": {
+   "exact": 6,
+   "shifted": 3,
+   "single": 1
+  },
+  "offsets": [
+   -1,
+   1,
+   1
+  ],
+  "motifs_exact": 6,
+  "kernels_in_2plus_groups": 0,
+  "fve": 0.8497936725616455,
+  "codes_per_pos": 0.5012882351875305,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   1.0,
+   0.037,
+   0.005,
+   1.0,
+   1.0,
+   0.028,
+   0.046,
+   1.0
+  ],
+  "motifs_cos99": 6,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 3
+ },
+ {
+  "arm": "conv4n",
+  "M": 40,
+  "seed": 2,
+  "train_mse": 0.07949918508529663,
+  "classes": {
+   "weak": 22,
+   "single": 5,
+   "exact": 8,
+   "shifted": 3,
+   "mixed": 1,
+   "partial": 1
+  },
+  "offsets": [
+   -1,
+   1,
+   1
+  ],
+  "motifs_exact": 8,
+  "kernels_in_2plus_groups": 1,
+  "fve": 0.9517989754676819,
+  "codes_per_pos": 0.5035737752914429,
+  "motif_cos_each": [
+   1.0,
+   1.0,
+   0.22,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.422,
+   1.0,
+   1.0
+  ],
+  "motifs_cos99": 8,
+  "duplicate_exact": 0,
+  "motifs_only_shifted_or_partial": 2
+ }
+]
