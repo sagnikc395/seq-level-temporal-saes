@@ -1,0 +1,136 @@
+{
+ "rule_sha256": "01d63cfb5ec834b2c26c4799a85a0169b1a1592ca51a652867a114135463cf80",
+ "model": "EleutherAI/pythia-160m-deduped",
+ "revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+ "hook": 9,
+ "per_d": [
+  {
+   "d": 0,
+   "G0": {
+    "pass": true,
+    "n_pairs": 1000,
+    "errors": []
+   },
+   "G1": {
+    "acc_A": 0.245,
+    "acc_B": 1.0,
+    "mean_L_A": -0.6970886200666427,
+    "mean_L_B": 3.195921175777912,
+    "pass": false
+   },
+   "G2": {
+    "auc_single": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_pos": 1,
+    "a1": 1.0,
+    "aw": 1.0,
+    "ac": 0.9998125000000001,
+    "G": 0.00018749999999989608,
+    "G_ci": [
+     0.0,
+     0.0005940625000000585
+    ],
+    "pass": false
+   },
+   "G3": {
+    "F_window": 0.003549234764873957,
+    "F_span": 1.0,
+    "median_per_prompt_F_window": 0.0012928543360792898,
+    "n_ok_rows": 196,
+    "self_patch_max_abs": 0.0,
+    "pass": false
+   },
+   "eligible": false
+  },
+  {
+   "d": 8,
+   "G0": {
+    "pass": true,
+    "n_pairs": 1000,
+    "errors": []
+   },
+   "G1": {
+    "acc_A": 0.175,
+    "acc_B": 1.0,
+    "mean_L_A": -1.0460116569697857,
+    "mean_L_B": 2.8231419344246387,
+    "pass": false
+   },
+   "G2": {
+    "auc_single": [
+     0.99985,
+     0.99939375,
+     0.99929375,
+     0.99915
+    ],
+    "best_pos": 1,
+    "a1": 0.99985,
+    "aw": 0.9999875,
+    "ac": 0.9815625,
+    "G": 0.018425000000000025,
+    "G_ci": [
+     0.011812031250000004,
+     0.02569374999999985
+    ],
+    "pass": false
+   },
+   "G3": {
+    "F_window": 0.0029746875978998773,
+    "F_span": 1.0,
+    "median_per_prompt_F_window": 0.0013566954741889774,
+    "n_ok_rows": 140,
+    "self_patch_max_abs": 0.0,
+    "pass": false
+   },
+   "eligible": false
+  },
+  {
+   "d": 24,
+   "G0": {
+    "pass": true,
+    "n_pairs": 1000,
+    "errors": []
+   },
+   "G1": {
+    "acc_A": 0.1475,
+    "acc_B": 0.9575,
+    "mean_L_A": -1.0642694145441056,
+    "mean_L_B": 1.5496998624503613,
+    "pass": false
+   },
+   "G2": {
+    "auc_single": [
+     0.98478125,
+     0.9890312499999999,
+     0.9816375,
+     0.978825
+    ],
+    "best_pos": 2,
+    "a1": 0.9890312499999999,
+    "aw": 0.9909375,
+    "ac": 0.8611374999999999,
+    "G": 0.12980000000000014,
+    "G_ci": [
+     0.10839515624999994,
+     0.15280546874999992
+    ],
+    "pass": false
+   },
+   "G3": {
+    "F_window": 0.006996939333538241,
+    "F_span": 1.0,
+    "median_per_prompt_F_window": 0.001375659410688977,
+    "n_ok_rows": 116,
+    "self_patch_max_abs": 0.0,
+    "pass": false
+   },
+   "eligible": false
+  }
+ ],
+ "selected_d": null,
+ "eligible": false
+}

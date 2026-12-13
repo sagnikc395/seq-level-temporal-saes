@@ -158,6 +158,12 @@ Mean over three seeds. `gap` is BatchTopK FVE minus Conv FVE.
 | deduped | 150M | 0.8874 | 0.7923 | 0.095 | 0.949 | 0.841 | 0.51 |
 | deduped | 500M | 0.8947 | 0.8174 | 0.077 | 0.954 | 0.877 | 0.77 |
 
+**Do not quote the deduped CE-loss recovered values (here and in `results/baseline_repro/summary.md`).**
+The deduped runs report a clean cross-entropy of 5.05 against 3.59 for the non-deduped model. The cause is that
+the deduped model gives the end-of-document token effectively zero probability (744.8 nats against 3.6, on 4 of
+2,040 positions in the 8 windows scored); elsewhere the two score 3.598 and 3.594. FVE is computed from correct
+activations. Details: [ce_eos/RESULT.md](../side_experiments/2026-12-12/ce_eos/RESULT.md) (added 2026-12-12).
+
 The full table with ranges, trace L0 and effective L0 is `results/baseline_repro/summary.md`.
 Measured writes per position are 19.4 to 20.2 for every run in it, inside the 20 +- 10%
 gate, and `collapsed_to_K1` is false for all 18 Conv runs.
@@ -213,7 +219,11 @@ is FVE 0.7333.
   These are in-sample, include dead kernels, and come from the last checkpoint. At the first
   checkpoint (step 2000) of the 50M seed-0 runs the onset fraction was 0.0063 non-deduped and
   0.0059 deduped, printed by the chain's `--first-checkpoint --temporal-use` call and kept
-  only in its logs; `PREREGISTRATION.md` section 5 asks for this value on the first checkpoint.
+  only in its logs. Both are below the 0.90 line `PREREGISTRATION.md` section 5 sets for the
+  first checkpoint, but at step 2000 it is a weak test: the kernels have barely left their
+  flat initialisation, where all four taps have equal energy and the kernel classifies as
+  `sustained` (the deduped seed-0 run's mean effective duration at step 2000 is 3.99 of 4).
+  The onset share among live kernels at the last checkpoint is not computed here.
 
 What this does not settle: the Conv comparison with T-SAE (the T-SAE arm is not reproduced
 against the paper, see above), a held-out or paper-protocol score (a Pile-10k, 128-token
@@ -245,6 +255,8 @@ Checkpoints stay on COOK at `~/stsae_base/results/`.
 - Training on all positions including the burn-in (item 3).
 
 ## Reproducing
+
+Where the caches, dictionaries and checkpoints are, their format, and who can read them: [COOK_ARTIFACTS.md](COOK_ARTIFACTS.md).
 
 Apply `docs/baselines/cook_baseline.patch` to `src/` first (`git apply -p1`; it
 applies to `origin/main` at 25de24b and was made against 6d91ead, and none of the
