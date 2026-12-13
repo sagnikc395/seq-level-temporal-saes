@@ -1,154 +1,129 @@
-# Speaker notes — CS690S presentation, December 15 2026
+# Speaker notes — CS690S presentation, December 15, 2026
 
-Deck: `main.tex` → `main.pdf`, 8 slides. Build with `make` (latexmk, else tectonic).
-From the repository root, regenerate the shared paper and slide charts with
+Build the nine-slide deck with `make -C slides`. From the repository root,
+regenerate the shared paper and slide figures with
 `uv run python analysis/figures/presentation_results.py`.
 
-Target **5 minutes**. That is one slide per beat and roughly 50 seconds each, so
-nothing can be re-explained. Slide 1 is on screen as people sit down; nobody
-speaks to it. There are no section dividers and no future-work slides: the one
-forward-looking line lives on slide 7.
+The spoken slides total five minutes, including handoffs. The title card and
+questions slide sit outside that time.
 
-| Slide | Speaker | Budget |
-|---|---|---|
-| 1 | nobody | title card, silent |
-| 2 | Harish | 25 s |
-| 3 | Deepesh | 65 s |
-| 4 | Harish | 50 s |
-| 5 | Sagnik | 70 s |
-| 6 | Sagnik | 50 s |
-| 7 | Harish | 30 s |
-| 8 | Sagnik | questions |
+| Slide | Speaker | Time |
+|---|---|---:|
+| 1 | — | Title card |
+| 2 | Harish | 40 s |
+| 3 | Deepesh | 50 s |
+| 4 | Deepesh | 35 s |
+| 5 | Harish | 40 s |
+| 6 | Sagnik | 60 s |
+| 7 | Sagnik | 50 s |
+| 8 | Harish | 25 s |
+| 9 | All | Questions |
 
-Handoffs cost about 10 seconds each and are inside the budget above. Say the
-name of the next stage, not a summary of your own.
+## 2 · The research question
 
----
+Read the two prefixes aloud and point to the same suffix. At that point, the
+model gets the same recent words, but the earlier punctuation differs. Because
+attention can carry the earlier evidence forward, a one-position readout could
+already do well. We test what a short window adds, whether that motivates
+changing generation at several positions, and whether features spanning several
+positions can be learned from unlabeled activations.
 
-## 2 · Harish opens · 25 s
+Sources: [Project plan](../PLAN.md), [paper introduction](../paper/introduction.tex).
 
-One behavior, followed from measurement to intervention to unsupervised
-discovery. Read out the three results: inconclusive readout, unmeasured
-steering, and lower reconstruction. The last line introduces the controls.
+## 3 · Measuring the open state
 
-Hand to Deepesh.
+A probe is a linear classifier fitted to predict whether the delimiter is open.
+AUROC measures how well it ranks open cases above closed ones, with 0.5 at
+chance and 1.0 for perfect ranking. The registered gap subtracts the stronger
+of the best single-position probe and the width-matched control from the
+four-position probe. The control keeps the best position and fills the other
+three slots with unrelated activations.
 
----
+The original structural result was +0.029 on standard Pythia and +0.018 on
+deduped Pythia. Both were below +0.03. The entity probe already scored 0.975
+from one position, which triggered the ceiling exclusion. In calibration at a
+nominal +0.03 gain, the decision rule fired in only 0–21% of trials.
 
-## 3 · Deepesh, Stage 1 · 65 s
+The plot asks a separate question on deduped Pythia. Reusing the same weights
+at all four positions beat giving each position its own weights on 1,000
+fresh records from 500 documents. A recurring signal is one interpretation.
+A generation intervention would test whether the model uses that signal.
 
-The whole stage on one slide, so pick three things and let the rest be read.
+Sources: [Registered gaps](../results/stage1/gap.csv),
+[fresh paired results](../docs/workshop_results/paired.json),
+[calibration summary](../WHERE_WE_ARE.md#31-stage-1--measurement-h1-owner-deepesh).
 
-1. The registered gap compares window AUROC with the stronger of the single
-   position and matched-control readers.
-2. The control, which is the part worth spending time on. Best single position
-   plus K−1 positions from an *unrelated* document. Without it a window probe
-   wins just by having more inputs.
-3. The verdict. Structural is +0.029 and excludes zero, and it is still under
-   the 0.03 bar we set ourselves, which we did not move. Entities, the
-   proposal's flagship, had no headroom at all: the single-position probe is
-   already at 0.975.
+## 4 · Latest result on ordered sparse features
 
-Then the calibration, which is the strongest methodological point in the talk
-and must not be softened: we injected a gap of known size and our own rule fired
-0–21% of the time. That is why the word is inconclusive and not refuted.
+Introduce an SAE as a dictionary that reconstructs each activation using a
+small number of active features. When a feature was active one token ago,
+can it help correct the current approximation? Compare correction by the same
+feature with correction by a different feature selected for occurring later.
+We fit the same number of weights in both arms. The table shows the percent of
+the SAE's remaining error removed on evaluation documents.
 
-The plot compares the original and fresh document-disjoint samples for the
-deduped model. Both points compare shared and separate weights, and the bars
-are 95% intervals. The shared reader wins with 768 weights against 3,072.
+At one token back on standard Pythia, same-feature correction removed 0.844%
+of error and ordered pairs removed 0.115%. Ordered pairs beat randomly chosen
+pairs at the tested lags, but the matched same-feature baseline performed
+better. This descriptive result comes from one dictionary per model. It does
+not change any registered hypothesis verdict.
 
-→ `results/stage1/gap.csv`, `docs/stage1_results.md`, `docs/workshop_results/paired.json`
+Sources: [Context-correction result](../docs/stage1_evidence/context_correction/RESULT.md),
+[measurement CSV](../results/stage1/context_correction.csv).
 
-Hand to Harish: *"So we can partly read it. Can we use it?"*
+## 5 · Testing whether edits affect generation
 
----
+H2 asks whether distributing different directions across the window changes
+the target behavior more effectively than repeating one direction at the same
+total edit strength. H3 asks whether editing the first position alone shifts
+later activations in the expected directions. Point to the two comparisons and
+then state the status. We built the edits, generation harness, judge, and
+comparison code. We have 20 handwritten records toward a minimum of 100, and
+no scored end-to-end result. The planned Conv-kernel steering arm was cut before
+implementation, so it yielded no H4 steering result.
 
-## 4 · Harish, Stage 2 · 50 s
+Sources: [Stage 2 status](../WHERE_WE_ARE.md#32-stage-2--intervention-h2-h3-owner-harish),
+[intervention arms](../src/stsae/steer/arms.py).
 
-A probe shows the information is there; an edit shows the model uses it. H2 is
-arm 3 against arm 2 at the same total norm, and everything else is a control.
-H3 injects at the first slice and measures what appears downstream: an attention
-echo, or its own object.
+## 6 · Learning four-token features
 
-Then the honest half. Six components built and tested, no scored experiment, and
-the blocker is 20 real records against the 100 needed. Two beats worth landing:
-the sweep refuses synthetic records by design, so there was no way to fake a
-number, and we budgeted compute and code and forgot to budget data. Expect a
-question here.
+A standard feature contributes one vector at one position. The convolutional
+SAE uses a four-vector kernel. At position t, it reads t−3 through t and writes
+t through t+3, so it can learn a sequence of contributions without reading
+future activations. Explain the fairness constraint: roughly 20 writes per
+token, counting all the positions a kernel writes to.
 
-→ `src/stsae/steer/arms.py`
+The chart shows fraction of variance explained, the share of the original
+activation variation recovered by the reconstruction. The small points show
+individual seeds. On standard Pythia at 500M
+tokens, Conv reaches 0.798 and both token-local baselines round to 0.885.
+The Conv deficit also appears against BatchTopK on deduped Pythia. These
+numbers were measured on windows from the training cache.
 
-Hand to Sagnik: *"Both of those needed labels. Sagnik's part needs none."*
+Sources: [Baseline and Conv results](../results/baseline_repro/summary.md),
+[run design](../docs/baselines/README.md).
 
----
+## 7 · Checking the mechanism and the learned features
 
-## 5 · Sagnik, Stage 3 result · 70 s
+The one-token Conv check uses the 50M, seed-0 comparison against independently
+implemented BatchTopK. Removing the contributions to the next three positions
+of the trained four-token model reduces reconstruction from 0.733 to 0.609.
+The later contributions are doing work, while the fixed write budget gives
+Conv five newly activated codes per position versus BatchTopK's twenty.
 
-Open with the architectural point, because it is the reason the stage exists: a
-standard SAE atom is one vector at one position, so it structurally cannot be a
-four-token motif. Each atom becomes a [K,d] kernel, causal encoder, decoder
-writing the kernel forward from where it fires.
+The exploratory structural probe asks whether those sparse codes expose the
+open-delimiter signal. With 20 selected features, the mean AUROCs are 0.558,
+0.645 and 0.681. The one-position Conv probe observes only codes that start at
+that position. The four-position BatchTopK probe can select from a larger pool.
+These comparisons measure readout. The registered H4 test requires evaluating
+steering with selected kernels.
 
-Then point to the budget curves. On standard Pythia-160M, Conv reaches 0.798
-against 0.885 FVE at 500M tokens. Each budget uses three seeds at matched
-effective L0. The registered H4 steering comparison is unmeasured.
+Sources: [Reconstruction diagnostics](../docs/side_experiments/2026-12-12/README.md#3-why-conv-k4-trails-batchtopk),
+[sparse probe results](../docs/side_experiments/2026-12-12/probe/RESULT.md).
 
-The K=1 row is what makes the comparison trustworthy, so do not skip it: Conv
-0.862 against an independently implemented BatchTopK 0.867, on real trained
-runs rather than the fixture. If the identity gate held only on the fixture,
-none of the rest would mean anything.
+## 8 · Close
 
-→ `results/baseline_repro/summary.csv`, regenerates byte-identical via
-`scripts/baselines_cook/collect.py`
-
----
-
-## 6 · Sagnik, why it lost · 50 s
-
-The slide that makes a negative result worth presenting. Onset fraction is 1.00
-for BatchTopK and T-SAE and 0.40 for Conv, so about 60% of Conv kernels are
-genuinely temporal: the architecture used its capacity and still lost. Then the
-two measured prices, causality at about 0.024 FVE and within-window shuffling at
-about 0.026. The second one is the interesting number, because it says token
-order carries signal the kernels do use. The premise holds; what fails is the
-trade it makes for reconstruction.
-
-Hand back to Harish for the close.
-
----
-
-## 7 · Harish closes · 30 s
-
-Let the four rows be read. Emphasize that the registered steering comparisons
-remain unmeasured. The matched probe, independent baseline, planted-gain
-calibration, and causality diagnostics support the comparisons we ran.
-
-Sagnik advances to 8 and takes questions.
-
----
-
-## Likely questions, and who takes them
-
-| Question | Who | Short answer |
-|---|---|---|
-| Isn't "inconclusive" just a null result? | Deepesh | No. The calibration shows our test fires 0–21% of the time at the registered effect size, so we cannot separate "no effect" from "no power", and we say so. |
-| Why didn't you just lower the 0.03 bar? | Deepesh | It was pre-registered. Moving it after seeing the data is the exact failure pre-registration prevents. |
-| Why is Stage 2 empty if the code works? | Harish | 20 real behavior records against the 100 needed. The sweep refuses synthetic ones by design. |
-| Is the Conv-SAE result just a bad hyperparameter? | Sagnik | Possible, and we say so. We matched on effective L0 at one point instead of sweeping a Pareto frontier. But it loses at every budget and seed we ran, and the K=1 identity gate holds, so it is not an implementation bug. |
-| Why trust the baseline comparison? | Sagnik | The K=1 Conv matches the independently implemented BatchTopK on real trained runs, 0.862 against 0.867. |
-| What would you do first with more compute? | any | The registered K sweep, then arm 7: steer with the kernels, because reconstruction FVE is the wrong last word on a causal claim. |
-| What happened to the other K values, the α sweep, the layer profile? | any | Cut for time, all on slide 7's one line. The 20-minute version of this deck is in git history for `main.tex`. |
-
----
-
-## Checks before Monday
-
-- [ ] `make` in this folder builds `main.pdf` with no overfull-vbox warnings
-      (it does on the current commit; `rm main.pdf` first, since an incremental
-      latexmk run hides them)
-- [ ] Read the deck once on the projector. The accent blue (`#1F4E79`) is dark
-      enough for washed-out rooms; the grey (`#767676`) is the risk, and slides
-      3 and 5 both put real content in it
-- [ ] Two timed rehearsals. At five minutes the failure mode is slide 3, which
-      holds a stage that used to have eight slides
-- [ ] Decide who drives the clicker (suggest Sagnik, since he closes)
+Return to the example. We can read a small amount more about delimiter state
+with a short window, and the fresh shared reader is the strongest readout
+result. The four-token Conv configuration lost on reconstruction and sparse
+probing. Whether an edit needs several positions remains the open question.
