@@ -4,7 +4,6 @@ __pycache__/
 *.pyc
 wandb/
 #results/*
-#!results/dummy-*/
 #!results/SCHEMA.md
 # the stage CSVs are the record PREREGISTRATION.md reads; everything else a
 # stage run drops next to them stays out of git

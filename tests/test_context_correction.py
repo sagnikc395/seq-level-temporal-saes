@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from conftest import FIXTURE_RESULTS
 import torch
 
 from stsae.measure import context_correction as cc
@@ -153,7 +154,7 @@ def test_run_writes_every_row_matched_and_never_overwrites(tmp_path, monkeypatch
     assert all(np.isclose(r["error_removed"], 0) for r in empty)        # no ordered pairs is a result, not an error
     path = tmp_path / "stage1" / "context_correction.csv"
     path.parent.mkdir()
-    path.write_text((ROOT / "results" / "stage1" / "context_correction.csv").read_text())
+    path.write_text((FIXTURE_RESULTS / "stage1" / "context_correction.csv").read_text())
     cc.write_csv(rows, path, "run-a", 9, "abc")
     cc.write_csv(rows, path, "run-b", 9, "abc")
     back = make_tables.read_stage_csv(tmp_path, "stage1/context_correction.csv")       # the frozen schema accepts it
@@ -163,7 +164,7 @@ def test_run_writes_every_row_matched_and_never_overwrites(tmp_path, monkeypatch
 
 
 def test_must_fail_a_run_that_does_not_record_its_depth_is_refused(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["cc", "--run", str(ROOT / "results" / "dummy-batchtopk-K1-M512-k20-s0"),
+    monkeypatch.setattr("sys.argv", ["cc", "--run", str(FIXTURE_RESULTS / "dummy-batchtopk-K1-M512-k20-s0"),
                                      "--acts", "unused", "--hs-index", "9", "--scale", "1", "--out", "unused", "--device", "cpu"])
     with pytest.raises(ValueError, match="no data.layer"):
         cc.main()

@@ -12,6 +12,7 @@ import itertools
 
 import numpy as np
 import pytest
+from conftest import FIXTURE_RESULTS
 
 from stsae.measure.lag_lift import expected_count, high_lift_pairs, lag_counts, lag_lift, window_codes, window_cooccurrence
 
@@ -91,7 +92,7 @@ def test_window_codes_runs_the_inference_path_on_G():
     import torch
 
     from stsae.eval.core import load_run
-    model, _ = load_run("results/dummy-batchtopk-K1-M512-k20-s0")
+    model, _ = load_run(str(FIXTURE_RESULTS / "dummy-batchtopk-K1-M512-k20-s0"))
     assert float(model.threshold) > 0                                       # the dummy's own threshold is 0.1: the inference path
     codes = window_codes(model, torch.randn(2, 255, 768))
     assert codes.dtype == bool and codes.shape == (2, 241, 512)             # SAE index s = 0..254 (255 positions, sink dropped); G = s >= 14: 241 positions
@@ -117,7 +118,7 @@ def test_window_codes_use_relu_when_threshold_is_zero():
     from stsae.eval.core import load_run
     from stsae.positions import g_region
 
-    model, _ = load_run("results/dummy-batchtopk-K1-M512-k20-s0")
+    model, _ = load_run(str(FIXTURE_RESULTS / "dummy-batchtopk-K1-M512-k20-s0"))
     model.threshold.zero_()
     x = torch.randn(1, 255, 768)
     expected = (model.encode_pre(x)[..., g_region(x.shape[1], 8)] > 0).transpose(1, 2).numpy()

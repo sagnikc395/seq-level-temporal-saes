@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import FIXTURE_RESULTS
 import torch
 import yaml
 from safetensors.torch import save_file
@@ -101,7 +102,7 @@ def test_unusable_runs_are_skipped_loudly(tmp_path, capsys, name, kwargs, becaus
 
 def test_nothing_measured_raises_instead_of_writing_an_empty_table(tmp_path):
     for name in ("dummy-conv-K4-M128-k5-s0", "dummy-batchtopk-K1-M512-k20-s0"):
-        shutil.copytree(Path("results") / name, tmp_path / name)
+        shutil.copytree(FIXTURE_RESULTS / name, tmp_path / name)
     with pytest.raises(ValueError, match="nothing to write"):
         write_core_csv(tmp_path)
     assert not (tmp_path / "stage3" / "core.csv").exists()

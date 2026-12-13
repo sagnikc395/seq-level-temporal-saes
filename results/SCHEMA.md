@@ -27,17 +27,23 @@ Conventions, all five files:
 - **`ci_lo`/`ci_hi` are the 95% bounds on that row's headline statistic** — `G`
   for `gap.csv`, `rho` for `epiplexity.csv`, `auc` for `arms.csv`, `R_tau` for
   `regeneration.csv`, `fve` for `core.csv`.
-- **`git_sha` is required wherever a number could reach the paper.** The committed
-  example rows carry `git_sha: example`, and `make_tables.py` warns on them the
-  way it warns on `results/dummy-*/`.
+- **`git_sha` is required wherever a number could reach the paper.** The schema
+  fixtures under `tests/fixtures/results/` carry `git_sha: example`, and
+  `make_tables.py` warns on them the way it warns on a dummy run.
 - **Position-bearing columns name one index.** `tau` is a lag inside a window
   ($0 \dots K-1$), never an absolute position; Stage 3's numbers are all over
   `G` ($s \in [14, 254]$, i.e. $p \in [15, 255]$). Original token positions `p`
   appear only in `data/behaviors/*.jsonl` (`span`, `t`), never in these CSVs.
   `PLAN.md` 3.3 ("The one position contract") is the table, and
   `src/stsae/positions.py` is the only code that converts between them (#41).
-- Example CSVs live at these exact paths so `--stage N` works on a fresh
-  checkout with no runs; a real run overwrites them.
+- **`results/` holds measured numbers only.** The example CSVs and the dummy
+  runs that let table and figure code be written before a run finishes live under
+  `tests/fixtures/results/`, in the same layout, so `make_tables.py --stage N
+  --results tests/fixtures/results` exercises the schema on a fresh checkout.
+  `--results results` on a stage with no run fails by naming the missing file,
+  which is the honest answer. What is measured today: `stage1/gap.csv`,
+  `stage1/epiplexity.csv`, and the 57 trained runs in `results/baseline_repro/`
+  (`summary.md` is their table).
 
 ## Exported kernels (`results/stage3/kernels/<run_id>/`, #33)
 
@@ -65,8 +71,8 @@ so the vector to add to the residual stream is `kernel / scale_c`.
 Every `[K, d]` slice must have Frobenius norm 1 within 1e-5. A slice that does
 not is reported by raising; it is never renormalised. An export never
 overwrites an earlier one, and a run with `git_sha` `unknown` or a dummy run is refused. Any run whose
-`W_dec` is `[M, K, d]` exports, including a `K = 1` baseline; the caller checks
-`K` against the behavior's window (`steer/kernel_arm.py:assert_kernel_window_k`).
+`W_dec` is `[M, K, d]` exports, including a `K = 1` baseline. The consumer was
+Stage 2's arm 7, which is cut (#24), so nothing reads these today.
 
 ## `results/stage1/gap.csv`
 
@@ -138,7 +144,7 @@ two variants with the same weight count.
 | `ci_hi` | num | yes | 95% upper bound on `auc` | #21 |
 | `n_bootstrap` | num | yes | bootstrap replicates | #21 |
 | `n_tests` | num | yes | family size used for the BH correction | #21 |
-| `n_candidates` | num | yes | candidates a selected arm chose from (arm 7) | #24 |
+| `n_candidates` | num | yes | candidates a selected arm chose from; arm 7 is cut (#24), so always blank | #24 |
 | `judge_id` | txt | yes | judge model and revision | #20 |
 | `seed` | num | yes | judge/generation seed | #21 |
 | `git_sha` | txt | yes | provenance | #6 |
@@ -180,7 +186,7 @@ difference between a comparison and a number:
   pre-registered primary configuration's rows (`conv`, K = 4) and on off-budget
   rows, which are descriptive.
 - Nothing measured under the root means the writer **raises** rather than
-  replacing the committed example CSV with an empty table.
+  writing an empty table.
 
 `analysis/make_tables.py --stage 3` emits `stage3_core.tex` (every column,
 verbatim) and `stage3_contrast.tex`: Conv-SAE − BatchTopK (K = 1) paired within

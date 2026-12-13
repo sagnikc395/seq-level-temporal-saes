@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import FIXTURE_RESULTS
 
 REPO = Path(__file__).resolve().parents[1]
 SYNC = REPO / "scripts" / "sync_results.sh"
@@ -48,7 +49,7 @@ def scratch(tmp_path: Path) -> Path:
     results = tmp_path / "scratch"
     (results / DUMMY).mkdir(parents=True)
     for f in FROZEN:
-        shutil.copy2(REPO / "results" / DUMMY / f, results / DUMMY / f)
+        shutil.copy2(FIXTURE_RESULTS / DUMMY / f, results / DUMMY / f)
     return results
 
 

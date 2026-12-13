@@ -200,7 +200,7 @@ Two invariants hold throughout:
 | `EXPLANATION.md` | This file. |
 | `pyproject.toml` | Package `stsae`, src-layout, Python 3.11–3.12. Core deps are torch / numpy / pyyaml / einops / safetensors / tqdm. Optional extras keep the laptop install small: `cluster` (transformers, datasets, wandb), `eval` (sklearn, spacy, pandas), `judge` (vllm), `dev` (pytest). |
 | `uv.lock` | Committed lockfile — part of the reproducibility claim. |
-| `.python-version`, `.gitignore` | `results/*` is ignored except `results/dummy-*/`; `data/behaviors/*.jsonl` is ignored except `example_handwritten.jsonl`. |
+| `.python-version`, `.gitignore` | `data/behaviors/*.jsonl` is ignored except `example_handwritten.jsonl`. |
 | `proposal/690SProjectProposal.pdf` | The submitted proposal. |
 | `papers/` | Reference PDFs (`CORE_IDEA.pdf`, `2511.05541v2.pdf`). |
 
@@ -269,7 +269,6 @@ and the ticket agree without either owner reading the other's code.
 | `behaviors/entities.py` | #7 | Multi-token entities being written. |
 | `behaviors/structural.py` | #8 | Open quote / bracket / announced list, with a synthetic and a mined split. |
 | `behaviors/langswitch.py` | #9 | The position where the text switches language. |
-| `behaviors/rhyme.py` | #10 | Rhyme planning, restricted to cases where the target is determinable from the text. |
 | `behaviors/axbench_control.py` | #10 | AxBench concepts — the arm where a null is *expected*, which is what makes a null credible elsewhere. |
 
 ### `src/stsae/steer/` — Stage 2, Harish (stubs, plus clamping)
@@ -281,7 +280,6 @@ and the ticket agree without either owner reading the other's code.
 | `directions.py` | #18 | Difference-in-means: single `v`, and the window `W`. |
 | `arms.py` | #19 | `build_schedule` — the registry where norm-matching is enforced. |
 | `baselines.py` | #23 | Arm 6: T-SAE and Persistent-SAE feature directions (stretch). |
-| `kernel_arm.py` | #24 | Arm 7: a Conv-SAE kernel as a schedule, with the selection rule fixed on a held-out split. |
 | `generate.py` | #20 | Deterministic generation under injection, cached to `results/stage2/completions/`. |
 | `judge.py` | #20 | AxBench-style judge (concept success + fluency). Judge identity is recorded in every record, because the scores depend on it. |
 | `sweep.py` | #21 | The `α` sweep and the success–coherence AUC. |
@@ -315,7 +313,7 @@ lets Stage 1, 2 and 3 table code be written before any run exists.
 | File | What it does |
 |---|---|
 | `make_fixture.py` | Builds `tests/fixtures/tiny_acts.npz`, the Day-1 interface: 64 windows × 256 tokens × `d` dims of fp16 `acts`, plus the `token_ids` that produced them, a per-token `doc_id` (so Stage 1 can split probes document-disjoint), and `version` / `model` / `layer` / `eos_id` / `seed`. `--synthetic` plants 32 random `K=4` motifs into noise and packs random EOS-separated documents, with no heavy dependencies, so the fixture exists on a laptop and the eval code has a non-degenerate signal; the default path runs real Pythia-160M layer-8 activations. Read it with `data.activations.load_fixture`, which **raises** on a pre-`token_ids` fixture. |
-| `make_dummy_results.py` | Writes hand-made, schema-valid `results/dummy-*/` directories (one batchtopk, one conv) so analysis code can be written before any run finishes. Their `metrics.json` carries `"DUMMY": true`, which `make_tables.py` warns on. |
+| `make_dummy_results.py` | Writes hand-made, schema-valid `tests/fixtures/results/dummy-*/` directories (one batchtopk, one conv) so analysis code can be written before any run finishes. Their `metrics.json` carries `"DUMMY": true`, which `make_tables.py` warns on. |
 | `sync_wandb.sh` | `wandb sync --sync-all`, **login node only** — compute nodes have no outbound internet. |
 | `slurm/uv_sync.sbatch` | Build the shared `/work` venv as a batch job. torch is a ~2.5 GB download and three people doing it interactively on the same login node is how you get a talking-to from RC. |
 | `slurm/00_cache_acts.sbatch` | 8-task array, disjoint shard ranges, 150M tokens of Pythia-160M layer 8 (~230 GB). Not resumable — a preempted task restarts its shard range. |
@@ -363,11 +361,13 @@ submission time, and per-row resources — have to be passed at submit time.
 ### `results/`
 
 A frozen schema (`README.md`, `PLAN.md 6`). Changing it breaks
-`analysis/make_tables.py`, `eval/core.py:load_run`, and the committed
-`dummy-*/` dirs that laptop development builds against. `SCHEMA.md` is the same
-freeze one level up, for the per-stage CSVs (`stage1/{gap,epiplexity}.csv`,
-`stage2/{arms,regeneration}.csv`, `stage3/core.csv`), each of which ships a tiny
-committed example row set marked `git_sha: example`.
+`analysis/make_tables.py`, `eval/core.py:load_run`, and the
+`tests/fixtures/results/dummy-*/` dirs that laptop development builds against.
+`SCHEMA.md` is the same freeze one level up, for the per-stage CSVs
+(`stage1/{gap,epiplexity}.csv`, `stage2/{arms,regeneration}.csv`,
+`stage3/core.csv`). `results/` holds measured numbers only, so the example row
+set for each of those paths -- marked `git_sha: example` -- ships under
+`tests/fixtures/results/` in the same layout.
 
 ```
 results/<run_id>/
@@ -377,8 +377,10 @@ results/<run_id>/
   ckpt/step_*.pt          # last two only
 ```
 
-Committed today: `dummy-batchtopk-K1-M512-k20-s0/` and
-`dummy-conv-K4-M128-k5-s0/`.
+Measured today: `stage1/{gap,epiplexity}.csv` and the 57 trained runs under
+`baseline_repro/` (`summary.md` is their table). The two dummy runs
+(`dummy-batchtopk-K1-M512-k20-s0/`, `dummy-conv-K4-M128-k5-s0/`) are fixtures
+under `tests/fixtures/results/`.
 
 ---
 

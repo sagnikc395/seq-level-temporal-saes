@@ -1,6 +1,6 @@
 # Workshop analysis freeze
 
-Status: approved by the Stage 1 owner on 2026-11-29, after advisor review of the scoring and analysis code. Sagnik and Harish have not signed off, and `PENDING.md` leaves the leads unassigned. No test record has been read. The sha256 of this file is recorded with the test read.
+Status: approved by the Stage 1 owner on 2026-11-29, after advisor review of the scoring and analysis code. Sagnik and Harish have not signed off, and the leads were never assigned. No test record has been read. The sha256 of this file is recorded with the test read.
 
 ## Data
 

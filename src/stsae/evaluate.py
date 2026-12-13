@@ -169,9 +169,9 @@ def main() -> None:
 
     # The paper's Stage 3 table (#31). Every run's metrics.json has just been
     # refreshed above, so this is the point where core.csv can be rebuilt from
-    # measured numbers only. On a laptop, where the only runs are the committed
-    # dummy ones, there is nothing measured to write and the committed example
-    # CSV is left alone rather than replaced by an empty table.
+    # measured numbers only. On a laptop, where the only runs are the dummy
+    # fixtures under tests/fixtures/results/, there is nothing measured to write
+    # and no CSV is produced rather than an empty table.
     try:
         write_core_csv(results_root)
     except ValueError as exc:

@@ -37,7 +37,8 @@ uv run python scripts/make_fixture.py --synthetic   # build tests/fixtures/tiny_
 uv run pytest -q
 uv run pytest tests/test_k1_identity.py             # one file
 uv run pytest tests/test_causality.py::test_noncausal_encoder_does_see_the_future
-uv run python analysis/make_tables.py --stage 3 --results results --out /tmp/tables
+uv run python analysis/make_tables.py --stage 1 --results results --out /tmp/tables
+uv run python analysis/make_tables.py --stage 3 --results tests/fixtures/results --out /tmp/tables
 ```
 
 Training / eval entry points (all sbatch scripts are thin wrappers over these):
@@ -178,12 +179,13 @@ threshold `θ` and is.
   `metrics.json`, `dictionary.safetensors` with `W_enc [M,d,K]` / `W_dec [M,K,d]`
   / `threshold`, `ckpt/step_*.pt` first and latest two). `analysis/make_tables.py` and
   `eval/core.py:load_run` read only this. Changing it breaks both plus the
-  committed `results/dummy-*/` dirs that laptop development builds against.
+  `tests/fixtures/results/dummy-*/` dirs that laptop development builds against.
   Stage CSVs under `results/stage{1,2,3}/` are frozen the same way
   (`results/SCHEMA.md`, enforced by `analysis/make_tables.py:SCHEMA` and
   `tests/test_tables.py`): a missing, extra or duplicate column is rejected by
-  name. The committed example CSV at each of those paths is what lets Stage 1,
-  2 and 3 table code be written before any run finishes.
+  name. `results/` holds measured numbers only; the example CSV for each of
+  those paths lives under `tests/fixtures/results/` in the same layout, and is
+  what lets Stage 1, 2 and 3 table code be written before any run finishes.
 - **`data/behaviors/*.jsonl` is the Stage 1 → Stage 2 contract**
   (`data/behaviors.py`): `{text, token_ids, span, label, behavior, doc_id}`.
   Generated files are gitignored; `example_handwritten.jsonl` is committed so
@@ -213,13 +215,13 @@ Split by stage, so the three owners touch disjoint directories (`PLAN.md 6`):
 | **Harish** (`Sykarius`) | 2 — intervention, H2/H3 | `steer/`, the judge harness, `results/stage2/` |
 | **Sagnik** (`sagnikc395`) | 3 — discovery, H4 | `models/`, `data/`, `train/`, `eval/`, `configs/`, `scripts/`, `results/stage3/` |
 
-`measure/` and `steer/` are **stubs** that raise `NotImplementedError("#N")`
-with the issue number; the module docstring states the contract. `TICKETS.md`
-is the index. Implemented today: the shared SAE stack (`models/`), the data and
-training path (`data/`, `train/`), Stage 3 metrics (`eval/core.py`,
-`eval/motifs.py`), the clamping mechanism with all five control arms
-(`steer/clamping.py`, no generation harness or judge around it yet), and
-`analysis/make_tables.py`.
+All three stages are implemented; what differs is what has been **run**.
+`WHERE_WE_ARE.md` 3 is the per-experiment status and `TICKETS.md` is the issue
+index. Measured today: Stage 1's gap and epiplexity CSVs, and the 57 trained
+runs under `results/baseline_repro/`. Stage 2 is built, tested and **never
+scored** — there is no behavior dataset of real records and no driver — so
+`results/stage2/` is empty. Arm 7, the Conv-SAE kernel schedule (#24), was never
+implemented and is cut, so `config.py:ARMS` numbers 1-6 and 8.
 
 `eval/motifs.py:taxonomy` is the early-warning system for the project's main
 risk: if >90% of Conv kernels classify as `onset`, the temporal capacity is

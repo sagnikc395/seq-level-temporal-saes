@@ -1,4 +1,9 @@
-"""The eight Stage 2 intervention arms (PLAN.md 3.2, issue #19)."""
+"""The Stage 2 intervention arms (PLAN.md 3.2, issue #19).
+
+Arm 7, the Conv-SAE kernel schedule (#24), was never implemented and is cut:
+Stage 2 has no scored experiment, so nothing would select a kernel. See
+WHERE_WE_ARE.md 3.2.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +14,6 @@ from torch import Tensor
 
 from stsae.config import ARMS
 from stsae.steer.inject import rescale_to_alpha
-from stsae.steer.kernel_arm import assert_kernel_window_k
 
 
 def _arm_name(arm: str | int) -> str:
@@ -60,21 +64,6 @@ def _build_baseline_feature(
     return rescale_to_alpha(schedule, alpha)
 
 
-def _build_conv_kernel(
-    K: int | None,
-    dictionary: Tensor | Mapping[str, Tensor] | None,
-    behavior: str,
-) -> Tensor:
-    if dictionary is not None:
-        kernels = dictionary["W_dec"] if isinstance(dictionary, Mapping) else dictionary
-        if not isinstance(kernels, Tensor) or kernels.ndim != 3:
-            raise ValueError("arm 7 dictionary W_dec must have shape [M, K, d]")
-        if K is None:
-            raise ValueError("arm 7 requires the requested window K")
-        assert_kernel_window_k(behavior, K, kernels.shape[1])
-    raise NotImplementedError("#24")
-
-
 def _injection_parameters(alpha: float | None, K: int | None) -> tuple[float, int]:
     if K is None or isinstance(K, bool) or not isinstance(K, int) or K < 1:
         raise ValueError("K must be a positive integer")
@@ -101,7 +90,6 @@ def build_schedule(
     W: Tensor | None = None,
     dictionary: Tensor | Mapping[str, Tensor] | None = None,
     feature_index: int | None = None,
-    behavior: str = "behavior",
 ) -> Tensor | None:
     """Build an arm's ``[K,d]`` schedule and match its total norm to ``alpha``.
 
@@ -116,9 +104,6 @@ def build_schedule(
         return None
     if name == "baseline_feature":
         return _build_baseline_feature(alpha, K, dictionary, feature_index)
-    if name == "conv_kernel":
-        return _build_conv_kernel(K, dictionary, behavior)
-
     alpha, K = _injection_parameters(alpha, K)
     if name in {"single", "repeated_single"}:
         direction = _single_direction(v)
