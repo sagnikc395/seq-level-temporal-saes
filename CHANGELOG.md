@@ -3,6 +3,8 @@
 One entry per merged pull request. Dates are merge dates; issue numbers refer to
 the tracked work (— means the PR had no linked issue).
 
+- Unreleased — — — Added reproducible Stage 1 and Stage 3 figures to the paper and slides and fixed the presentation separators. — Sagnik Chatterjee
+
 - Unreleased — — — Post-experiment cleanup for review: moved the `git_sha: example` stage CSVs and the two dummy run directories out of `results/` into `tests/fixtures/results/`, so `results/` holds measured numbers only; deleted the dummy-derived `stage3/temporal_use.csv` and `effective_duration.png`; cut arm 7 (the never-implemented Conv-SAE kernel schedule, #24) with `steer/kernel_arm.py`, `analysis/check_k_consistency.py` and their tests; deleted the empty `measure/behaviors/rhyme.py` stub (#10) and the two Stage 2 figure scripts that plotted the unmeasured CSVs; removed the four superseded status files (`PENDING.md`, `TODO.md`, `FLOW.md`, `EXPERIMENTATION_RUN.md`) and a dated feedback note, leaving `WHERE_WE_ARE.md` and `README.md` as the status and the runbook. — Sagnik Chatterjee
 
 - Unreleased — — — Added the 2026-12-12 exploratory side experiments (headroom, delimiter screen) under `docs/side_experiments/`, a sentence-structure probing test in which Conv features do worse than BatchTopK features, a warning not to quote the deduped CE-loss recovered values with its cause, and a guide to the COOK caches and trained SAEs with the two missing deduped-cache scripts. — Deepesh Parpani
