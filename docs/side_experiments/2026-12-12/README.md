@@ -27,5 +27,8 @@ No fault was found in the Conv model or its training path: at K = 1 it matches B
 - Zeroing the forward taps of the trained model drops FVE to 0.6089, so the taps are used.
 - Not ruled out: dead atoms. At 500M, 75 to 77% of Conv atoms are alive against 97% for BatchTopK. A lower learning rate was never tried.
 
+## Sentence-structure probing (`probe/`)
+Do Conv features predict whether a quote or bracket is still open better than BatchTopK features do? **No: Conv is worse at every setting and in every seed pair** (20 probe features: Conv 0.56, BatchTopK one position 0.65, four positions 0.68; chance 0.5). Frozen rule, reproduction gates and limitations in that folder.
+
 ## The deduped CE-loss gap (`ce_eos/`)
 The deduped runs report clean cross-entropy 5.05 against 3.59 for the non-deduped model. **Cause found:** the deduped model gives the end-of-document token effectively zero probability (744.8 nats against 3.6, on 4 of 2,040 positions); everywhere else the two models score 3.598 and 3.594. **Do not quote the deduped CE-recovered values** until they are recomputed without those targets.
