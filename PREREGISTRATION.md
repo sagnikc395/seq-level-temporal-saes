@@ -36,9 +36,11 @@ enforces that mechanically.
   the probes are deterministic given the split; uncertainty is the cluster
   bootstrap, `B = 10000`.
 - **Uncertainty.** 95% intervals throughout. Stage 1 uses the cluster bootstrap
-  over documents already implemented in `measure/gap.py`. Stage 2 and Stage 3
-  use a bootstrap over seeds × items, `n_bootstrap ≥ 10000`, recorded in the
-  CSV.
+  over documents already implemented in `measure/gap.py`. H2 and Stage 3 use a
+  bootstrap over seeds × items, `n_bootstrap ≥ 10000`, recorded in the CSV.
+  H3's observed teacher-forced forwards are deterministic in eval mode, so its
+  interval resamples held-out examples only; independent direction-shuffle
+  seeds × examples form the null interval.
 - **α = 0.05** for every confirmatory test. Secondary tests use BH-FDR at
   `q = 0.10` (§7).
 - **Exactly one primary metric per hypothesis.** Everything else in a stage is
@@ -86,8 +88,8 @@ One line per hypothesis. The detail, and what a null means, is below.
 | | Primary metric | Column | Supported when |
 |---|---|---|---|
 | **H1** | control-adjusted gap `G` at K=4 | `results/stage1/gap.csv:G` | `G ≥ 0.03` and Holm `p < 0.05` on ≥1 confirmatory behavior |
-| **H2** | success–coherence AUC, arm 3 − arm 2 | `results/stage2/arms.csv:auc` | `ΔAUC ≥ 0.05` and its 95% CI excludes 0 |
-| **H3** | `R_τ` for τ ≥ 1 after slice-0-only injection | `results/stage2/regeneration.csv:R_tau` | mean over τ ≥ 1 of `R_tau ≥ 0.20` and CI above the shuffled-direction null |
+| **H2** | success–coherence AUC, arm 3 − arm 2 | `results/stage2/arms.csv:auc_delta` | `ΔAUC ≥ 0.05` and its paired seed × prompt 95% CI excludes 0 |
+| **H3** | mean `R_τ` for τ ≥ 1 after slice-0-only injection | `results/stage2/regeneration.csv:mean_later_R` | mean ≥ 0.20 and its held-out-example CI lower bound exceeds the direction-shuffled null's upper bound |
 | **H4** | arm 7 AUC as a fraction of arm 3 AUC | `results/stage2/arms.csv:auc` | ratio `≥ 0.50`, CI excludes 0.50, and arm 7 > arm 6 with CI excluding 0 |
 
 ---
@@ -164,7 +166,7 @@ reference across the α range. Keep its fluency in the CSV and LaTeX table; leav
 
 | Role | Metric | Column | Threshold |
 |---|---|---|---|
-| **primary** | AUC(arm 3) − AUC(arm 2), K=4, primary behavior | `results/stage2/arms.csv:auc` | `ΔAUC ≥ 0.05` on a [0,1] AUC scale, 95% CI excludes 0 |
+| **primary** | AUC(arm 3) − AUC(arm 2), K=4, primary behavior | `results/stage2/arms.csv:auc_delta` | `ΔAUC ≥ 0.05` on a [0,1] AUC scale, paired seed × prompt 95% CI excludes 0 |
 | secondary | each other arm vs arm 2 | `results/stage2/arms.csv:auc` | BH-FDR `q = 0.10` (§7) |
 | secondary | arm 4 (first slice only) vs arm 3 | `results/stage2/arms.csv:auc` | BH-FDR `q = 0.10` |
 | secondary | arm 5 (later slices only) vs arm 3 | `results/stage2/arms.csv:auc` | BH-FDR `q = 0.10` |
@@ -220,7 +222,7 @@ per τ.
 
 | Role | Metric | Column | Threshold |
 |---|---|---|---|
-| **primary** | mean `R_tau` over τ ≥ 1 | `results/stage2/regeneration.csv:R_tau` | ≥ 0.20 **and** CI lower bound above `null_hi` |
+| **primary** | mean `R_tau` over τ ≥ 1 | `results/stage2/regeneration.csv:mean_later_R` | ≥ 0.20 **and** held-out-example CI lower bound above `mean_later_null_hi` |
 | secondary | `R_tau` per τ | `results/stage2/regeneration.csv:R_tau` | BH-FDR `q = 0.10` across τ |
 | descriptive | `R_tau` at τ = 0 (sanity: injection landed) | `results/stage2/regeneration.csv:R_tau` | must be ≈ 1; a failure here invalidates the row |
 
@@ -450,6 +452,9 @@ ticket that creates it is named.
 | `results/stage2/arms.csv` | `auc` | area under this arm's success–coherence curve | #21 |
 | `results/stage2/arms.csv` | `ci_lo` | 95% lower bound on `auc` | #21 |
 | `results/stage2/arms.csv` | `ci_hi` | 95% upper bound on `auc` | #21 |
+| `results/stage2/arms.csv` | `auc_delta` | paired seed × prompt mean AUC(arm 3) − AUC(arm 2), on arm 3 rows | #21 |
+| `results/stage2/arms.csv` | `delta_ci_lo` | paired seed × prompt bootstrap 95% lower bound on `auc_delta` | #21 |
+| `results/stage2/arms.csv` | `delta_ci_hi` | paired seed × prompt bootstrap 95% upper bound on `auc_delta` | #21 |
 | `results/stage2/arms.csv` | `n_bootstrap` | bootstrap replicates | #21 |
 | `results/stage2/arms.csv` | `n_tests` | family size used for the BH correction | #21 |
 | `results/stage2/arms.csv` | `n_candidates` | candidates a selected arm chose from (arm 7) | #24 |
@@ -462,8 +467,14 @@ ticket that creates it is named.
 | `results/stage2/regeneration.csv` | `ci_hi` | 95% upper bound on `R_tau` | #22 |
 | `results/stage2/regeneration.csv` | `null_lo` | shuffled-direction null, lower edge | #22 |
 | `results/stage2/regeneration.csv` | `null_hi` | shuffled-direction null, upper edge | #22 |
+| `results/stage2/regeneration.csv` | `mean_later_R` | mean `R_tau` over tau >= 1, repeated on each row | #22 |
+| `results/stage2/regeneration.csv` | `mean_later_ci_lo` | held-out-example bootstrap 95% lower bound on `mean_later_R` | #22 |
+| `results/stage2/regeneration.csv` | `mean_later_ci_hi` | held-out-example bootstrap 95% upper bound on `mean_later_R` | #22 |
+| `results/stage2/regeneration.csv` | `mean_later_null_lo` | lower bound for direction-shuffle-seed × example null later-lag mean | #22 |
+| `results/stage2/regeneration.csv` | `mean_later_null_hi` | upper bound for direction-shuffle-seed × example null later-lag mean | #22 |
 | `results/stage2/regeneration.csv` | `behavior` | behavior | #22 |
-| `results/stage2/regeneration.csv` | `seed` | seed | #22 |
+| `results/stage2/regeneration.csv` | `seed` | direction-shuffle seed; observed values are deterministic across seeds | #22 |
+| `results/stage2/regeneration.csv` | `n_bootstrap` | bootstrap draws used for the intervals | #22 |
 | `results/stage3/core.csv` | `run_id` | the `results/<run_id>/` this row came from | #31 |
 | `results/stage3/core.csv` | `arm` | batchtopk / tsae / conv | #31 |
 | `results/stage3/core.csv` | `kernel_width` | K | #31 |
@@ -522,7 +533,8 @@ and none of them is droppable (`CONTRIBUTOR_TASKS.md` §1).
 | 2026-11-30 | AxBench control, second row (before any AxBench probe was fit; supersedes the wording of the first row where they differ). **Layer-0 rule:** G for the control is `D_L8 - D_L0`, gap.py's entities rule, because the structural rule (`D_L0 := 0`) needs the window token ids to be identical across the two classes, and AxBench positives and donors are different texts. `D_L8` alone is reported beside it as descriptive. Scored by `measure/control_arm.py`, which calls gap.py's `bootstrap_gap_single_behavior` unchanged with the name `entities` (gap.py branches on that name only). **Seeds:** B = 10000, bootstrap seed 20261111 and probe seed 42, read from `configs/stage1/FREEZE.axbench.yaml`; "the same cluster draws as the main run" in the first row is withdrawn, since AxBench has its own clusters (instruction hashes). **Uninformative** means `select_best_single`, the best single-position AUROC on the select split as in section 2, is at or above 0.97 or below 0.65. The driver is first run on the saved structural and entities test metadata and must reproduce their committed G, interval, D_L8, `select_best_single` and tau* exactly. Reading order: uninformative, then clean, then contaminated, then inconclusive. | #10, `measure/control_arm.py`, `configs/stage1/FREEZE.axbench.yaml` |
 | 2026-12-08 | §6: removed the PROPOSED marker from the borderline rule (#47). The Stage 1 owner confirmed the rule as written on #47 on 2026-12-08; the Stage 3 owner confirms by approving PR #126. Confirmed **after** the #16 result (go) was known. No threshold or rule text changed. | #47 |
 | 2026-12-12 | #15 (context correction) recorded before any #15 run on a real SAE. **Status:** descriptive throughout; point values and 95% intervals only, no presence/absence call at any lag, and it decides none of H1 to H4. **Code:** main `b9d67c5`; `context_correction.py` sha256 `0d04cff04fbaa5616f885117c1d05a938892775d60166a4b5ebc989041e928bf`, `lag_lift.py` sha256 `d640c231d9841cd5c4fd8e93b533023d45557f44db5db7daf3d0e1f38d580a27`; their constants are unchanged (MAX_TAU 8, MIN_MARGINAL 20, R_NULL 20, Q_FDR 0.10; 10 epochs, lr 5e-3, weight decay 1e-3, batch 256, fit seeds 0 and 1, 2000 bootstrap draws). **Pair selection** (fit documents only): symmetric screen q <= 0.10 with at least 10 co-occurrences, one-sided sign test over documents with BH at q = 0.10 and at least 5 documents with a nonzero difference, lift at least 2 times the reverse lift. **SAEs:** the 500M BatchTopK dictionaries (k = 20, M = 16,384, hook 9): non-deduped seed 0, deduped seed 0 beside it; seeds 1 and 2 reported if run, not pooled. **Documents:** `NeelNanda/pile-10k` at revision `127bfedcd5047750df5ccf3a12979a47bfa0bafa`, one document per row, the first 300 documents in dataset order with at least 256 tokens (200 fit, 100 evaluation), truncated to 256 tokens. **Known-answer gate** (decided 2026-12-08, non-deduped): `results/stage1/context_correction.csv:error_removed` for `diagonal` at lag 1 is below 0.01; `results/stage1/context_correction.csv:ci_lo` is above 0; `diagonal - shuffled past` is above 0; and `diagonal` at lag 1 is above `diagonal` at lag 32. The raw value is compared with the paper's 0.89% only if `diagonal, shuffled past` is within 0.001 of zero; otherwise `diagonal - shuffled past` is compared. A failed gate is reported with its numbers. **Reported:** at lags 1, 2, 4, 8, `pairs - diagonal_top` (main), `diagonal+pairs - diagonal+symmetric`, `pairs - random_pairs`. Zero selected pairs at a lag is reported as such. Nothing here is changed after a value is read. | #15; the code (PR 138) computes these and applies none of them. |
+| 2026-12-13 | H3's observed `R_tau` is deterministic because it uses eval-mode, teacher-forced model passes. The observed CI therefore resamples held-out examples only; direction-shuffle seeds × examples define the null interval. Repeated seed rows remain for the frozen CSV shape but do not count as independent observed samples. No H3 result has been run. | Stage 2 runner review found that duplicating each deterministic H3 example once per seed would artificially narrow its confidence interval. |
 
-**Disclosure, to sit under the row:** a separate side measurement regressed the deduped 500M SAE's residual on earlier **activations** (not SAE codes, no pair selection): a dense past-only map removed about 10% of the k = 20 residual, and about 1.7% once the current position was also given. No lag lift, pair list or context correction has been computed on any real 16k dictionary. The extra gate conditions were written on 2026-12-08, before both numbers; the "within 0.001 of zero" bound is new in this row.
+**Disclosure for the 2026-12-12 context-correction entry:** a separate side measurement regressed the deduped 500M SAE's residual on earlier **activations** (not SAE codes, no pair selection): a dense past-only map removed about 10% of the k = 20 residual, and about 1.7% once the current position was also given. No lag lift, pair list or context correction has been computed on any real 16k dictionary. The extra gate conditions were written on 2026-12-08, before both numbers; the "within 0.001 of zero" bound is new in this row.
 
-This row and its disclosure were frozen by sha256 (14024c9785d9c455e39ae1bb1c964f982b8a8e04468c68676530a341168ce9ad) on 2026-12-12, before the run, and added to this file after it, as with the 2026-11-23 epiplexity runs. The frozen file and the results are in `docs/stage1_evidence/context_correction/`. The frozen file also holds a row on H4 arm 6; it is left out here because arm 7 was cut (#24), so the comparison it governed will not be computed.
+The 2026-12-12 context-correction entry and this disclosure were frozen by sha256 (14024c9785d9c455e39ae1bb1c964f982b8a8e04468c68676530a341168ce9ad) on 2026-12-12, before the run, and added to this file after it, as with the 2026-11-23 epiplexity runs. The frozen file and the results are in `docs/stage1_evidence/context_correction/`. The frozen file also holds a row on H4 arm 6; it is left out here because arm 7 was cut (#24), so the comparison it governed will not be computed.

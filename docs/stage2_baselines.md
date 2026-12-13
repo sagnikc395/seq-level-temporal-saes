@@ -1,11 +1,13 @@
 # Stage 2 baseline features (arm 6)
 
-Arm 6 selects from the token-local decoder features of T-SAE and Persistent
-SAE. Concatenate feature activations and decoder rows in that order, then use
-`select_feature` on validation examples: choose the feature with the largest
-positive-minus-negative mean activation, breaking ties at the lowest index.
-Test examples are reserved for scoring. The selected decoder direction is
-repeated across the K slices and rescaled to total norm α.
+Arm 6 is an optional stretch baseline. The frozen 2026-12-12 amendment uses
+the token-local T-SAE feature pool only because no Persistent-SAE checkpoint is
+available. `stsae.steer.run_stage2` accepts a T-SAE run with `--baseline-run`,
+encodes select examples in that checkpoint's saved scale convention, and uses
+`select_feature` to choose the largest positive-minus-negative mean activation
+(ties go to the lowest feature index). Test examples are reserved for scoring.
+The selected decoder direction is repeated across the K slices and rescaled to
+total norm α.
 
 `load_baseline_dictionary` reads `W_dec` from a `dictionary.safetensors` file
 and requires its `layer` metadata to match the target layer and its width to

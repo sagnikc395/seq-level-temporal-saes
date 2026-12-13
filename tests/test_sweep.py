@@ -69,6 +69,39 @@ def test_two_arms_make_a_family_of_two():
     assert {row["arm"]: row["auc"] for row in rows} == {
         2: pytest.approx(0.25), 3: pytest.approx(0.5),
     }
+    primary = [row for row in rows if row["arm"] == 3]
+    assert all(row["auc_delta"] == pytest.approx(0.25) for row in primary)
+    assert all(row["delta_ci_lo"] == pytest.approx(0.25) for row in primary)
+    assert all(row["delta_ci_hi"] == pytest.approx(0.25) for row in primary)
+
+
+def test_paired_auc_interval_pools_seed_and_prompt_units():
+    records = (
+        _ramp(2, seed=0, slope=0.0)
+        + _ramp(3, seed=0, slope=1 / 32)
+        + _ramp(2, seed=1, slope=0.0)
+        + _ramp(3, seed=1, slope=3 / 32)
+    )
+
+    rows = sweep_alpha(records, n_bootstrap=500, git_sha="test")
+    primary = [row for row in rows if row["arm"] == 3]
+
+    assert {row["seed"] for row in primary} == {0, 1}
+    assert all(row["auc_delta"] == pytest.approx(0.25) for row in primary)
+    assert all(0.125 <= row["delta_ci_lo"] < 0.25 for row in primary)
+    assert all(0.25 < row["delta_ci_hi"] <= 0.375 for row in primary)
+
+
+def test_paired_auc_contrast_rejects_different_prompts():
+    control = _ramp(2, docs=("d0",))
+    window = _ramp(3, docs=("d1",))
+    with pytest.raises(ValueError, match="arms 2 and 3 scored different prompts"):
+        sweep_alpha(control + window, n_bootstrap=16, git_sha="test")
+
+    seed_0 = _ramp(2, docs=("d0",), seed=0) + _ramp(3, docs=("d0",), seed=0)
+    seed_1 = _ramp(2, docs=("d1",), seed=1) + _ramp(3, docs=("d1",), seed=1)
+    with pytest.raises(ValueError, match="seed runs scored different prompts"):
+        sweep_alpha(seed_0 + seed_1, n_bootstrap=16, git_sha="test")
 
 
 def test_one_operating_point_is_refused():

@@ -44,6 +44,28 @@ def test_replay_reads_the_cached_score_without_calling_a_judge(tmp_path):
     assert actual == expected
 
 
+def test_cached_scores_keep_metadata_for_the_current_arm_and_seed(tmp_path):
+    calls = []
+
+    def canned_judge(_request):
+        calls.append(1)
+        return '{"success": 0.9, "fluency": 0.8}'
+
+    first = judge.score(
+        {"behavior": "entities", "prompt": "write a name", "completion": "Ada", "arm": 2, "seed": 0},
+        cache_dir=tmp_path, generate_response=canned_judge,
+    )
+    second = judge.score(
+        {"behavior": "entities", "prompt": "write a name", "completion": "Ada", "arm": 3, "seed": 1},
+        cache_dir=tmp_path, generate_response=canned_judge,
+    )
+
+    assert len(calls) == 1
+    assert second["success"] == first["success"]
+    assert second["arm"] == 3
+    assert second["seed"] == 1
+
+
 def test_empty_completion_is_rejected_before_scoring(tmp_path):
     with pytest.raises(ValueError, match="nonempty string"):
         judge.score(" \n ", cache_dir=tmp_path, generate_response=lambda _request: "{}")

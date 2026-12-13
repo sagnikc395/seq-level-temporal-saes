@@ -16,17 +16,20 @@ missing required column, an unknown extra column, a duplicate column, or a
 non-numeric cell in a `num` column is **rejected with the column named** — a
 typo in a header must not become a silently empty table cell.
 
-Conventions, all five files:
+Conventions, all six files:
 
 - **One row is one measurement**, not one aggregate: `(behavior, layer, K)` for
-  Stage 1, `(arm, behavior, K, alpha)` for Stage 2, one `run_id` for Stage 3.
-  Aggregation over seeds happens in the table code, never in the CSV.
+  Stage 1, `(behavior, arm, K, alpha, seed)` for Stage 2 arms, one
+  `(behavior, tau, seed)` for the Stage 2 regeneration profile, and one `run_id`
+  for Stage 3. Stage 2 rows retain their seed; the pooled H2 arm-3-minus-arm-2
+  contrast is repeated on arm 3 rows.
 - **`num` columns parse as floats.** An empty cell is allowed and means *not
   applicable* (`n_candidates` outside the selected arm, `motif_frac_onset`
   outside `conv`); it prints as `--`. It never means zero.
 - **`ci_lo`/`ci_hi` are the 95% bounds on that row's headline statistic** — `G`
-  for `gap.csv`, `rho` for `epiplexity.csv`, `auc` for `arms.csv`, `R_tau` for
-  `regeneration.csv`, `fve` for `core.csv`.
+  for `gap.csv`, `rho` for `epiplexity.csv`, per-seed `auc` for `arms.csv`,
+  example-bootstrap `R_tau` for `regeneration.csv`, and `fve` for `core.csv`.
+  `arms.csv:delta_ci_lo`/`delta_ci_hi` bound the pooled H2 contrast.
 - **`git_sha` is required wherever a number could reach the paper.** The schema
   fixtures under `tests/fixtures/results/` carry `git_sha: example`, and
   `make_tables.py` warns on them the way it warns on a dummy run.
@@ -142,6 +145,9 @@ two variants with the same weight count.
 | `auc` | num | yes | area under this arm's success–coherence curve; blank for arm 8 | #21, #50 |
 | `ci_lo` | num | yes | 95% lower bound on `auc` | #21 |
 | `ci_hi` | num | yes | 95% upper bound on `auc` | #21 |
+| `auc_delta` | num | yes | paired seed × prompt mean `AUC(arm 3) - AUC(arm 2)`, populated on arm 3 rows | #21 |
+| `delta_ci_lo` | num | yes | paired seed × prompt bootstrap 95% lower bound on `auc_delta` | #21 |
+| `delta_ci_hi` | num | yes | paired seed × prompt bootstrap 95% upper bound on `auc_delta` | #21 |
 | `n_bootstrap` | num | yes | bootstrap replicates | #21 |
 | `n_tests` | num | yes | family size used for the BH correction | #21 |
 | `n_candidates` | num | yes | candidates a selected arm chose from; arm 7 is cut (#24), so always blank | #24 |
@@ -159,8 +165,14 @@ two variants with the same weight count.
 | `ci_hi` | num | yes | 95% upper bound on `R_tau` | #22 |
 | `null_lo` | num | yes | shuffled-direction null, lower edge | #22 |
 | `null_hi` | num | yes | shuffled-direction null, upper edge | #22 |
+| `mean_later_R` | num | yes | mean `R_tau` over tau >= 1, repeated on each row | #22 |
+| `mean_later_ci_lo` | num | yes | held-out-example bootstrap 95% lower bound on `mean_later_R` | #22 |
+| `mean_later_ci_hi` | num | yes | held-out-example bootstrap 95% upper bound on `mean_later_R` | #22 |
+| `mean_later_null_lo` | num | yes | bootstrap 2.5% bound for the direction-shuffle-seed × example mean | #22 |
+| `mean_later_null_hi` | num | yes | bootstrap 97.5% bound for the direction-shuffle-seed × example mean | #22 |
 | `behavior` | txt | yes | behavior | #22 |
-| `seed` | num | yes | seed | #22 |
+| `seed` | num | yes | direction-shuffle seed; observed H3 values are deterministic across seeds | #22 |
+| `n_bootstrap` | num | yes | bootstrap draws used for the intervals; at least 10,000 for a Stage 2 run | #22 |
 | `git_sha` | txt | no | provenance | #6 |
 
 ## `results/stage3/core.csv`

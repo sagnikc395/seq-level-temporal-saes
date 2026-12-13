@@ -132,12 +132,6 @@ def score(
         ).encode()
     ).hexdigest()
     cache_path = Path(cache_dir) / f"{cache_key}.json"
-    if cache_path.exists():
-        return json.loads(cache_path.read_text())
-    if replay:
-        raise FileNotFoundError(f"no cached judge response for {cache_key}")
-
-    scorer = generate_response or _generate_response
     metadata = {
         **record,
         "judge_id": JUDGE_ID,
@@ -147,6 +141,18 @@ def score(
         "completion_sha256": completion_hash,
         "judge_cache_key": cache_key,
     }
+    if cache_path.exists():
+        cached = json.loads(cache_path.read_text())
+        judge_result = {
+            key: cached[key]
+            for key in ("success", "fluency", "judge_attempts", "judge_response", "judge_error")
+            if key in cached
+        }
+        return {**cached, **metadata, **judge_result}
+    if replay:
+        raise FileNotFoundError(f"no cached judge response for {cache_key}")
+
+    scorer = generate_response or _generate_response
     error = None
     raw_response = None
     for attempt in range(1, max_retries + 2):
