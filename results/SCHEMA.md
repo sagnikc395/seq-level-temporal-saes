@@ -42,7 +42,7 @@ Conventions, all five files:
   --results tests/fixtures/results` exercises the schema on a fresh checkout.
   `--results results` on a stage with no run fails by naming the missing file,
   which is the honest answer. What is measured today: `stage1/gap.csv`,
-  `stage1/epiplexity.csv`, and the 57 trained runs in `results/baseline_repro/`
+  `stage1/epiplexity.csv`, `stage1/context_correction.csv`, and the 57 trained runs in `results/baseline_repro/`
   (`summary.md` is their table).
 
 ## Exported kernels (`results/stage3/kernels/<run_id>/`, #33)
