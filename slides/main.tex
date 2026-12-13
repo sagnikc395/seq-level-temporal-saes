@@ -2,6 +2,11 @@
 % Minimal beamer: no theme furniture, one accent colour, one idea per slide.
 % Every number here comes from a committed artifact; see SPEAKER_NOTES.md for
 % the file behind each slide. Build: make (latexmk or tectonic).
+%
+% 5-MINUTE CUT. 7 spoken frames, ~40 s each, one per beat: roadmap, Stage 1,
+% Stage 2, Stage 3 method+result, Stage 3 diagnosis, close. The 20-minute
+% version (28 frames, with the methodology and future-work slides) is at
+% git history for main.tex; do not re-add slides here without re-timing.
 \documentclass[aspectratio=169,11pt]{beamer}
 
 \usetheme{default}
@@ -35,20 +40,8 @@
 
 \newcommand{\lead}[1]{{\color{accent}\textbf{#1}}}
 \newcommand{\soft}[1]{{\color{mute}#1}}
-\newcommand{\hero}[1]{{\fontsize{30}{34}\selectfont\color{accent}#1}}
+\newcommand{\hero}[1]{{\fontsize{26}{30}\selectfont\color{accent}#1}}
 \newcommand{\bad}[1]{{\color{warm}#1}}
-
-% Section divider carrying the speaker handoff.
-\newcommand{\sectionbreak}[3]{%
-  \begin{frame}[plain]
-    \vfill
-    \begin{center}
-      {\color{mute}\scriptsize PART #1}\\[0.9em]
-      {\Large\bfseries #2}\\[0.7em]
-      {\color{accent}#3}
-    \end{center}
-    \vfill
-  \end{frame}}
 
 \title{Beyond Single-Position Interventions}
 \subtitle{Measuring, steering and discovering multi-position representations}
@@ -67,363 +60,97 @@
 \end{frame}
 
 \begin{frame}
-  \frametitle{Three questions, three speakers}
-  \framesubtitle{One behavior, followed from measurement to unsupervised discovery}
-  \vspace{0.5em}
+  \frametitle{Interpretability reads and edits one position at a time}
+  \framesubtitle{But a commitment persists across them: an open quote, or a half-emitted name}
+  \vspace{0.4em}
   \begin{columns}[t]
-    \begin{column}{0.32\textwidth}
-      {\color{accent}\bfseries I. Measure}\\[0.4em]
-      {\small Is a behavior's information spread over several token positions?}\\[0.8em]
-      \soft{\footnotesize H1 · Deepesh}
+    \begin{column}{0.31\textwidth}
+      {\color{accent}\bfseries I. Measure}\\[0.35em]
+      {\small Is a behavior's information spread over several positions?}\\[0.6em]
+      \soft{\footnotesize H1 · Deepesh}\\[0.3em]
+      {\small Answer: \lead{inconclusive}}
     \end{column}
-    \begin{column}{0.32\textwidth}
-      {\color{accent}\bfseries II. Steer}\\[0.4em]
-      {\small If it is, should the intervention be shaped like that too?}\\[0.8em]
-      \soft{\footnotesize H2, H3 · Harish}
+    \begin{column}{0.31\textwidth}
+      {\color{accent}\bfseries II. Steer}\\[0.35em]
+      {\small If it is, should the intervention be shaped like that too?}\\[0.6em]
+      \soft{\footnotesize H2, H3 · Harish}\\[0.3em]
+      {\small Answer: \lead{unmeasured}}
     \end{column}
-    \begin{column}{0.32\textwidth}
-      {\color{accent}\bfseries III. Discover}\\[0.4em]
-      {\small Can we find the same structure without any labels?}\\[0.8em]
-      \soft{\footnotesize H4 · Sagnik}
+    \begin{column}{0.31\textwidth}
+      {\color{accent}\bfseries III. Discover}\\[0.35em]
+      {\small Can we find the same structure with no labels?}\\[0.6em]
+      \soft{\footnotesize H4 · Sagnik}\\[0.3em]
+      {\small Answer: \bad{\textbf{no}}}
     \end{column}
   \end{columns}
-  \vspace{1.4em}
-  \hrule
-  \vspace{0.8em}
-  {\small We will tell you what each stage answered, including where the answer is \lead{no} and where it is \lead{we could not tell}.}
-\end{frame}
-
-\sectionbreak{I}{Measuring the information gap}{Deepesh Parpani \quad·\quad H1}
-
-\begin{frame}
-  \frametitle{The problem}
-  \framesubtitle{Interpretability reads and edits one token position at a time}
-  \vspace{0.6em}
-  {\small The standard move: find a direction in the residual stream, read it off at \emph{one} position, add it back at \emph{one} position.}
   \vspace{1.0em}
-  \begin{itemize}
-    \setlength\itemsep{0.55em}
-    \item But many behaviors are not events at a position. They are \lead{commitments that persist}: an open quote waiting to close, a multi-token name half-emitted, a language chosen and held.
-    \item A single-position probe has to compress all of that into one slice.
-    \item A single-position steering vector has to recreate it from one slice.
-  \end{itemize}
-  \vspace{1.1em}
-  \hrule
-  \vspace{0.7em}
-  {\small \lead{If a behavior lives across positions, we are measuring and intervening at the wrong granularity} --- and we would never know, because a one-position method cannot report what it cannot see.}
-\end{frame}
-
-\begin{frame}
-  \frametitle{The core bets}
-  \framesubtitle{Three commitments we made before running anything}
-  \vspace{0.7em}
-  \begin{enumerate}
-    \setlength\itemsep{0.8em}
-    \item \lead{Spread is measurable.} Give one reader a window of $K$ consecutive positions, give another the single best position, and the difference is a number --- not an intuition.
-    \item \lead{Spread should change the intervention.} If information is distributed, a different direction per position should beat one direction repeated, \emph{at the same norm budget}.
-    \item \lead{The structure should be discoverable without labels.} A sparse autoencoder whose atoms are $K$-step \emph{kernels} rather than single vectors should find the same motifs unsupervised.
-  \end{enumerate}
-  \vspace{1.2em}
   \hrule
   \vspace{0.6em}
-  {\small And one bet about method: \lead{every number gets a matched control.} We pre-registered the thresholds before we looked.}
+  {\small One verdict per stage, and the \lead{control} that decides what each verdict is worth.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Methodology: the gap, and its control}
-  \framesubtitle{Stage 1 --- what exactly is being compared}
-  \vspace{0.8em}
+  \frametitle{Stage 1: the information gap, and its control}
+  \framesubtitle{Deepesh · H1 · Pythia-160M layer 8, $K=4$, bar pre-registered at $\Delta_4 \geq 0.03$}
+  \vspace{0.3em}
   \begin{center}
-    $\Delta_K(y) \;=\; \underbrace{A(\text{window of } K)}_{\text{sees positions } t-K{+}1 \ldots t} \;-\; \underbrace{\max_\tau A(\text{single } \tau)}_{\text{best one position in that window}}$
+    \small $\Delta_K(y) = A(\text{window of } K) - \max_\tau A(\text{single } \tau)$,\quad $A$ = probe AUROC
   \end{center}
-  \vspace{1.0em}
-  {\small $A$ is AUROC of a linear probe on the residual stream. Pythia-160M, layer 8.}
-  \vspace{1.0em}
-  \begin{itemize}
-    \setlength\itemsep{0.5em}
-    \item \lead{The matched control probe} gets the best single position \emph{plus} $K{-}1$ positions drawn from an \emph{unrelated} document. Same parameter count, no extra real context.
-    \item Without it, a window probe wins simply by having more inputs. The control is what makes a positive $\Delta_K$ mean something.
-    \item Fit / select / test split \lead{by document}. The test set is read \lead{once}. Bootstrap resamples documents, not records, so a minimal pair never splits.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Experiments: what we actually ran}
-  \framesubtitle{Four behaviors, a pre-registered bar of $\Delta_4 \geq 0.03$}
   \vspace{0.5em}
-  \begin{center}\small
-  \begin{tabular}{@{}llp{5.1cm}@{}}
-    \toprule
-    Behavior & Role & What it is \\
-    \midrule
-    \lead{Structural} & confirmatory & 1{,}000 minimal pairs, 500 documents: is an open quote or bracket still waiting to close? \\[0.35em]
-    \lead{Entities} & confirmatory & Multi-token named entities --- the proposal's flagship prediction \\[0.35em]
-    Language switch & descriptive & Where the text changes language \\[0.35em]
-    AxBench concepts & negative control & Unrelated donor concepts; we expect \emph{no} gap \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{0.8em}
-  {\footnotesize Also run, not in the proposal: a \lead{persistence control} (a document-level label readable at every position) and a \lead{planted-gain calibration} --- we injected a known gap to ask whether our pipeline could detect one.}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Result: H1 is inconclusive}
-  \framesubtitle{$K=4$, layer 8, 10{,}000 bootstrap resamples, Holm-corrected}
-  \vspace{0.4em}
+  {\footnotesize \lead{The control:} the matched probe gets the best single position \emph{plus} $K{-}1$ positions from an \emph{unrelated} document. Same parameter count, no extra real context. Without it, a window probe wins just by having more inputs.}
+  \vspace{0.5em}
   \begin{center}\small
   \begin{tabular}{@{}lccl@{}}
     \toprule
-    Behavior & $\Delta_4$ (non-dedup) & $\Delta_4$ (dedup) & Verdict \\
+    Behavior & $\Delta_4$ & dedup & Verdict \\
     \midrule
-    Structural & $+0.029$ \soft{[.015,.042]} & $+0.018$ \soft{[.004,.032]} & \bad{below the 0.03 bar} \\
-    Entities   & $-0.041$ \soft{[$-$.064,$-$.019]} & --- & \bad{excluded at ceiling} \\
-    Lang.\ switch & $-0.004$ & $-0.005$ & descriptive only \\
+    Structural & $+0.029$ \soft{[.015,.042]} & $+0.018$ & \bad{below our own bar} \\
+    Entities \soft{(the flagship)} & $-0.041$ & --- & \bad{excluded at ceiling 0.975} \\
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{1.2em}
-  \begin{itemize}
-    \setlength\itemsep{0.45em}
-    \item Structural is \lead{positive and excludes zero} --- and still under the bar we set in advance. We did not move the bar.
-    \item Entities, the behavior we were most confident about, has \lead{no headroom}: the single-position probe is already at \lead{0.975}. The flagship prediction failed.
-  \end{itemize}
+  \vspace{0.5em}
+  {\footnotesize \lead{Why we say \emph{inconclusive} and not \emph{refuted}:} we injected a gap of known size, and our frozen rule fired in only \lead{0--21\%} of trials. The test is underpowered. We still did not move the bar.}
+  \vspace{0.3em}
+  {\footnotesize \soft{One effect we do defend, on a fresh document-disjoint sample with the plan hashed first: shared $-$ separate $= +0.0177$ [$+0.0084$, $+0.0270$], the shared reader winning with 768 weights against 3{,}072.}}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Two things that complicate the reading}
-  \framesubtitle{Both point the same way: the test is weaker than we assumed}
+  \frametitle{Stage 2: the machine runs; we never fed it}
+  \framesubtitle{Harish · H2 and H3 · eight steering arms at one norm budget}
+  \vspace{0.4em}
+  {\footnotesize A probe shows the information is there. Whether the model uses it takes an edit. \lead{H2} = per-position directions (arm 3) against one direction repeated (arm 2), at the same total norm. \lead{H3} = inject at the first slice only, then measure $R_\tau = \cos(x_{\text{steer}}-x_{\text{clean}}, w_\tau)$ downstream: an attention echo, or its own object?}
   \vspace{0.6em}
   \begin{columns}[t]
-    \begin{column}{0.47\textwidth}
-      {\color{accent}\bfseries The gap grows with $K$}\\[0.6em]
-      {\small\begin{tabular}{@{}lr@{}}
-        $K=2$ & $+0.001$ \\
-        $K=4$ & $+0.029$ \\
-        $K=6$ & $+0.048$ \\
-        $K=8$ & $+0.067$ \\
-      \end{tabular}}\\[0.8em]
-      {\small Monotone, and the control falls over the same range. Consistent with real spread --- but descriptive, with no registered verdict attached.}
+    \begin{column}{0.49\textwidth}
+      {\small Built, tested, norm-matched at one registry boundary:}
+      \begin{itemize}\footnotesize
+        \setlength\itemsep{0.15em}
+        \item all eight arms + injection hooks
+        \item generation harness + pinned judge
+        \item $\alpha$ sweep, success--coherence AUC
+        \item $R_\tau$ regeneration + null
+      \end{itemize}
+      \vspace{0.4em}
+      {\footnotesize A scored experiment: \bad{none}.}
     \end{column}
     \begin{column}{0.47\textwidth}
-      {\color{warm}\bfseries The pipeline under-reads}\\[0.6em]
-      {\small Planted-gain calibration, where we \emph{know} the answer:}
-      \begin{itemize}\small
-        \setlength\itemsep{0.3em}
-        \item at a nominal \lead{zero} gain it measured $-0.016$ to $-0.027$
-        \item at a nominal \lead{0.03} gain our frozen rule fired in only \lead{0--21\%} of trials
-      \end{itemize}
-      \vspace{0.5em}
-      {\small So a null result here is \lead{weak evidence of absence}. This is why we say \emph{inconclusive}, not \emph{refuted}.}
+      \begin{center}
+        \hero{20 / 100}\\[0.2em]
+        {\color{mute}\footnotesize real behavior records: have vs needed}
+      \end{center}
+      \vspace{0.4em}
+      {\footnotesize The sweep \lead{refuses synthetic records} by design, so there was no way to fake a number. We budgeted compute and code, and forgot to budget \lead{data}.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{The one effect we will defend}
-  \framesubtitle{A fresh, document-disjoint prospective replication}
+  \frametitle{Stage 3: H4 is answered, and the answer is no}
+  \framesubtitle{Sagnik · H4 · 57 runs, matched effective $L_0 \approx 20$, 3 seeds, $|G|=241$}
+  \vspace{0.2em}
+  {\footnotesize A standard SAE atom is one vector at one position, so it \emph{structurally cannot} be a four-token motif. We make each atom a \lead{$[K,d]$ kernel} instead: a causal encoder (left-only padding), and a decoder that writes the kernel \emph{forward} from the position where it fires.}
   \vspace{0.5em}
-  {\small Rebuilt from scratch on 1{,}000 held-out records / 500 documents, blacklisted against every original split, analysis plan frozen and hashed \emph{before} the read.}
-  \vspace{0.9em}
-  \begin{center}
-    \hero{shared $-$ separate $= +0.0177$}\\[0.4em]
-    {\color{mute}95\% document-clustered interval [$+0.0084$, $+0.0270$]}
-  \end{center}
-  \vspace{0.9em}
-  {\small A \lead{shared-weight} reader (one direction, 768 weights, applied at all four positions) beats a \lead{separate-weight} reader (3{,}072 weights) --- so the win is not extra capacity. It survives dropping three near-duplicate documents, and holds in 4 of 5 frozen strata.}
-  \vspace{0.8em}
-  \hrule
-  \vspace{0.5em}
-  {\footnotesize \soft{Distinct from the archived H1 reading above, against a different registered rule. We keep the two separate rather than letting this one overturn the first.}}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Stage 1 with more compute}
-  \vspace{0.8em}
-  \begin{itemize}
-    \setlength\itemsep{0.6em}
-    \item \lead{Power, first.} The calibration says our test detects a 0.03 gap less than a quarter of the time. More documents and more planted-gain cells would tell us what effect size we can actually resolve --- that is the real finding of Stage 1.
-    \item \lead{A fresh layer profile.} We have archived layers 4/8/11 but only hook 9 on the fresh sample. One GPU pass closes the asymmetry.
-    \item \lead{Rhyme planning}, the one behavior we never built --- the cleanest case of a commitment made many tokens early.
-    \item \lead{Cross-delimiter transfer}: fit on parentheses, read on curly quotes. Tells us whether the direction is structural or delimiter-specific.
-  \end{itemize}
-\end{frame}
-
-\sectionbreak{II}{Steering with the structure}{Harish Srinivasan \quad·\quad H2, H3}
-
-\begin{frame}
-  \frametitle{From reading to intervening}
-  \framesubtitle{Stage 2 --- two questions that only an edit can answer}
-  \vspace{0.8em}
-  {\small A probe shows information is \emph{present}. It cannot show the model \emph{uses} it. So we steer.}
-  \vspace{1.1em}
-  \begin{itemize}
-    \setlength\itemsep{0.8em}
-    \item \lead{H2 --- is the shape of the intervention load-bearing?}\\
-      {\small A \emph{different} direction per position vs \emph{one} direction repeated, at the same total norm. If the window shape wins, multi-position structure is causal, not just decodable.}
-    \item \lead{H3 --- is the later-position signal a separate object?}\\
-      {\small Inject at the \emph{first} position only, then measure what appears downstream. If attention simply propagates it, later slices are an echo. If not, they are their own causal thing.}
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Methodology: eight arms, one norm budget}
-  \framesubtitle{The comparison is only meaningful if magnitude is held fixed}
-  \vspace{0.4em}
-  \begin{center}\small
-  \begin{tabular}{@{}rlrl@{}}
-    \toprule
-    1 & single position & 5 & later slices only \\
-    2 & \lead{one direction repeated} & 6 & token-SAE feature \soft{(T-SAE)} \\
-    3 & \lead{window: per-position directions} & 7 & \lead{Conv-SAE kernel} \soft{(the H4 handoff)} \\
-    4 & first slice only & 8 & prompting \soft{(no $\alpha$)} \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{1.1em}
-  \begin{itemize}
-    \setlength\itemsep{0.45em}
-    \item \lead{H2 is decided by arm 3 vs arm 2} --- everything else is a control.
-    \item \lead{Every arm is norm-matched at the registry boundary.} A win explainable by injection magnitude is not a result, so matching is enforced in one place that all arms pass through, not per-experiment.
-    \item Subtlety we had to write down: at the same \emph{total} $\alpha$, arm 4 is not arm 3 with slices zeroed. The ratio is $\lVert W\rVert_F / \lVert w_0\rVert_2$.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Methodology: how each arm gets scored}
-  \framesubtitle{Nothing is allowed to hinge on one operating point}
-  \vspace{0.7em}
-  \begin{itemize}
-    \setlength\itemsep{0.7em}
-    \item \lead{The $\alpha$ sweep.} Steering strength trades success against coherence. So we sweep $\alpha$ and take the \lead{area under the success--coherence curve}, normalised to $[0,1]$.
-    \item \lead{The code refuses unfair comparisons.} Arms graded on different $\alpha$ grids, with different numbers of completions, or missing the clean $\alpha=0$ point are \emph{rejected}, not silently compared.
-    \item \lead{H3's metric.} $R_\tau = \cos(x_{\text{steer}} - x_{\text{clean}},\, w_\tau)$ after first-slice-only injection, against a random-direction null with bootstrap intervals.
-    \item \lead{The judge.} A pinned local vLLM judge, weights staged offline --- compute nodes have no outbound internet. Seeded, resumable, replayable.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{What we built, and what we ran}
-  \framesubtitle{The honest Stage 2 slide}
-  \vspace{0.5em}
-  \begin{center}\small
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    Component & State & \\
-    \midrule
-    Injection hooks, norm accounting & \lead{built, tested} & \\
-    Difference-in-means directions & \lead{built, tested} & \\
-    All eight arms, norm-matched & \lead{built, tested} & \\
-    Generation harness + pinned judge & \lead{built, tested} & \\
-    $\alpha$ sweep, success--coherence AUC & \lead{built, tested} & \\
-    $R_\tau$ regeneration + null & \lead{built, tested} & \\
-    \midrule
-    A scored experiment & \bad{none} & \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{1.0em}
-  {\small \lead{We report H2 and H3 as unmeasured.} The machine runs; we never fed it. We are not reporting a number from example rows --- `results/stage2/*.csv` holds schema-valid \emph{examples}, and a claim built on those would look sound until someone traced it.}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Why it didn't run}
-  \framesubtitle{One blocker, and it is not GPU}
-  \vspace{0.5em}
-  \begin{center}
-    \hero{20 / 100}\\[0.4em]
-    {\color{mute}\small real behavior records available vs needed}
-  \end{center}
-  \vspace{0.8em}
-  \begin{itemize}
-    \setlength\itemsep{0.5em}
-    \item Stage 2 needs $\geq 100$ real records per behavior to score an arm. We have \lead{20 hand-written ones}, committed as an example so the code could be built against something.
-    \item The sweep \lead{refuses synthetic records} by design --- so there was no way to fake our way to a number, which is the behavior we wanted.
-    \item Stage 1's dataset work produced minimal \emph{pairs} for probing, not the free-form prompts steering needs.
-  \end{itemize}
-  \vspace{0.6em}
-  {\small \lead{The lesson:} we budgeted compute and code, and under-budgeted \emph{data}.}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Stage 2 with more compute}
-  \vspace{0.8em}
-  \begin{itemize}
-    \setlength\itemsep{0.6em}
-    \item \lead{Build the 100+ records} and run the full $\alpha$ sweep on structural --- the one behavior with a defensible gap. That is H2 answered.
-    \item \lead{Run $R_\tau$} after first-slice injection. This is the question we are most curious about and the cheapest to answer: is the later-position signal an attention echo, or its own object?
-    \item \lead{Close arm 7.} The Conv-SAE kernel export already exists with the position metadata, so this is the one real cross-stage handoff in the project --- and the only path to testing H4 \emph{causally} rather than by reconstruction.
-    \item \lead{Settle how prompting enters the table}, since arm 8 has no $\alpha$ and therefore no curve.
-  \end{itemize}
-\end{frame}
-
-\sectionbreak{III}{Discovering it without labels}{Sagnik Chatterjee \quad·\quad H4}
-
-\begin{frame}
-  \frametitle{The unsupervised question}
-  \framesubtitle{Stage 3 --- H4}
-  \vspace{0.8em}
-  {\small Stages 1 and 2 need a label for every behavior: someone has to say \emph{this} is where the quote closes. That does not scale, and it only ever finds what we thought to look for.}
-  \vspace{1.0em}
-  \begin{center}
-    {\small\lead{Can a sparse autoencoder discover multi-position motifs on its own?}}
-  \end{center}
-  \vspace{1.0em}
-  \begin{itemize}
-    \setlength\itemsep{0.5em}
-    \item A standard SAE atom is \lead{one vector at one position}. It structurally cannot represent "a thing that unfolds over four tokens".
-    \item So we make each atom a \lead{$K$-step kernel}: a $[K, d]$ motif written \emph{forward} from the position where it fires.
-    \item If the kernels learn real temporal structure, the model has found what Stage 1 needed labels to see.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Methodology: the Conv-SAE}
-  \framesubtitle{A causal 1D convolutional dictionary}
-  \vspace{0.7em}
-  \begin{itemize}
-    \setlength\itemsep{0.6em}
-    \item \lead{Encoder} is a causal 1D convolution --- padding is left-only ($K{-}1$), so a feature at position $s$ sees only $s{-}K{+}1 \ldots s$.
-    \item \lead{Decoder} writes each active atom's whole $[K,d]$ kernel forward from the firing position, crop offset 0. A motif is a prediction about the next $K$ steps.
-    \item \lead{Kernels are kept at unit Frobenius norm}, with the gradient projected orthogonal to each kernel \emph{before} the optimiser step --- otherwise Adam spends its budget on a norm we immediately discard.
-    \item Baseline: a \lead{BatchTopK SAE}, matched, written as an \emph{independent} implementation.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Methodology: making it a fair fight}
-  \framesubtitle{Most of Stage 3's code is accounting, not architecture}
-  \vspace{0.6em}
-  \begin{itemize}
-    \setlength\itemsep{0.55em}
-    \item \lead{Position 0 is the attention sink} and is dropped. Every model at every $K$ trains and scores on the same region $G = \{14 \ldots 254\}$, $|G| = 241$. Burn-in positions still compete for sparsity but never enter the loss or a metric.
-    \item \lead{Three sparsity numbers, all measured, never substituted:}
-      \begin{itemize}\small
-        \item trace $L_0$ --- active atoms per position ($\approx k$)
-        \item \lead{effective $L_0$} --- $(m,\tau)$ pairs writing to an output position ($\approx k\!\cdot\!K$)
-        \item measured write count --- must land within $\pm10\%$ of 20 or the run aborts
-      \end{itemize}
-    \item \lead{Arms are matched on effective $L_0$.} A $K{=}4$ Conv-SAE gets $k=5$ and $16384/4$ atoms, so it writes the same $\approx\!20$ values per position as a $k{=}20$ BatchTopK with 16{,}384 atoms. Same write budget, same parameters.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Methodology: the gates we could not talk ourselves out of}
-  \vspace{0.8em}
-  \begin{itemize}
-    \setlength\itemsep{0.7em}
-    \item \lead{Causality.} A causal encoder must not see the future --- plus a \emph{non-causal counter-test} that asserts the naive version \emph{does}, so the gate cannot pass for the wrong reason. Training-time BatchTopK selects across a batch and is therefore not causal; inference uses one global threshold $\theta$ and is.
-    \item \lead{The $K=1$ identity.} At $K=1$ a Conv-SAE \emph{is} a BatchTopK SAE. We assert they agree bit-comparably on $G$ --- and we deliberately keep the baseline an \lead{independent implementation}, because a shared code path would make the gate vacuous.
-    \item \lead{Perturb-to-fail.} Nudging one decoder kernel must break the identity gate. A gate that cannot fail is not a gate.
-  \end{itemize}
-  \vspace{0.6em}
-  {\footnotesize \soft{25 tests across both gates pass on the submitted commit.}}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Results: H4 is answered, and the answer is no}
-  \framesubtitle{57 runs on Pythia-160M · matched effective $L_0 \approx 20$ · 3 seeds · $|G|=241$}
-  \vspace{0.3em}
   \begin{center}\small
   \begin{tabular}{@{}llccc@{}}
     \toprule
@@ -435,29 +162,26 @@
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{1.0em}
-  \begin{itemize}
-    \setlength\itemsep{0.4em}
-    \item \lead{Conv loses, consistently} --- across both model variants, all three token budgets (50M/150M/500M), all three seeds. Per-seed FVE 0.7986/0.7969/0.7986 vs 0.8852/0.8850/0.8859: no overlap.
-    \item The $K$ ladder at a fixed write budget: \lead{0.862} ($K{=}1$) $\rightarrow$ \lead{0.798} ($K{=}2$) $\rightarrow$ \lead{0.714} ($K{=}4$).
-    \item $K{=}1$ Conv $0.862$ vs BatchTopK $0.867$ --- \lead{the identity gate holds on real trained runs}, not just the fixture.
-  \end{itemize}
+  \vspace{0.4em}
+  {\footnotesize \lead{Conv loses in every cell we ran:} both variants, all three token budgets, all three seeds. Per-seed FVE $0.7986/0.7969/0.7986$ against $0.8852/0.8850/0.8859$, with no overlap. The ladder at a fixed write budget runs $0.862$ ($K{=}1$), $0.798$ ($K{=}2$), $0.714$ ($K{=}4$).}
+  \vspace{0.4em}
+  {\footnotesize \lead{Why trust the comparison:} at $K{=}1$, Conv gets $0.862$ and BatchTopK $0.867$. The identity gate holds on real trained runs, against a baseline we kept as a deliberately \emph{independent} implementation.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Why it lost --- and why that is still informative}
-  \framesubtitle{Three diagnostics, seed 0, 50M}
-  \vspace{0.5em}
+  \frametitle{It used the temporal capacity and still lost}
+  \framesubtitle{Sagnik · three diagnostics, seed 0, 50M tokens}
+  \vspace{0.6em}
   \begin{columns}[t]
     \begin{column}{0.46\textwidth}
       {\color{accent}\bfseries The capacity was used}\\[0.5em]
-      {\small Kernel taxonomy, fraction classified \emph{onset} (all energy at $\tau{=}0$):}\\[0.5em]
+      {\small Kernel taxonomy, fraction \emph{onset} (all energy at $\tau{=}0$):}\\[0.5em]
       {\small\begin{tabular}{@{}lr@{}}
         BatchTopK & \lead{1.00} \\
         T-SAE & \lead{1.00} \\
         Conv $K{=}4$ & \lead{0.40} \\
       \end{tabular}}\\[0.6em]
-      {\small So $\sim$60\% of Conv kernels are genuinely temporal. The architecture did not collapse to $K{=}1$ --- it used its kernels and still lost.}
+      {\small About 60\% of Conv kernels are genuinely temporal, so the architecture never collapsed back to $K{=}1$.}
     \end{column}
     \begin{column}{0.46\textwidth}
       {\color{accent}\bfseries What it costs, measured}\\[0.5em]
@@ -466,43 +190,31 @@
         \soft{same, non-causal} & \soft{0.759} \\
         \soft{same, shuffled windows} & \soft{0.709} \\
       \end{tabular}}\\[0.8em]
-      {\small \lead{Causality costs $\approx$0.024 FVE} --- the price of not seeing the future.}\\[0.5em]
-      {\small \lead{Shuffling within windows costs $\approx$0.026} --- so token order does carry signal the kernels use. The premise is not empty; the reconstruction trade is just bad.}
+      {\small Causality costs \lead{$\approx$0.024 FVE}, the price of not seeing the future. Shuffling within windows costs \lead{$\approx$0.026}, so token order carries signal the kernels do use.}\\[0.4em]
+      {\small The premise holds. What fails is the trade it makes for reconstruction.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 3 with more compute}
-  \vspace{0.7em}
-  \begin{itemize}
-    \setlength\itemsep{0.55em}
-    \item \lead{The registered $K$ sweep.} We ran one $K$. The pre-registered grid is $K \in \{1,2,4,6,8\}$ --- and the ladder we do have is monotone, so the interesting question is whether it is monotone all the way or turns over.
-    \item \lead{Held-out FVE.} Ours is in-sample and CE recovered is over eight windows --- both descriptive, and we say so.
-    \item \lead{A Pareto frontier, not one matched point.} Matching on effective $L_0$ is one defensible choice; sweeping $k$ and $M$ separately would say whether the loss is the architecture or our budget rule.
-    \item \lead{Steer with the kernels} (arm 7). Reconstruction FVE is the wrong final test for a \emph{causal} claim: a dictionary can reconstruct worse and steer better.
-    \item \lead{A second model} (Gemma-2-2B layer 12), to see whether any of this is Pythia-160M-specific.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{What we would claim}
-  \framesubtitle{Four hypotheses, three answers and one honest blank}
-  \vspace{0.4em}
+  \frametitle{What we would claim, and what we would do next}
+  \framesubtitle{Four hypotheses, two answers and two honest blanks}
   \begin{center}\footnotesize
-  \begin{tabular}{@{}llp{7.4cm}@{}}
+  \begin{tabular}{@{}llp{7.6cm}@{}}
     \toprule
     & Status & \\
     \midrule
-    \lead{H1} & inconclusive & Structural $+0.029$, under our own pre-registered bar; calibration shows the test is under-powered. Entities failed at ceiling. \\[0.3em]
-    \lead{H2} & unmeasured & Eight arms built and norm-matched; blocked on records, not compute. \\[0.3em]
-    \lead{H3} & unmeasured & $R_\tau$ and its null implemented, never run. \\[0.3em]
-    \lead{H4} & \bad{no} & Conv kernels lose to BatchTopK at matched effective $L_0$, consistently --- while demonstrably using their temporal capacity. \\
+    \lead{H1} & inconclusive & Structural $+0.029$, under our pre-registered bar; the test is under-powered. Entities failed at ceiling. \\[0.2em]
+    \lead{H2} & unmeasured & Eight arms built and norm-matched; blocked on records, not compute. \\[0.2em]
+    \lead{H3} & unmeasured & $R_\tau$ and its null implemented, never run. \\[0.2em]
+    \lead{H4} & \bad{no} & Conv kernels lose to BatchTopK at matched effective $L_0$, while measurably using their temporal capacity. \\
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{0.8em}
-  {\footnotesize\raggedright \lead{What we would keep:} the controls. The matched control probe, the norm matching, the independent baseline, the planted-gain calibration and the causality counter-test are what let us say \emph{inconclusive} and \emph{no} with a straight face, instead of a positive number we could not defend.}
+  \vspace{0.4em}
+  {\footnotesize \lead{First with more compute:} the power analysis Stage 1 now demands, the 100+ records that unblock H2 and H3, and arm 7, which steers \emph{with} the Conv kernels. Reconstruction FVE is the wrong last word on a causal claim.}
+  \vspace{0.3em}
+  {\footnotesize\raggedright \lead{What we would keep:} the controls. The matched control probe, the norm matching, the independent baseline, the planted-gain calibration and the causality counter-test are why we can say \emph{inconclusive} and \emph{no} with a straight face, instead of a positive number we could not defend.}
 \end{frame}
 
 \begin{frame}[plain]
