@@ -8,38 +8,36 @@
 % Reconstruction: results/baseline_repro/summary.csv (untagged BatchTopK and Conv4).
 % Diagnostics: per-run metrics.json and diagnostics/e12_conv4-s0-b50M-nd.json.
 % Probe: docs/side_experiments/2026-12-12/probe/probe_structural.json.
-\title{Causal Convolutional Sparse Autoencoders at a Fixed Write Budget}
+\title{Inspecting Delimiter State with Sparse Autoencoders at a Fixed Write Budget}
 \author{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Can a sparse autoencoder reconstruct language-model activations more faithfully
-by letting one code write to several positions? We compare a four-tap causal
-convolutional sparse autoencoder with a tokenwise BatchTopK baseline at
-approximately 20 decoder writes per token and equal encoder and decoder
-weight counts. Across two Pythia-160M variants, three training budgets and
-three seeds, the convolutional model consistently explains less activation
-variance on windows drawn from the training cache. The mean deficit is
-7.7--8.7 percentage points at 500M training tokens. Removing the forward
-taps further harms reconstruction in a diagnostic run, so the model was
-using the temporal writes. In a separate delimiter-state probe, a single
-convolutional code vector also underperforms tokenwise codes from one or
-four positions. The comparison illustrates a trade-off: under a fixed
-write budget, reusing a latent across positions leaves fewer fresh latents
-to encode each token.
+When a developer wants to inspect whether a language model tracks an
+unclosed delimiter, which sparse representation makes that state easier to
+read? We compare a four-tap causal convolutional sparse autoencoder with a
+tokenwise BatchTopK baseline at approximately 20 decoder writes per token
+and equal dictionary weight counts. On a delimiter-state probe with 20
+selected features, a single convolutional code vector achieves .558 AUROC
+against .645 and .681 for tokenwise codes from one and four positions.
+Across two Pythia-160M variants, the convolutional model also explains
+7.7--8.7 percentage points less activation variance at 500M training
+tokens on windows drawn from the training cache. An ablation confirms that
+the trained decoder uses its forward taps. These results inform a
+developer's choice of representation for inspecting delimiter state under
+a limited write budget.
 \end{abstract}
 
 \section{Introduction}
-An unmatched parenthesis can remain open across many tokens. A sparse
-autoencoder (SAE) can assign a feature to this state at each position
-separately. A convolutional SAE offers another representation: one
-activation can launch a short trajectory through the residual stream.
-If a single latent accounts for several successive states, it could
-replace repeated activations of tokenwise features. This makes temporal
-sharing a plausible way to spend a limited budget of sparse decoder
-contributions.
+A developer investigating a model's handling of brackets or quotations
+may want to know whether it represents a delimiter as still open several
+tokens after the opportunity to close it. The developer can extract sparse
+autoencoder (SAE) codes and look for a small set of features that predict
+that state. A tokenwise SAE encodes each activation separately. A
+convolutional SAE could let the developer follow a single feature whose
+activation contributes to several successive states.
 
 The comparison depends on what counts as a contribution. A four-tap
 decoder can make four writes for every latent activation. Matching
@@ -49,12 +47,13 @@ number of writes per reconstructed token and the number of weights in
 the encoder and decoder dictionaries. This tests whether a short causal
 trajectory pays for itself under a common budget.
 
-We find that the four-tap model trails a tokenwise baseline in
-reconstruction at every tested budget. A single-seed ablation verifies
-that the model uses its forward taps. We then test whether the learned
-codes retain the state of an open delimiter under a small linear readout
-budget. Together, these measurements ask whether the temporal decoder
-improves reconstruction or makes this particular state easier to read.
+We evaluate two properties of the representation. First, reconstruction
+measures how much activation variance the sparse codes preserve.
+Second, a linear probe with a small feature budget measures how readily a
+developer could recover delimiter state from the codes. The four-tap model
+trails BatchTopK on both measures. The probe provides a controlled test of
+readability for this task, with explanation usefulness left for direct
+evaluation.
 
 \section{Related work}
 \citet{bussmann2024batchtopk} allocate active latents across the batch,
@@ -239,10 +238,10 @@ With the tested causal decoder, four-tap sharing uses fewer fresh
 latents and reconstructs less of Pythia's activation variance at a
 matched write budget. The decoder relies on its forward taps, yet the
 single-position code also yields a weaker linear readout of delimiter
-state at the tested feature budgets. Tokenwise BatchTopK is a strong
-baseline for this design. Future comparisons can report both fresh
-codes and realized writes to show what temporal sharing buys at
-each budget.
+state at the tested feature budgets. For a developer inspecting this
+state through a small set of SAE features, tokenwise BatchTopK is
+the stronger starting point in our comparison. Reporting both fresh
+codes and realized writes makes the cost of temporal sharing visible.
 
 \section*{Limitations}
 The reconstruction comparison uses one layer of two 160M-parameter
@@ -262,9 +261,9 @@ features leaves unequal candidate sets and active code counts.
 At $q=20$, the three arms see roughly 5, 21 and 87 active codes
 per example, respectively. Probing all Conv codes that contribute
 to the readout position would involve seven hidden states instead
-of four under this architecture. This study measures reconstruction
-and linear readout. It leaves the quality of feature explanations and
-the effectiveness of interventions during generation open.
+of four under this architecture. A developer's ability to use these
+features to diagnose unseen cases remains an open empirical question,
+as does their effect under interventions during generation.
 
 \bibliography{related,acl_short}
 \end{document}
