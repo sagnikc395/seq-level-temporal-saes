@@ -1,6 +1,8 @@
 # Speaker notes — CS690S presentation, December 15 2026
 
 Deck: `main.tex` → `main.pdf`, 8 slides. Build with `make` (latexmk, else tectonic).
+From the repository root, regenerate the shared paper and slide charts with
+`uv run python analysis/figures/presentation_results.py`.
 
 Target **5 minutes**. That is one slide per beat and roughly 50 seconds each, so
 nothing can be re-explained. Slide 1 is on screen as people sit down; nobody
@@ -26,10 +28,8 @@ name of the next stage, not a summary of your own.
 ## 2 · Harish opens · 25 s
 
 One behavior, followed from measurement to intervention to unsupervised
-discovery. The three verdicts are already printed on this slide, so read them
-out: inconclusive, unmeasured, no. Saying it first buys credibility for
-everything after, and it means nobody is waiting for a reveal. Then the last
-line: the control is what decides what each verdict is worth.
+discovery. Read out the three results: inconclusive readout, unmeasured
+steering, and lower reconstruction. The last line introduces the controls.
 
 Hand to Deepesh.
 
@@ -39,8 +39,8 @@ Hand to Deepesh.
 
 The whole stage on one slide, so pick three things and let the rest be read.
 
-1. The equation in one sentence: a window probe against the best single
-   position, AUROC either way.
+1. The registered gap compares window AUROC with the stronger of the single
+   position and matched-control readers.
 2. The control, which is the part worth spending time on. Best single position
    plus K−1 positions from an *unrelated* document. Without it a window probe
    wins just by having more inputs.
@@ -53,9 +53,9 @@ Then the calibration, which is the strongest methodological point in the talk
 and must not be softened: we injected a gap of known size and our own rule fired
 0–21% of the time. That is why the word is inconclusive and not refuted.
 
-The greyed replication line is there to be read, not narrated. If someone asks,
-it is fresh, document-disjoint, the plan was hashed before the read, and the
-shared reader wins with 768 weights against 3,072.
+The plot compares the original and fresh document-disjoint samples for the
+deduped model. Both points compare shared and separate weights, and the bars
+are 95% intervals. The shared reader wins with 768 weights against 3,072.
 
 → `results/stage1/gap.csv`, `docs/stage1_results.md`, `docs/workshop_results/paired.json`
 
@@ -89,8 +89,9 @@ standard SAE atom is one vector at one position, so it structurally cannot be a
 four-token motif. Each atom becomes a [K,d] kernel, causal encoder, decoder
 writing the kernel forward from where it fires.
 
-Then the headline: Conv loses, 0.798 against 0.885 FVE at matched effective L0,
-in every cell we ran. Per-seed values do not overlap.
+Then point to the budget curves. On standard Pythia-160M, Conv reaches 0.798
+against 0.885 FVE at 500M tokens. Each budget uses three seeds at matched
+effective L0. The registered H4 steering comparison is unmeasured.
 
 The K=1 row is what makes the comparison trustworthy, so do not skip it: Conv
 0.862 against an independently implemented BatchTopK 0.867, on real trained
@@ -118,12 +119,9 @@ Hand back to Harish for the close.
 
 ## 7 · Harish closes · 30 s
 
-Do not re-explain the four rows; let them be read. Spend the time on the last
-paragraph, which is the thesis of the talk: the controls are why we can say
-inconclusive and no with a straight face. The matched control probe, the norm
-matching, the independent baseline, the planted-gain calibration, the causality
-counter-test. Without them we would have a positive number and no way to know
-whether to believe it.
+Let the four rows be read. Emphasize that the registered steering comparisons
+remain unmeasured. The matched probe, independent baseline, planted-gain
+calibration, and causality diagnostics support the comparisons we ran.
 
 Sagnik advances to 8 and takes questions.
 

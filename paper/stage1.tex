@@ -37,7 +37,17 @@ On the original sample (\val{arch-dd-n} records) the gap~$G$ between the window 
 On the fresh sample (\val{fresh-n} test records from \val{fresh-docs} documents) the shared reader reaches \val{fresh-shared} AUROC,
 the separate reader \val{fresh-separate} and the single reader \val{fresh-single}.
 The primary contrast is \val{fresh-shsep} \val{fresh-shsep-ci}, close to the \val{arch-dd-shsep} \val{arch-dd-shsep-ci} measured on the original sample.
+Figure~\ref{fig:reader-contrast} compares these estimates for the deduped model.
 The selected single offset is $\tau^*=\val{fresh-tau}$, the edge of the allowed range, as it was on the original sample.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../analysis/figures/assets/stage1_readers.pdf}
+  \caption{Shared minus separate reader AUROC for the structural task at
+  layer 8 with $K=4$ on deduped Pythia-160M. Points are held-out differences
+  and bars are paired document-bootstrap 95\% intervals.}
+  \label{fig:reader-contrast}
+\end{figure}
 
 \begin{table*}[t]
 \centering

@@ -7,6 +7,7 @@
 \usepackage{latexsym}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath}
+\usepackage{graphicx}
 \usepackage{placeins}
 
 \title{When Does a Four-Token Probe Help?}
@@ -32,4 +33,25 @@ requires a matched generation experiment.
 \input{stage1}
 \FloatBarrier
 \bibliography{related}
+
+\clearpage
+\appendix
+\section{Reconstruction at matched sparsity}
+\label{sec:reconstruction}
+We evaluated reconstruction on windows from the standard Pythia-160M training
+cache after burn-in. At approximately 20 effective writes per token, Conv-SAE
+uses 4,096 four-position kernels with five fresh codes per position.
+BatchTopK and T-SAE use 16,384 single-position atoms with 20 codes per
+position. Conv-SAE explained less variance at all three training budgets
+(Figure~\ref{fig:reconstruction}).
+The registered H4 steering comparison remains unmeasured.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../analysis/figures/assets/stage3_reconstruction.pdf}
+  \caption{Fraction of variance explained on standard Pythia-160M.
+  Lines connect seed means and points show individual runs. Small horizontal
+  offsets distinguish arms and seeds within each training budget.}
+  \label{fig:reconstruction}
+\end{figure}
 \end{document}

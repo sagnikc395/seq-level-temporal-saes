@@ -46,7 +46,7 @@
 \title{Beyond Single-Position Interventions}
 \subtitle{Measuring, steering and discovering multi-position representations}
 \author{Deepesh Parpani \and Harish Srinivasan \and Sagnik Chatterjee}
-\date{CS690S · December 15, 2026}
+\date{CS690S \textbar{} December 15, 2026}
 
 \begin{document}
 
@@ -54,8 +54,8 @@
   \vfill
   {\Large\bfseries Beyond Single-Position Interventions}\\[0.4em]
   {\color{mute}Measuring, steering and discovering multi-position\\representations in language models}\\[1.6em]
-  {\small Deepesh Parpani \quad·\quad Harish Srinivasan \quad·\quad Sagnik Chatterjee}\\[0.3em]
-  {\color{mute}\small CS690S \quad·\quad December 15, 2026}
+  {\small Deepesh Parpani \quad\textbar{}\quad Harish Srinivasan \quad\textbar{}\quad Sagnik Chatterjee}\\[0.3em]
+  {\color{mute}\small CS690S \quad\textbar{}\quad December 15, 2026}
   \vfill
 \end{frame}
 
@@ -67,20 +67,20 @@
     \begin{column}{0.31\textwidth}
       {\color{accent}\bfseries I. Measure}\\[0.35em]
       {\small Is a behavior's information spread over several positions?}\\[0.6em]
-      \soft{\footnotesize H1 · Deepesh}\\[0.3em]
+      \soft{\footnotesize H1 \textbar{} Deepesh}\\[0.3em]
       {\small Answer: \lead{inconclusive}}
     \end{column}
     \begin{column}{0.31\textwidth}
       {\color{accent}\bfseries II. Steer}\\[0.35em]
       {\small If it is, should the intervention be shaped like that too?}\\[0.6em]
-      \soft{\footnotesize H2, H3 · Harish}\\[0.3em]
+      \soft{\footnotesize H2, H3 \textbar{} Harish}\\[0.3em]
       {\small Answer: \lead{unmeasured}}
     \end{column}
     \begin{column}{0.31\textwidth}
       {\color{accent}\bfseries III. Discover}\\[0.35em]
       {\small Can we find the same structure with no labels?}\\[0.6em]
-      \soft{\footnotesize H4 · Sagnik}\\[0.3em]
-      {\small Answer: \bad{\textbf{no}}}
+      \soft{\footnotesize H4 \textbar{} Sagnik}\\[0.3em]
+      {\small Result: \bad{lower reconstruction}}
     \end{column}
   \end{columns}
   \vspace{1.0em}
@@ -90,34 +90,34 @@
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 1: the information gap, and its control}
-  \framesubtitle{Deepesh · H1 · Pythia-160M layer 8, $K=4$, bar pre-registered at $\Delta_4 \geq 0.03$}
-  \vspace{0.3em}
-  \begin{center}
-    \small $\Delta_K(y) = A(\text{window of } K) - \max_\tau A(\text{single } \tau)$,\quad $A$ = probe AUROC
-  \end{center}
-  \vspace{0.5em}
-  {\footnotesize \lead{The control:} the matched probe gets the best single position \emph{plus} $K{-}1$ positions from an \emph{unrelated} document. Same parameter count, no extra real context. Without it, a window probe wins just by having more inputs.}
-  \vspace{0.5em}
-  \begin{center}\small
-  \begin{tabular}{@{}lccl@{}}
-    \toprule
-    Behavior & $\Delta_4$ & dedup & Verdict \\
-    \midrule
-    Structural & $+0.029$ \soft{[.015,.042]} & $+0.018$ & \bad{below our own bar} \\
-    Entities \soft{(the flagship)} & $-0.041$ & --- & \bad{excluded at ceiling 0.975} \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{0.5em}
-  {\footnotesize \lead{Why we say \emph{inconclusive} and not \emph{refuted}:} we injected a gap of known size, and our frozen rule fired in only \lead{0--21\%} of trials. The test is underpowered. We still did not move the bar.}
-  \vspace{0.3em}
-  {\footnotesize \soft{One effect we do defend, on a fresh document-disjoint sample with the plan hashed first: shared $-$ separate $= +0.0177$ [$+0.0084$, $+0.0270$], the shared reader winning with 768 weights against 3{,}072.}}
+  \frametitle{Stage 1: the registered gap and the fresh replication}
+  \framesubtitle{Deepesh \textbar{} Pythia-160M layer 8, $K=4$}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      {\small\lead{Registered gap $G$}}\\[0.4em]
+      {\footnotesize Window AUROC minus the stronger of the single-position
+      and matched-control readers. The control matches window width using
+      three positions from an unrelated document.}\\[0.45em]
+      {\footnotesize \lead{Structural} $+0.029$ [$+0.015$, $+0.042$],
+      below the $0.03$ pass bar. Deduped: $+0.018$.}\\[0.5em]
+      {\footnotesize \lead{Entities} $-0.041$, excluded at the
+      single-position ceiling (AUROC $0.975$).}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      {\small\lead{Shared vs. separate weights (deduped)}}\\[0.3em]
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage1_readers.pdf}\\[0.2em]
+      {\footnotesize Fresh documents: $+0.0177$ AUROC
+      (95\% CI [$+0.0084$, $+0.0270$]). Shared uses 768 weights vs. 3,072.}
+    \end{column}
+  \end{columns}
+  \vspace{0.35em}
+  {\footnotesize \lead{H1 is inconclusive.} At a nominal planted gain of $0.03$,
+  the registered rule fired in only 0--21\% of calibration trials.}
 \end{frame}
 
 \begin{frame}
   \frametitle{Stage 2: the machine runs; we never fed it}
-  \framesubtitle{Harish · H2 and H3 · eight steering arms at one norm budget}
+  \framesubtitle{Harish \textbar{} H2 and H3 \textbar{} eight steering arms at one norm budget}
   \vspace{0.4em}
   {\footnotesize A probe shows the information is there. Whether the model uses it takes an edit. \lead{H2} = per-position directions (arm 3) against one direction repeated (arm 2), at the same total norm. \lead{H3} = inject at the first slice only, then measure $R_\tau = \cos(x_{\text{steer}}-x_{\text{clean}}, w_\tau)$ downstream: an attention echo, or its own object?}
   \vspace{0.6em}
@@ -146,31 +146,28 @@
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 3: H4 is answered, and the answer is no}
-  \framesubtitle{Sagnik · H4 · 57 runs, matched effective $L_0 \approx 20$, 3 seeds, $|G|=241$}
-  \vspace{0.2em}
-  {\footnotesize A standard SAE atom is one vector at one position, so it \emph{structurally cannot} be a four-token motif. We make each atom a \lead{$[K,d]$ kernel} instead: a causal encoder (left-only padding), and a decoder that writes the kernel \emph{forward} from the position where it fires.}
-  \vspace{0.5em}
-  \begin{center}\small
-  \begin{tabular}{@{}llccc@{}}
-    \toprule
-    Arm & Budget & FVE & CE recovered & frac alive \\
-    \midrule
-    BatchTopK \soft{($K{=}1$, $M{=}16384$, $k{=}20$)} & 500M & \lead{0.885} & \lead{0.955} & 0.972 \\
-    T-SAE \soft{(temporal contrastive)} & 500M & 0.885 & 0.955 & 0.969 \\
-    \lead{Conv-SAE} \soft{($K{=}4$, $M{=}4096$, $k{=}5$)} & 500M & \bad{0.798} & \bad{0.872} & 0.748 \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{0.4em}
-  {\footnotesize \lead{Conv loses in every cell we ran:} both variants, all three token budgets, all three seeds. Per-seed FVE $0.7986/0.7969/0.7986$ against $0.8852/0.8850/0.8859$, with no overlap. The ladder at a fixed write budget runs $0.862$ ($K{=}1$), $0.798$ ($K{=}2$), $0.714$ ($K{=}4$).}
-  \vspace{0.4em}
-  {\footnotesize \lead{Why trust the comparison:} at $K{=}1$, Conv gets $0.862$ and BatchTopK $0.867$. The identity gate holds on real trained runs, against a baseline we kept as a deliberately \emph{independent} implementation.}
+  \frametitle{Stage 3: Conv-SAE reconstructs less variance at every budget}
+  \framesubtitle{Sagnik \textbar{} Pythia-160M, about 20 effective writes per token, three seeds per setting}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      {\footnotesize Conv-SAE uses four-token kernels. A causal encoder
+      activates each kernel and the decoder writes it forward.}\\[0.7em]
+      {\small\lead{At 500M tokens}}\\[0.35em]
+      {\footnotesize \bad{0.798 Conv-SAE}\\
+      0.885 BatchTopK and T-SAE}\\[0.7em]
+      {\footnotesize \lead{$K=1$ check at 50M:}
+      Conv gets 0.862 and independent BatchTopK gets 0.867.}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      \includegraphics[width=0.96\linewidth]{../analysis/figures/assets/stage3_reconstruction.pdf}\\[-0.15em]
+      {\scriptsize Training-cache windows. Lines show means and points show runs.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}
   \frametitle{It used the temporal capacity and still lost}
-  \framesubtitle{Sagnik · three diagnostics, seed 0, 50M tokens}
+  \framesubtitle{Sagnik \textbar{} three diagnostics, seed 0, 50M tokens}
   \vspace{0.6em}
   \begin{columns}[t]
     \begin{column}{0.46\textwidth}
@@ -198,7 +195,7 @@
 
 \begin{frame}
   \frametitle{What we would claim, and what we would do next}
-  \framesubtitle{Four hypotheses, two answers and two honest blanks}
+  \framesubtitle{Registered tests and the reconstruction result}
   \begin{center}\footnotesize
   \begin{tabular}{@{}llp{7.6cm}@{}}
     \toprule
@@ -207,21 +204,21 @@
     \lead{H1} & inconclusive & Structural $+0.029$, under our pre-registered bar; the test is under-powered. Entities failed at ceiling. \\[0.2em]
     \lead{H2} & unmeasured & Eight arms built and norm-matched; blocked on records, not compute. \\[0.2em]
     \lead{H3} & unmeasured & $R_\tau$ and its null implemented, never run. \\[0.2em]
-    \lead{H4} & \bad{no} & Conv kernels lose to BatchTopK at matched effective $L_0$, while measurably using their temporal capacity. \\
+    \lead{H4} & unmeasured & The registered steering comparison is unrun. Conv kernels explain less variance at matched effective $L_0$. \\
     \bottomrule
   \end{tabular}
   \end{center}
   \vspace{0.4em}
   {\footnotesize \lead{First with more compute:} the power analysis Stage 1 now demands, the 100+ records that unblock H2 and H3, and arm 7, which steers \emph{with} the Conv kernels. Reconstruction FVE is the wrong last word on a causal claim.}
   \vspace{0.3em}
-  {\footnotesize\raggedright \lead{What we would keep:} the controls. The matched control probe, the norm matching, the independent baseline, the planted-gain calibration and the causality counter-test are why we can say \emph{inconclusive} and \emph{no} with a straight face, instead of a positive number we could not defend.}
+  {\footnotesize\raggedright \lead{What we would keep:} the controls. The matched control probe, the norm matching, the independent baseline, the planted-gain calibration and the causality counter-test support the measured comparisons.}
 \end{frame}
 
 \begin{frame}[plain]
   \vfill
   \begin{center}
     {\Large\bfseries Thank you}\\[1.2em]
-    {\small Deepesh Parpani \quad·\quad Harish Srinivasan \quad·\quad Sagnik Chatterjee}\\[1.4em]
+    {\small Deepesh Parpani \quad\textbar{}\quad Harish Srinivasan \quad\textbar{}\quad Sagnik Chatterjee}\\[1.4em]
     {\color{mute}\footnotesize Every number in this deck regenerates from a committed artifact.}
   \end{center}
   \vfill
