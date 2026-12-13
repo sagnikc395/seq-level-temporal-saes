@@ -1,0 +1,270 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,placeins}
+
+% Reconstruction: results/baseline_repro/summary.csv (untagged BatchTopK and Conv4).
+% Diagnostics: per-run metrics.json and diagnostics/e12_conv4-s0-b50M-nd.json.
+% Probe: docs/side_experiments/2026-12-12/probe/probe_structural.json.
+\title{Causal Convolutional Sparse Autoencoders at a Fixed Write Budget}
+\author{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can a sparse autoencoder reconstruct language-model activations more faithfully
+by letting one code write to several positions? We compare a four-tap causal
+convolutional sparse autoencoder with a tokenwise BatchTopK baseline at
+approximately 20 decoder writes per token and equal encoder and decoder
+weight counts. Across two Pythia-160M variants, three training budgets and
+three seeds, the convolutional model consistently explains less activation
+variance on windows drawn from the training cache. The mean deficit is
+7.7--8.7 percentage points at 500M training tokens. Removing the forward
+taps further harms reconstruction in a diagnostic run, so the model was
+using the temporal writes. In a separate delimiter-state probe, a single
+convolutional code vector also underperforms tokenwise codes from one or
+four positions. The comparison illustrates a trade-off: under a fixed
+write budget, reusing a latent across positions leaves fewer fresh latents
+to encode each token.
+\end{abstract}
+
+\section{Introduction}
+An unmatched parenthesis can remain open across many tokens. A sparse
+autoencoder (SAE) can assign a feature to this state at each position
+separately. A convolutional SAE offers another representation: one
+activation can launch a short trajectory through the residual stream.
+If a single latent accounts for several successive states, it could
+replace repeated activations of tokenwise features. This makes temporal
+sharing a plausible way to spend a limited budget of sparse decoder
+contributions.
+
+The comparison depends on what counts as a contribution. A four-tap
+decoder can make four writes for every latent activation. Matching
+the number of activated latents would let it spend four times as many
+decoder writes as a tokenwise SAE. We match the average
+number of writes per reconstructed token and the number of weights in
+the encoder and decoder dictionaries. This tests whether a short causal
+trajectory pays for itself under a common budget.
+
+We find that the four-tap model trails a tokenwise baseline in
+reconstruction at every tested budget. A single-seed ablation verifies
+that the model uses its forward taps. We then test whether the learned
+codes retain the state of an open delimiter under a small linear readout
+budget. Together, these measurements ask whether the temporal decoder
+improves reconstruction or makes this particular state easier to read.
+
+\section{Related work}
+\citet{bussmann2024batchtopk} allocate active latents across the batch,
+allowing sparsity to vary by token. We use this rule to train both arms.
+\citet{bhalla2026tsae} encourage a subset of latents to activate consistently
+across nearby tokens with a contrastive objective. \citet{luo2026persistent}
+show that tokenwise SAE features already exhibit temporal persistence and
+learn a separate decay coefficient for each latent. Our comparison tests
+another way to exploit nearby activations: a code launched at one position
+writes a learned vector at each of four successive positions.
+
+\section{Matching decoder writes}
+\paragraph{Architecture.}
+Let $x_t$ be the residual-stream activation at position $t$. A width-$K$
+encoder maps $x_{t-K+1:t}$ to nonnegative sparse codes $z_t\in\mathbb{R}^M$.
+Its causal decoder reconstructs position $t$ as
+\begin{equation}
+\hat{x}_t=b+\sum_{\tau=0}^{K-1} D_\tau z_{t-\tau},
+\label{eq:decoder}
+\end{equation}
+where each $D_\tau$ maps codes to the residual stream. A code computed
+at $t$ therefore writes to $t,\ldots,t+K-1$. For $K=4$, three of
+these writes target states the encoder has yet to see. The tokenwise
+BatchTopK baseline reads $x_t$ and writes only at $t$.
+
+\paragraph{Budget.}
+We count $\sum_{\tau=0}^{K-1}\|z_{t-\tau}\|_0$ at each scored position.
+This treats a tap from each active code as one write, including
+overlapping contributions at the same token. With $M=4{,}096$ and $K=4$,
+the encoder and decoder each have as many weights as their tokenwise
+counterparts with $M=16{,}384$, excluding biases. BatchTopK retains
+an average of 20 fresh codes per position during training and Conv-SAE
+retains five. At evaluation, both models use a fixed threshold estimated
+from the training batches. Observed mean writes range from 19.37 to 20.23
+across the primary runs.
+
+\paragraph{Training and scoring.}
+We use the standard and deduped Pythia-160M checkpoints
+\citep{biderman2023pythia} and extract the output of block 8
+(\texttt{hidden\_states[9]}) on windows from the Pile Uncopyrighted
+subset of the Pile \citep{gao2020pile}. Each update uses 16 windows
+of 256 consecutive tokens before removing the first position of
+each window. We use Adam with a peak learning rate of
+$3\times10^{-4}$, 5\% warmup, cosine decay and the same auxiliary
+loss for inactive latents in both arms. We train for 50M, 150M or 500M
+tokens with seeds 0, 1 and 2. The reconstruction loss and score exclude the first 14
+positions after the initial position is removed, giving both arms the
+same burn-in. We average fraction of variance explained (FVE) over 64
+batches sampled from the training cache. Within a batch, FVE is one
+minus squared reconstruction error divided by the sum of squared
+deviations from the batch mean activation at the scored positions.
+
+\section{Results}
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Tokens & BatchTopK & Conv-SAE & Gap \\
+\midrule
+\multicolumn{4}{l}{\textit{Standard Pythia-160M}} \\
+50M  & .8635 & .7354 & .1281 \\
+150M & .8783 & .7773 & .1010 \\
+500M & .8854 & .7980 & .0874 \\
+\midrule
+\multicolumn{4}{l}{\textit{Deduped Pythia-160M}} \\
+50M  & .8737 & .7492 & .1245 \\
+150M & .8874 & .7923 & .0950 \\
+500M & .8947 & .8174 & .0773 \\
+\bottomrule
+\end{tabular}
+\caption{Training-cache reconstruction at approximately 20 writes per
+token. Values are mean FVE over three seeds. Gap is BatchTopK minus
+Conv-SAE, computed before rounding.}
+\label{tab:main}
+\end{table}
+
+\subsection{The four-tap model reconstructs less}
+BatchTopK has higher FVE in all 18 seed-matched comparisons
+(Table~\ref{tab:main}). The mean gap shrinks with training on both
+checkpoints. At 500M tokens it remains 0.0874 on standard Pythia
+(seed-pair range 0.0866--0.0882) and 0.0773 on deduped Pythia
+(0.0762--0.0779).
+
+\subsection{Forward taps help within the convolutional model}
+We use exploratory diagnostics on standard Pythia at 50M tokens,
+seed~0 (Table~\ref{tab:diagnostics}). A one-tap Conv-SAE nearly matches
+BatchTopK with the same width and sparsity. In the trained four-tap
+model, keeping the encoder codes fixed and removing all forward taps
+reduces FVE from .7333 to .6089, showing that the fitted reconstruction
+depends on those writes.
+
+Giving the width-four model access to future inputs via a noncausal
+convolution improves FVE to .7587 at a similar write count.
+Shuffling token order within windows during training and evaluating on
+ordered windows reduces FVE to .7091, with slightly fewer writes. The
+shuffled run changes the training distribution and the realized sparsity,
+so the difference combines those effects.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Configuration & Writes & FVE \\
+\midrule
+BatchTopK, $k=20$ & 19.90 & .8615 \\
+Conv, $K=1$ & 19.89 & .8618 \\
+Causal Conv, $K=4$ & 19.74 & .7333 \\
+\quad Keep onset tap only & -- & .6089 \\
+\quad Train with shuffled order & 19.40 & .7091 \\
+\quad Train with noncausal encoder & 19.99 & .7587 \\
+BatchTopK, $k=5$, 16{,}384 atoms & 4.84 & .7261 \\
+BatchTopK, $k=5$, 4{,}096 atoms & 4.85 & .7189 \\
+\bottomrule
+\end{tabular}
+\caption{Exploratory 50M-token diagnostics on standard Pythia, seed~0.
+$k$ is the training target for fresh codes per position. Writes were
+recorded for the trained models.}
+\label{tab:diagnostics}
+\end{table}
+
+At roughly five fresh codes per token, the causal Conv-SAE comes closer
+to the two $k=5$ BatchTopK models than to the $k=20$ baseline. These
+off-budget comparisons suggest that extra taps can recover some
+variance when fresh codes are scarce. At about 20 writes, the trained
+four-tap system recovers less variance than the system that can spend
+each write on a fresh code. Differences in optimization and the number
+of learned features could also contribute to the gap.
+
+\subsection{Reading out open-delimiter state}
+We ask whether sparse codes make it easier to tell if a parenthesis or
+curly quote remains open. In each minimal pair, a token substitution
+inserts the matching closer in one member, before an identical
+four-token readout window. Thus the label turns on preceding context.
+We use fixed fit, selection and test splits of 2{,}000, 1{,}000 and
+1{,}000 examples grouped by source document, using the 500M-token
+dictionaries for standard Pythia.
+
+We compare the single Conv code vector at the final position with
+BatchTopK codes from the best single position in the window, selected
+on the selection split, and with BatchTopK codes concatenated across
+all four positions. The Conv encoder and the concatenated baseline
+read the same four hidden states. We select the $q$ features with
+the largest absolute class-mean difference on the fit split and train
+an $L_2$-regularized logistic probe, with regularization chosen by
+grouped five-fold cross-validation on the fit split.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{rrrr}
+\toprule
+$q$ & Conv (1) & BatchTopK (1) & BatchTopK (4) \\
+\midrule
+1  & .521 & .551 & .542 \\
+5  & .555 & .623 & .634 \\
+20 & .558 & .645 & .681 \\
+\bottomrule
+\end{tabular}
+\caption{Test area under the ROC curve (AUROC) for the open-delimiter
+probe, averaged over three dictionary seeds. $q$ is the number of
+selected features. Parentheses give the number of code positions.}
+\label{tab:probe}
+\end{table}
+
+Conv scores lower for every feature budget and seed pair
+(Table~\ref{tab:probe}). At $q=20$, Conv minus single-position
+BatchTopK is $-.087$ with a 95\% interval of $[-.112,-.063]$.
+Against four-position BatchTopK the gap is $-.123$ with interval
+$[-.148,-.099]$. Intervals use 10{,}000 paired test-document
+bootstrap draws, averaging differences over the three fixed seed
+pairs. For context, probes on the raw hidden states obtain .755
+AUROC at the selected single position and .783 on the four-state
+window. The sparse probe measures what is readable from the
+codes launched at one position, a narrower question than what
+all Conv codes writing to that position could reveal.
+
+\FloatBarrier
+\section{Conclusion}
+With the tested causal decoder, four-tap sharing uses fewer fresh
+latents and reconstructs less of Pythia's activation variance at a
+matched write budget. The decoder relies on its forward taps, yet the
+single-position code also yields a weaker linear readout of delimiter
+state at the tested feature budgets. Tokenwise BatchTopK is a strong
+baseline for this design. Future comparisons can report both fresh
+codes and realized writes to show what temporal sharing buys at
+each budget.
+
+\section*{Limitations}
+The reconstruction comparison uses one layer of two 160M-parameter
+checkpoints in the same model family. Evaluation windows come from
+the SAE training cache, so held-out reconstruction remains unmeasured.
+The comparison matches dictionary weights, decoder writes and training
+tokens. The arms differ in dictionary size, fresh latent count and
+compute per token. The gap narrows with training, and the fraction of
+latents active on evaluation windows remains lower for Conv at 500M
+(75--77\% versus about 97\%). Longer training, architecture-specific
+tuning and other temporal designs could change the ordering.
+The tap, causality and order diagnostics use one seed.
+
+The delimiter probe is exploratory and reuses the test split of
+an earlier raw-activation analysis. Matching the number of selected
+features leaves unequal candidate sets and active code counts.
+At $q=20$, the three arms see roughly 5, 21 and 87 active codes
+per example, respectively. Probing all Conv codes that contribute
+to the readout position would involve seven hidden states instead
+of four under this architecture. This study measures reconstruction
+and linear readout. It leaves the quality of feature explanations and
+the effectiveness of interventions during generation open.
+
+\bibliography{related,acl_short}
+\end{document}
