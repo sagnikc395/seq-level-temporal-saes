@@ -7,7 +7,7 @@
 #   sbatch scripts/slurm/score_stage2_judge.sbatch
 #
 # Paths and batch size can be overridden with STSAE_STAGE2_RECORDS,
-# STSAE_STAGE2_ACTIVATIONS, STSAE_STAGE2_COMPLETIONS, STSAE_STAGE2_OUTPUT,
+# STSAE_STAGE2_MANIFEST, STSAE_STAGE2_COMPLETIONS, STSAE_STAGE2_OUTPUT,
 # STSAE_STAGE2_SEEDS, and STSAE_STAGE2_JUDGE_BATCH_SIZE.
 # Re-submit after interruption; successful scores are reused from judge-cache.sqlite.
 #
@@ -29,14 +29,14 @@ stsae_activate
 cd "$STSAE_REPO"
 
 RECORDS=${STSAE_STAGE2_RECORDS:-"$STSAE_REPO/data/behaviors/multitoken_entity_v2.jsonl"}
-ACTIVATIONS=${STSAE_STAGE2_ACTIVATIONS:-"$STSAE_ACTS_ROOT/stage2-entities/entities/hs9.npy"}
+MANIFEST=${STSAE_STAGE2_MANIFEST:-"$STSAE_ACTS_ROOT/stage2-entities/entities/manifest.json"}
 COMPLETIONS=${STSAE_STAGE2_COMPLETIONS:-"$STSAE_RESULTS/stage2/completions"}
 OUTPUT=${STSAE_STAGE2_OUTPUT:-"$STSAE_RESULTS/stage2"}
 BATCH_SIZE=${STSAE_STAGE2_JUDGE_BATCH_SIZE:-64}
 N_BOOTSTRAP=${STSAE_STAGE2_N_BOOTSTRAP:-10000}
 IFS=, read -r -a SEEDS <<< "${STSAE_STAGE2_SEEDS:-0,1,2}"
 
-for required_file in "$RECORDS" "$ACTIVATIONS" "${ACTIVATIONS%/*}/manifest.json"; do
+for required_file in "$RECORDS" "$MANIFEST"; do
   if [[ ! -s "$required_file" ]]; then
     echo "Required Stage 2 input is missing or empty: $required_file" >&2
     exit 2
@@ -81,7 +81,7 @@ echo "node=$(hostname) batch_size=$BATCH_SIZE max_num_seqs=$STSAE_JUDGE_MAX_NUM_
 
 srun python -m stsae.steer.score_stage2 \
   --records "$RECORDS" \
-  --activations "$ACTIVATIONS" \
+  --manifest "$MANIFEST" \
   --completions "$COMPLETIONS" \
   --output "$OUTPUT" \
   --layer "${STSAE_STAGE2_LAYER:-8}" \

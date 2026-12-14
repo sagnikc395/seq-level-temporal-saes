@@ -42,9 +42,11 @@ scores under `scored-completions/`, and rebuilds `arms.csv`. Its SQLite cache is
 stored beside the results, so resubmit the same job after an interruption to
 reuse completed scores.
 
-The default paths are the Pythia Stage 2 records, activation file, and
-`$STSAE_RESULTS/stage2/completions/`. Override paths when your Stage 2 inputs
-are stored elsewhere. Create the SLURM log directory before submitting:
+The judge needs the Pythia Stage 2 records and the small activation manifest;
+it does not read the activation tensor. The default paths are the records,
+manifest, and `$STSAE_RESULTS/stage2/completions/`. Override paths when your
+Stage 2 inputs are stored elsewhere. Create the SLURM log directory before
+submitting:
 
 ```bash
 mkdir -p logs/stage2
@@ -58,9 +60,9 @@ If the selected GPU needs a smaller batch, submit with:
 STSAE_STAGE2_JUDGE_BATCH_SIZE=32 sbatch --export=ALL scripts/slurm/score_stage2_judge.sbatch
 ```
 
-Path overrides are `STSAE_STAGE2_RECORDS`, `STSAE_STAGE2_ACTIVATIONS`,
-`STSAE_STAGE2_COMPLETIONS`, and `STSAE_STAGE2_OUTPUT`. The default activation
-path is `$STSAE_ACTS_ROOT/stage2-entities/entities/hs9.npy`.
+Path overrides are `STSAE_STAGE2_RECORDS`, `STSAE_STAGE2_MANIFEST`,
+`STSAE_STAGE2_COMPLETIONS`, and `STSAE_STAGE2_OUTPUT`. The default manifest
+path is `$STSAE_ACTS_ROOT/stage2-entities/entities/manifest.json`.
 
 For one-off scoring of a single completion JSONL file, use the judge CLI:
 
