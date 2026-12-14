@@ -33,6 +33,7 @@ def _validate_completion_coverage(
     sweeps = set()
     seen = set()
     coverage = {}
+    observed_model = None
     for path in completion_paths:
         try:
             path_arm = int(path.parent.name)
@@ -49,10 +50,22 @@ def _validate_completion_coverage(
                 generated = json.loads(line)
                 if generated.get("behavior") != behavior:
                     raise ValueError(f"completion behavior does not match {behavior!r}")
-                if generated.get("model_name") != model_name:
-                    raise ValueError("completion model name does not match the activation manifest")
-                if generated.get("model_revision") != model_revision:
-                    raise ValueError("completion model revision does not match the activation manifest")
+                generated_model = generated.get("model_name")
+                generated_revision = generated.get("model_revision")
+                if not isinstance(generated_model, str) or not generated_model.strip():
+                    raise ValueError("completion model name must be present")
+                if not isinstance(generated_revision, str) or re.fullmatch(
+                    r"[0-9a-fA-F]{40}", generated_revision,
+                ) is None:
+                    raise ValueError("completion model revision must be a pinned 40-character SHA")
+                if model_name is not None and generated_model != model_name:
+                    raise ValueError("completion model name does not match the manifest")
+                if model_revision is not None and generated_revision != model_revision:
+                    raise ValueError("completion model revision does not match the manifest")
+                identity = (generated_model, generated_revision)
+                if observed_model is not None and identity != observed_model:
+                    raise ValueError("completion files contain more than one generation model")
+                observed_model = identity
                 seed = generated.get("seed")
                 if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
                     raise ValueError("completion seed must be a nonnegative integer")
@@ -128,7 +141,7 @@ def _validate_completion_coverage(
 
 def score_stage2_completions(
     records_path: str | Path,
-    manifest_path: str | Path,
+    manifest_path: str | Path | None,
     completion_dir: str | Path,
     output_dir: str | Path,
     *,
@@ -143,9 +156,10 @@ def score_stage2_completions(
     """Judge saved test completions in batches and rebuild ``arms.csv``.
 
     This follows Stage 2's frozen record filtering and prompt-index mapping.
-    The behavior records and manifest are sufficient; activation values are
-    not needed to judge saved completions. A legacy ``.npy`` path is accepted
-    and resolved to its sibling manifest without opening the array.
+    Activation values are not needed to judge saved completions. The manifest
+    is optional; when supplied, it adds checks for the dataset, model, and hook.
+    A legacy ``.npy`` path is resolved to its sibling manifest without opening
+    the array.
     """
     if isinstance(layer, bool) or not isinstance(layer, int) or layer < 1:
         raise ValueError("layer must be a positive integer")
@@ -164,9 +178,10 @@ def score_stage2_completions(
         raise ValueError("checkpoint must be callable when provided")
 
     records_path = Path(records_path)
-    manifest_path = Path(manifest_path)
-    if manifest_path.suffix == ".npy":
-        manifest_path = manifest_path.parent / "manifest.json"
+    if manifest_path is not None:
+        manifest_path = Path(manifest_path)
+        if manifest_path.suffix == ".npy":
+            manifest_path = manifest_path.parent / "manifest.json"
     completion_dir = Path(completion_dir)
     output_dir = Path(output_dir)
     records = read_jsonl(records_path)
@@ -178,27 +193,29 @@ def score_stage2_completions(
     if any(row["behavior"] != behavior for row in records):
         raise ValueError("one scoring run handles exactly one behavior")
 
-    if not manifest_path.exists():
-        raise FileNotFoundError(f"activation manifest not found: {manifest_path}")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("input_sha256") != compute_file_sha256(records_path):
-        raise ValueError("activation manifest was built from a different behavior file")
-    expected_behavior = RECORD_TO_MANIFEST_BEHAVIOR.get(behavior, behavior)
-    if manifest.get("behavior") != expected_behavior:
-        raise ValueError(
-            f"activation manifest behavior {manifest.get('behavior')!r} does not match "
-            f"records behavior {behavior!r}"
-        )
-    model_name = manifest.get("model_name")
-    model_revision = manifest.get("model_revision")
-    if not isinstance(model_name, str) or not model_name.strip():
-        raise ValueError("activation manifest must record the model name")
-    if not isinstance(model_revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", model_revision) is None:
-        raise ValueError("activation manifest must record a pinned model revision")
-    if manifest.get("N") != len(records):
-        raise ValueError("activation manifest record count does not match behavior data")
-    if layer + 1 not in manifest.get("hooks", []):
-        raise ValueError(f"activation manifest does not contain hidden_states hook {layer + 1}")
+    model_name = model_revision = None
+    if manifest_path is not None:
+        if not manifest_path.exists():
+            raise FileNotFoundError(f"activation manifest not found: {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("input_sha256") != compute_file_sha256(records_path):
+            raise ValueError("activation manifest was built from a different behavior file")
+        expected_behavior = RECORD_TO_MANIFEST_BEHAVIOR.get(behavior, behavior)
+        if manifest.get("behavior") != expected_behavior:
+            raise ValueError(
+                f"activation manifest behavior {manifest.get('behavior')!r} does not match "
+                f"records behavior {behavior!r}"
+            )
+        model_name = manifest.get("model_name")
+        model_revision = manifest.get("model_revision")
+        if not isinstance(model_name, str) or not model_name.strip():
+            raise ValueError("activation manifest must record the model name")
+        if not isinstance(model_revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", model_revision) is None:
+            raise ValueError("activation manifest must record a pinned model revision")
+        if manifest.get("N") != len(records):
+            raise ValueError("activation manifest record count does not match behavior data")
+        if layer + 1 not in manifest.get("hooks", []):
+            raise ValueError(f"activation manifest does not contain hidden_states hook {layer + 1}")
 
     token_lengths = set()
     for row in records:
@@ -265,10 +282,10 @@ def score_stage2_completions(
                 for generated in batch_rows:
                     if generated.get("behavior") != behavior:
                         raise ValueError(f"completion behavior does not match {behavior!r}")
-                    if generated.get("model_name") != model_name:
-                        raise ValueError("completion model name does not match the activation manifest")
-                    if generated.get("model_revision") != model_revision:
-                        raise ValueError("completion model revision does not match the activation manifest")
+                    if model_name is not None and generated.get("model_name") != model_name:
+                        raise ValueError("completion model name does not match the manifest")
+                    if model_revision is not None and generated.get("model_revision") != model_revision:
+                        raise ValueError("completion model revision does not match the manifest")
                     seed = generated.get("seed")
                     prompt_index = generated.get("prompt_index")
                     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
@@ -389,10 +406,10 @@ def main() -> None:
         description="Score saved Stage 2 completions and rebuild the arms table",
     )
     parser.add_argument("--records", type=Path, required=True)
-    metadata_group = parser.add_mutually_exclusive_group(required=True)
+    metadata_group = parser.add_mutually_exclusive_group()
     metadata_group.add_argument(
         "--manifest", type=Path,
-        help="activation manifest; the hs*.npy tensor is not needed for judging",
+        help="optional activation manifest for dataset/model provenance checks",
     )
     metadata_group.add_argument(
         "--activations", type=Path,

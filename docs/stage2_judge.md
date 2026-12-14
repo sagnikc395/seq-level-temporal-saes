@@ -72,6 +72,10 @@ uv run python -m stsae.steer.judge \
   --out "$STSAE_RESULTS/stage2/scored/entities/3/0.25.jsonl"
 ```
 
+The [Colab notebook](../notebooks/stage2_judge.ipynb) scores from behavior
+records and saved completions alone; it does not require the activation array
+or manifest.
+
 Each scored row records the judge model, pinned revision, and prompt SHA-256.
 Responses are cached by the full judge request hash. Re-grade from that cache
 without loading the model using the same command with `--replay`; malformed
