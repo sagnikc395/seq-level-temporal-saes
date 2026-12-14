@@ -57,6 +57,10 @@ def bootstrap(y: np.ndarray, r: dict[str, np.ndarray], cluster: np.ndarray, idx:
     for i in idx:
         groups.setdefault(str(cluster[i]), []).append(int(i))
     members = [np.asarray(v) for v in groups.values()]
+    # added after the test read (#97): refuse record-level or unpaired resampling. Runs before any random draw, so results are unchanged.
+    for g, m in zip(groups, members):
+        if 2 * int(y[m].sum()) != len(m):
+            raise ValueError(f"document {g!r} has unequal label counts; resample whole documents, not records")
     rng = np.random.default_rng(seed)
     draws = {k: np.empty(B) for k in point}
     for b in range(B):
@@ -82,6 +86,8 @@ def analyse(meta_path: str | Path, data_path: str | Path, B: int = B_DEFAULT, se
     if any(k not in rec for k in keys):
         raise KeyError("test record keys not found in the data file")
     y = np.asarray(meta["y"], dtype=int)
+    if any(int(k.rsplit("_", 1)[1]) != v for k, v in zip(keys, y)):
+        raise ValueError("a saved label disagrees with the label in its record key")
     cluster = np.asarray(meta["cluster"])
     r = readers_from_metadata(meta, sweep)
     sub = np.asarray([rec[k]["sub_behavior"] for k in keys])

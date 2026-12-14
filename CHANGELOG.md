@@ -7,6 +7,8 @@ the tracked work (— means the PR had no linked issue).
 
 - Unreleased — #30 — Added the Stage 3 pilot results of 2026-12-12 and 13 (rules, code, outputs and a verdict index), a table of 107 rescored dictionaries, and three figures on code budget, kernel width and structural probing. — Deepesh Parpani
 
+- Unreleased — #37 — Brought the Stage 1 rewrite of PR #127 (strata, near-duplicates, calibration, behaviors table) onto main and added the token-order and context-correction subsections. — Deepesh Parpani
+
 - Unreleased — #15 — Clarified the presentation's research question and experiment status and added the context-correction and sparse-probing results. — Sagnik Chatterjee
 
 - Unreleased — — — Added reproducible Stage 1 and Stage 3 figures to the paper and slides and fixed the presentation separators. — Sagnik Chatterjee

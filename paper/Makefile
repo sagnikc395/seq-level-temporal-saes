@@ -1,4 +1,4 @@
-.PHONY: all clean
+.PHONY: all clean stage1
 
 all:
 ifneq ($(shell command -v latexmk),)
@@ -6,6 +6,10 @@ ifneq ($(shell command -v latexmk),)
 else
 	tectonic manuscript.tex
 endif
+
+# Stage 1 section on its own (#37). Regenerate stage1_numbers.tex first: python analysis/workshop_numbers.py
+stage1:
+	tectonic stage1-preview.tex
 
 clean:
 ifneq ($(shell command -v latexmk),)
