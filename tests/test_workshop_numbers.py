@@ -53,3 +53,20 @@ def test_every_macro_in_the_section_is_defined():
     used = set(re.findall(r"\\val\{([^}]+)\}", "\n".join(l for l in (ROOT / "paper" / "stage1.tex").read_text().splitlines() if not l.lstrip().startswith("%"))))
     have = set(re.findall(r"csname val@([^\\]+)\\endcsname", nums.read_text()))
     assert not used - have, sorted(used - have)
+
+
+def test_token_order_and_context_values_match_the_csvs():
+    from analysis.workshop_numbers import context_correction, token_order
+    assert token_order(ROOT)["epi-rho"] == "0.129"                                  # mean of the 5 rows
+    v = context_correction(ROOT)
+    assert v["ctx-std-same-1"] == "+0.916" and v["ctx-dd-same-1"] == "+0.819"       # percent, as in the #15 record
+    assert v["ctx-std-pd-1"] == "\\ensuremath{-}0.728" and v["ctx-dd-n-8"] == "128"
+
+
+def test_context_prose_claims_must_fail_on_other_data(tmp_path):
+    from analysis.workshop_numbers import context_correction
+    out = tmp_path / "results" / "stage1"; out.mkdir(parents=True)
+    text = (ROOT / "results/stage1/context_correction.csv").read_text()
+    out.joinpath("context_correction.csv").write_text(text.replace(",pairs - diagonal_top,1,5849,-", ",pairs - diagonal_top,1,5849,"))
+    with pytest.raises(AssertionError):
+        context_correction(tmp_path)

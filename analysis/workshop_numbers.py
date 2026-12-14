@@ -63,6 +63,43 @@ def build(paired: Path, cells: Path, archived: Path) -> dict[str, str]:
     return v
 
 
+def pct(x: float) -> str:
+    return s3(100 * x)
+
+
+def token_order(root: Path) -> dict[str, str]:
+    """#16: the pre-registered go/no-go and its failed no-structure calibration (C1)."""
+    rows = list(csv.DictReader((root / "results/stage1/epiplexity.csv").open()))
+    assert {r["decision"] for r in rows} == {"go"}, "the section says the decision was go"
+    cal = json.loads((root / "docs/epiplexity_calibration_results.json").read_text())["c2"]["c1"]
+    return {"epi-seeds": str(len(rows)), "epi-rho": f3(sum(float(r["rho"]) for r in rows) / len(rows)),
+            "epi-ci": f"[{f3(float(rows[0]['ci_lo']))}, {f3(float(rows[0]['ci_hi']))}]",
+            "epi-null-rho": f3(sum(r["rho"] for r in cal) / len(cal))}
+
+
+def context_correction(root: Path) -> dict[str, str]:
+    """#15: percent of the SAE's reconstruction error removed by past codes, standard (std) and deduplicated (dd) model."""
+    rows = {(r["run_id"], r["variant"], int(r["lag"])): r for r in csv.DictReader((root / "results/stage1/context_correction.csv").open())}
+    v: dict[str, str] = {}
+    for tag, run in (("std", "bt16k-batchtopk-s0-b500M"), ("dd", "bt16k-batchtopk-s0-b500M-dd")):
+        def put(key, variant, lag):
+            r = rows[run, variant, lag]
+            v[f"ctx-{tag}-{key}"] = pct(float(r["error_removed"]))
+            v[f"ctx-{tag}-{key}-ci"] = f"[{pct(float(r['ci_lo']))}, {pct(float(r['ci_hi']))}]"
+        for lag in (1, 32):
+            put(f"same-{lag}", "diagonal - shuffled past", lag)
+        put("raw-1", "diagonal", 1); put("shuf-1", "diagonal, shuffled past", 1)
+        for lag in (1, 2, 4, 8):
+            put(f"pd-{lag}", "pairs - diagonal_top", lag); put(f"joint-{lag}", "diagonal+pairs - diagonal+symmetric", lag)
+            put(f"rand-{lag}", "pairs - random_pairs", lag)
+            v[f"ctx-{tag}-n-{lag}"] = f"{int(rows[run, 'pairs', lag]['n_weights']):,}".replace(",", "{,}")
+            # the section words these three signs; checked here so the prose cannot outlive the data
+            assert float(rows[run, "pairs - diagonal_top", lag]["error_removed"]) < 0
+            assert float(rows[run, "diagonal+pairs - diagonal+symmetric", lag]["error_removed"]) > 0
+            assert float(rows[run, "pairs - random_pairs", lag]["error_removed"]) > 0
+    return v
+
+
 def extras(root: Path) -> dict[str, str]:
     """Behaviors, K and layer rows, near-duplicate check, select AUROCs, calibration direction extremes."""
     v: dict[str, str] = {}
@@ -118,7 +155,8 @@ def extras(root: Path) -> dict[str, str]:
         v[key] = s3(sum(gaps) / len(gaps))
     null_g = {r["planting"]: r["G"] for r in rows if r["target_gap"] == 0}
     assert null_g[NULL] < 0 and null_g["avgdir"] < 0
-    return v
+    assert not -0.027 <= null_g[NULL] <= -0.016, "the section says this acceptance check failed"
+    return {**v, **token_order(root), **context_correction(root)}
 
 
 def main() -> None:
