@@ -102,7 +102,10 @@ def _tokenizer(records):
 
 
 def _mock_stage2_components(monkeypatch, records):
-    seen_layers = {"injection": [], "regeneration": [], "model": [], "scored_prompts": []}
+    seen_layers = {
+        "injection": [], "regeneration": [], "model": [], "scored_prompts": [],
+        "prompt_token_ids": [],
+    }
     monkeypatch.setattr(
         stage2, "diff_in_means_window",
         lambda _acts, _labels: SimpleNamespace(schedule=torch.ones(4, 3)),
@@ -115,8 +118,11 @@ def _mock_stage2_components(monkeypatch, records):
     monkeypatch.setattr(stage2, "check_judge_staged", lambda: "staged")
 
     def generate(_model, _tokenizer, prompts, spec, *, behavior, arm, seed,
-                 alpha, output_dir, prompt_indices, model_name, model_revision):
+                 alpha, output_dir, prompt_indices, prompt_token_ids, resume,
+                 cache_namespace, checkpoint,
+                 model_name, model_revision):
         seen_layers["model"].append((model_name, model_revision))
+        seen_layers["prompt_token_ids"].extend(prompt_token_ids)
         if spec is not None:
             seen_layers["injection"].append(spec.layer)
         generated = [{
@@ -126,11 +132,11 @@ def _mock_stage2_components(monkeypatch, records):
             "seed": seed,
             "prompt_index": index,
             "prompt": prompt,
-            "prompt_token_ids": records[index + 4]["token_ids"],
+            "prompt_token_ids": token_ids,
             "completion": "completion",
             "model_name": model_name,
             "model_revision": model_revision,
-        } for prompt, index in zip(prompts, prompt_indices)]
+        } for prompt, index, token_ids in zip(prompts, prompt_indices, prompt_token_ids)]
         path = Path(output_dir) / behavior / str(arm) / f"{0.0 if alpha is None else alpha}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as stream:
@@ -146,6 +152,10 @@ def _mock_stage2_components(monkeypatch, records):
             "judge_id": stage2.JUDGE_ID,
         }
 
+    def score_many(rows, *, cache_dir, batch_size):
+        assert len(rows) <= batch_size
+        return [score(row, cache_dir) for row in rows]
+
     def regeneration(behavior, _layer, K, _alpha, _model, _examples,
                     _direction, *, seeds, n_bootstrap):
         seen_layers["regeneration"].append(_layer)
@@ -158,7 +168,7 @@ def _mock_stage2_components(monkeypatch, records):
         } for seed in seeds for tau in range(K)]
 
     monkeypatch.setattr(stage2, "generate_completions", generate)
-    monkeypatch.setattr(stage2, "score", score)
+    monkeypatch.setattr(stage2, "score_many", score_many)
     monkeypatch.setattr(stage2, "regeneration_profile", regeneration)
     return seen_layers
 
@@ -212,29 +222,34 @@ def test_stage2_runner_rejects_model_revision_mismatch_before_generation(tmp_pat
         )
 
 
-def test_stage2_runner_checks_tokenizer_alignment_before_generation(tmp_path, monkeypatch):
+def test_stage2_runner_uses_frozen_token_ids_when_text_retokenizes_differently(tmp_path, monkeypatch):
     records, _activations, records_path, activations_path = _write_stage2_inputs(tmp_path)
-    _mock_stage2_components(monkeypatch, records)
+    seen_layers = _mock_stage2_components(monkeypatch, records)
 
     def mismatched_tokenizer(_text, return_tensors):
         assert return_tensors == "pt"
         return {"input_ids": torch.tensor([[999]])}
 
-    with pytest.raises(ValueError, match="tokenizer output does not match"):
-        run_stage2(
-            records_path, activations_path, nn.Linear(1, 1), mismatched_tokenizer,
-            layer=8, model_revision=MODEL_REVISION, alphas=(0.0, 1.0),
-            h3_alpha=1.0, seeds=(0,), output_dir=tmp_path / "results",
-            n_bootstrap=10_000,
-        )
+    run_stage2(
+        records_path, activations_path, nn.Linear(1, 1), mismatched_tokenizer,
+        layer=8, model_revision=MODEL_REVISION, alphas=(0.0, 1.0),
+        h3_alpha=1.0, seeds=(0,), output_dir=tmp_path / "results",
+        n_bootstrap=10_000,
+    )
+    assert seen_layers["prompt_token_ids"]
+    assert all(token_ids in [records[4]["token_ids"], records[5]["token_ids"]]
+               for token_ids in seen_layers["prompt_token_ids"])
 
 
 def test_stage2_runner_stops_when_the_judge_cannot_score_a_completion(tmp_path, monkeypatch):
     records, _activations, records_path, activations_path = _write_stage2_inputs(tmp_path)
     _mock_stage2_components(monkeypatch, records)
-    monkeypatch.setattr(stage2, "score", lambda *_args, **_kwargs: {
-        "judge_error": "ValueError: invalid response",
-    })
+    monkeypatch.setattr(
+        stage2, "score_many",
+        lambda rows, **_kwargs: [
+            {**row, "judge_error": "ValueError: invalid response"} for row in rows
+        ],
+    )
     output_dir = tmp_path / "results"
 
     with pytest.raises(RuntimeError, match="judge failed after retries.*invalid response"):
