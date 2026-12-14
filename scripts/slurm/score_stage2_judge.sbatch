@@ -1,5 +1,5 @@
 #!/bin/bash
-# Score the saved Stage 2 completions and rebuild arms.csv on an A100.
+# Score the saved Stage 2 completions and rebuild arms.csv on one >=23 GB GPU.
 # Prepare the environment and judge weights first; see docs/stage2_judge.md.
 #
 #   mkdir -p logs/stage2
@@ -16,7 +16,11 @@
 #SBATCH --job-name=stsae-stage2-judge
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
-#SBATCH --constraint=a100|vram40
+# A 3B judge in bf16 needs ~8 GB of weights plus the KV cache; any >=23 GB card
+# is enough. Do NOT narrow this to a100|vram40: on the non-preempt gpu
+# partition that combination matches no node here and sbatch rejects the job
+# outright ("Requested node configuration is not available").
+#SBATCH --constraint=vram23
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH --time=08:00:00

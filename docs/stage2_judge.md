@@ -36,7 +36,8 @@ submission or any generation run.
 
 ## Score all saved Stage 2 completions on Unity
 
-The A100 job checks that the behavior records, activation manifest, and saved
+The scoring job asks for one GPU with at least 23 GB of VRAM -- the 3B judge
+needs no A100. It checks that the behavior records, activation manifest, and saved
 completions agree. It scores in batches of 64 by default, writes per-completion
 scores under `scored-completions/`, and rebuilds `arms.csv`. Its SQLite cache is
 stored beside the results, so resubmit the same job after an interruption to
