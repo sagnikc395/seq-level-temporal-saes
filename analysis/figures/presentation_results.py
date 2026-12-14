@@ -92,8 +92,10 @@ def pilot_rows():
 
 
 def seeds(rows, arm, kernel_width, k):
+    """The parameter-matched dictionary only (M x K = 16,384), so larger or smaller ones are not mixed in."""
     group = sorted((row for row in rows
-                    if (row["arm"], row["kernel_width"], row["k"]) == (arm, str(kernel_width), str(k))),
+                    if (row["arm"], row["kernel_width"], row["k"], row["n_atoms"])
+                    == (arm, str(kernel_width), str(k), str(16384 // kernel_width))),
                    key=lambda row: row["seed"])
     if [row["seed"] for row in group] != ["0", "1", "2"]:
         raise ValueError(f"Expected seeds 0-2 for {arm} K={kernel_width} k={k}")

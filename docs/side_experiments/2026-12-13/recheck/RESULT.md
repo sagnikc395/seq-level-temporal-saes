@@ -15,3 +15,5 @@ On pile-10k at 500M: non-deduped BatchTopK 0.940, Conv 0.814; deduped 0.942, 0.8
 
 **Not covered.** The stored `loss_recovered` values (8 training-corpus windows) were not recomputed; C is pile-10k on 128 documents, where the
 500M non-deduped deficit is 0.125 against 0.083 stored. BatchTopK k=5 seeds 1 and 2 finished after the job listed the runs. Smoothness not checked.
+
+**Latest run (job 10797, `recheck6.json`, 2026-12-13).** 113 runs, script unchanged. The same two `const` runs fail; every other run passes A.

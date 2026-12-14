@@ -99,3 +99,8 @@ The cause in the 8-window path is not established; end-of-text tokens in the ded
 the deduped model gives the end-of-document token about zero probability (745 nats), and 4 such targets sit in the 8 stored windows. pile-10k
 has none, so the recheck CE is the recompute that note asked for. The seed-2 outlier (.542) fits this but was not separately tested.
 The non-deduped K=8 gap (.48 vs .70) is NOT explained by it; large end-of-document activations in that model are an untested suspect.
+
+**2026-12-13, last results (big4, lowk4096 held-out, passage).** recheck6 = job 10797 (unchanged recheck.py; 113 runs, the two known const
+runs still fail), passage = job 10798 (hashes unchanged). Read with read_final.py: big4 "width costs at equal kernel count"; lowk4096 "lead
+survives" on stored and held-out; passage "no advantage shown" for all three comparisons. sacct was unreachable afterwards; completion is read
+from the outputs' own "done" lines.
