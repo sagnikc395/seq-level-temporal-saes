@@ -10,8 +10,6 @@ import re
 from pathlib import Path
 from typing import Callable
 
-import numpy as np
-
 from stsae.data._hashing import compute_file_sha256
 from stsae.data.behaviors import read_jsonl
 from stsae.steer.judge import JUDGE_ID, check_judge_staged, score_many
@@ -130,7 +128,7 @@ def _validate_completion_coverage(
 
 def score_stage2_completions(
     records_path: str | Path,
-    activations_path: str | Path,
+    manifest_path: str | Path,
     completion_dir: str | Path,
     output_dir: str | Path,
     *,
@@ -145,9 +143,9 @@ def score_stage2_completions(
     """Judge saved test completions in batches and rebuild ``arms.csv``.
 
     This follows Stage 2's frozen record filtering and prompt-index mapping.
-    It reads activation metadata using a NumPy memmap (without loading the
-    activation tensor), writes per-completion judge results, and reuses the
-    normal request-hash cache so it can resume after interruption.
+    The behavior records and manifest are sufficient; activation values are
+    not needed to judge saved completions. A legacy ``.npy`` path is accepted
+    and resolved to its sibling manifest without opening the array.
     """
     if isinstance(layer, bool) or not isinstance(layer, int) or layer < 1:
         raise ValueError("layer must be a positive integer")
@@ -166,7 +164,9 @@ def score_stage2_completions(
         raise ValueError("checkpoint must be callable when provided")
 
     records_path = Path(records_path)
-    activations_path = Path(activations_path)
+    manifest_path = Path(manifest_path)
+    if manifest_path.suffix == ".npy":
+        manifest_path = manifest_path.parent / "manifest.json"
     completion_dir = Path(completion_dir)
     output_dir = Path(output_dir)
     records = read_jsonl(records_path)
@@ -178,7 +178,6 @@ def score_stage2_completions(
     if any(row["behavior"] != behavior for row in records):
         raise ValueError("one scoring run handles exactly one behavior")
 
-    manifest_path = activations_path.parent / "manifest.json"
     if not manifest_path.exists():
         raise FileNotFoundError(f"activation manifest not found: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -196,15 +195,21 @@ def score_stage2_completions(
         raise ValueError("activation manifest must record the model name")
     if not isinstance(model_revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", model_revision) is None:
         raise ValueError("activation manifest must record a pinned model revision")
-    activations = np.load(activations_path, mmap_mode="r")
-    if activations.ndim != 3 or len(records) != activations.shape[0]:
-        raise ValueError("behavior records and activation rows are not aligned")
     if manifest.get("N") != len(records):
         raise ValueError("activation manifest record count does not match behavior data")
     if layer + 1 not in manifest.get("hooks", []):
         raise ValueError(f"activation manifest does not contain hidden_states hook {layer + 1}")
 
-    records, _activation_indices = _filter_stage2_records(records, activations.shape[1], K)
+    token_lengths = set()
+    for row in records:
+        token_ids = row.get("token_ids")
+        if not isinstance(token_ids, list) or not token_ids:
+            raise ValueError("every Stage 2 record must contain nonempty token_ids")
+        token_lengths.add(len(token_ids))
+    if len(token_lengths) != 1:
+        raise ValueError("Stage 2 records must have a consistent token_ids length")
+    activation_length = token_lengths.pop()
+    records, _record_indices = _filter_stage2_records(records, activation_length, K)
     if any(row.get("split") not in {"fit", "select", "test"} for row in records):
         raise ValueError("every Stage 2 record must have a fit, select, or test split")
     document_splits = {}
@@ -384,7 +389,15 @@ def main() -> None:
         description="Score saved Stage 2 completions and rebuild the arms table",
     )
     parser.add_argument("--records", type=Path, required=True)
-    parser.add_argument("--activations", type=Path, required=True)
+    metadata_group = parser.add_mutually_exclusive_group(required=True)
+    metadata_group.add_argument(
+        "--manifest", type=Path,
+        help="activation manifest; the hs*.npy tensor is not needed for judging",
+    )
+    metadata_group.add_argument(
+        "--activations", type=Path,
+        help="legacy path used only to find its sibling manifest (array is not opened)",
+    )
     parser.add_argument("--completions", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--layer", type=int, default=8)
@@ -398,7 +411,7 @@ def main() -> None:
 
     arms_rows, judged_rows = score_stage2_completions(
         args.records,
-        args.activations,
+        args.manifest or args.activations,
         args.completions,
         args.output,
         layer=args.layer,
