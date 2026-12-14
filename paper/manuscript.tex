@@ -47,7 +47,12 @@ cache after burn-in. At approximately 20 effective writes per token, Conv-SAE
 uses 4,096 four-position kernels with five fresh codes per position.
 BatchTopK and T-SAE use 16,384 single-position atoms with 20 codes per
 position. Conv-SAE explained less variance at all three training budgets
-(Figure~\ref{fig:reconstruction}).
+(Figure~\ref{fig:reconstruction}). Rescoring the same dictionaries on 128
+held-out pile-10k documents reproduces the stored scores and widens the gap
+slightly: at 500M tokens, 0.874 for BatchTopK against 0.776 for Conv-SAE.
+Dead features do not account for it. With features revived after 1M rather
+than 10M tokens, 97\% of Conv-SAE features are active at 500M tokens and the
+model still trails by 0.078.
 The registered H4 steering comparison remains unmeasured.
 
 \begin{figure}[h]
@@ -58,4 +63,76 @@ The registered H4 steering comparison remains unmeasured.
   offsets distinguish arms and seeds within each training budget.}
   \label{fig:reconstruction}
 \end{figure}
+
+\section{Exploratory pilot on the Conv-SAE dictionaries}
+\label{sec:pilot}
+The experiments in this appendix are post hoc. Each was run under a rule fixed
+before its numbers were read, but none is pre-registered and none changes a
+verdict on H1--H4. All use Pythia-160M layer 8, 50M training tokens, seeds
+0--2, and the 1M revival threshold rather than the registered 10M one. Scores
+are on 128 held-out pile-10k documents.
+
+\paragraph{Budget rather than kernel.}
+A Conv-SAE kernel writes to four positions, so matching codes chosen per token
+and matching entries written per token are different comparisons
+(Figure~\ref{fig:budget}). Under the registered budget, matched writes,
+Conv-SAE is behind at every setting we ran. Under matched codes it leads only
+at five codes per token, 0.756 against 0.708; there only 10--22\% of the
+baseline's features ever fired, so the frozen rule does not attribute that lead
+to the kernel. At 10, 20 and 40 codes Conv-SAE is behind. Holding codes at 20
+and widening the kernel costs accuracy monotonically: 0.852, 0.841, 0.801 and
+0.732 at widths 1, 2, 4 and 8, with the dictionary halving at each step to hold
+parameters fixed. Dictionary size accounts for part of that but not all of it:
+a $K=4$ Conv-SAE with 16,384 kernels, four times the parameters, reaches 0.822
+against 0.852 for the baseline. Dictionary size also does not explain the
+five-code lead, which survives giving the baseline Conv-SAE's atom count
+(0.680 against 0.756).
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../analysis/figures/assets/stage3_budget.pdf}
+  \caption{Held-out variance explained against codes chosen per token (left)
+  and entries written per token (right). Points show individual seeds.
+  Conv-SAE at $K=4$ writes four entries per code.}
+  \label{fig:budget}
+\end{figure}
+
+\paragraph{The kernels use token order, but little of their width.}
+Zeroing the trained kernels' contributions to the next three positions reduces
+reconstruction from 0.733 to 0.609, and a model trained on windows with
+shuffled tokens loses 0.067 held-out when scored on normal text. Injecting a
+kernel across four positions steers generation above a random kernel
+($+2.97$ to $+3.89$) and above the same kernel's slices reordered ($+1.23$ to
+$+1.57$) on three dictionaries; it was never above repeating the kernel's own
+average direction. Among the kernels that fire most often, the median number
+of effective slots is about 1.4 of 4 at 20 codes per token.
+
+\paragraph{A positive control failed.}
+On synthetic activations built from ten planted four-step motifs, training
+recovered two to seven motifs per seed; most unmatched kernels are
+time-shifted copies of a planted motif. The concentration on one slot may
+therefore be a training failure rather than a property of layer 8, and this
+caveat applies to every Conv-SAE number reported here.
+
+\paragraph{Sparse codes do not read delimiter state better.}
+Probing the open-delimiter task from the learned codes shows no Conv-SAE
+advantage at any probe size (Figure~\ref{fig:probe}). With 20 features,
+Conv-SAE reaches 0.630 test AUROC against 0.663 for four-token BatchTopK codes
+and 0.670 for four-token T-SAE codes, while writing four times as many
+entries. A five-way probe for the source corpus of a pile-10k passage also
+shows no advantage: Conv-SAE codes are ahead of BatchTopK codes on two of the
+five sources, below on one, and level on two, against a rule that required
+three. Our T-SAE is BatchTopK plus the temporal contrastive term and lacks
+the nested reconstruction of the original, which applies to every T-SAE number
+in this paper.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../analysis/figures/assets/stage3_probe.pdf}
+  \caption{Test AUROC on the open-delimiter task from sparse codes, mean of
+  three seeds with individual seeds as small points. Filled markers read four
+  token positions, open markers read one.}
+  \label{fig:probe}
+\end{figure}
+
 \end{document}

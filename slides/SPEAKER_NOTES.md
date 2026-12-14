@@ -1,6 +1,6 @@
 # Speaker notes — CS690S presentation, December 15, 2026
 
-Build the nine-slide deck with `make -C slides`. From the repository root,
+Build the ten-slide deck with `make -C slides`. From the repository root,
 regenerate the shared paper and slide figures with
 `uv run python analysis/figures/presentation_results.py`.
 
@@ -14,10 +14,11 @@ questions slide sit outside that time.
 | 3 | Deepesh | 50 s |
 | 4 | Deepesh | 35 s |
 | 5 | Harish | 40 s |
-| 6 | Sagnik | 60 s |
-| 7 | Sagnik | 50 s |
-| 8 | Harish | 25 s |
-| 9 | All | Questions |
+| 6 | Sagnik | 40 s |
+| 7 | Sagnik | 35 s |
+| 8 | Sagnik | 35 s |
+| 9 | Harish | 25 s |
+| 10 | All | Questions |
 
 ## 2 · The research question
 
@@ -95,35 +96,82 @@ token, counting all the positions a kernel writes to.
 
 The chart shows fraction of variance explained, the share of the original
 activation variation recovered by the reconstruction. The small points show
-individual seeds. On standard Pythia at 500M
-tokens, Conv reaches 0.798 and both token-local baselines round to 0.885.
-The Conv deficit also appears against BatchTopK on deduped Pythia. These
-numbers were measured on windows from the training cache.
+individual seeds. On standard Pythia at 500M tokens, Conv reaches 0.798 and
+both token-local baselines round to 0.885. Rescored on 128 held-out pile-10k
+documents, the same comparison is 0.776 against 0.874. If anyone asks about
+dead features: reviving them after 1M instead of 10M tokens leaves 97% of Conv
+features live at 500M, and Conv still trails by 0.078.
 
 Sources: [Baseline and Conv results](../results/baseline_repro/summary.md),
-[run design](../docs/baselines/README.md).
+[held-out rescore](../docs/side_experiments/2026-12-13/recheck/RESULT.md),
+[revival check](../docs/side_experiments/2026-12-13/dead1m/RESULT.md).
 
-## 7 · Checking the mechanism and the learned features
+## 7 · Budget or kernel
 
-The one-token Conv check uses the 50M, seed-0 comparison against independently
-implemented BatchTopK. Removing the contributions to the next three positions
-of the trained four-token model reduces reconstruction from 0.733 to 0.609.
-The later contributions are doing work, while the fixed write budget gives
-Conv five newly activated codes per position versus BatchTopK's twenty.
+This slide answers the obvious objection to slide 6: maybe the write budget,
+not the kernel, is what hurts. Left panel matches codes chosen per token, right
+panel matches entries written per token, which is the registered budget. At
+matched writes Conv is below at every setting. At matched codes Conv is ahead
+only at five codes, 0.756 against 0.708, and there only 10–22% of the
+baseline's features were ever active, so the frozen rule does not let us call
+that a kernel effect. Widening the kernel at 20 codes costs accuracy
+monotonically: 0.852, 0.841, 0.801, 0.732 at widths 1, 2, 4, 8, with the
+dictionary shrinking as the kernel widens.
 
-The exploratory structural probe asks whether those sparse codes expose the
-open-delimiter signal. With 20 selected features, the mean AUROCs are 0.558,
-0.645 and 0.681. The one-position Conv probe observes only codes that start at
-that position. The four-position BatchTopK probe can select from a larger pool.
-These comparisons measure readout. The registered H4 test requires evaluating
-steering with selected kernels.
+Dictionary size is part of the story and not all of it. Giving Conv four times
+the kernels at K=4, so four times the parameters, moves held-out FVE from 0.801
+to 0.822 against the baseline's 0.852. Running the baseline at Conv's atom
+count does not take away the five-code lead either (0.680 against 0.756), so
+that lead is left unexplained rather than credited to the kernel.
 
-Sources: [Reconstruction diagnostics](../docs/side_experiments/2026-12-12/README.md#3-why-conv-k4-trails-batchtopk),
-[sparse probe results](../docs/side_experiments/2026-12-12/probe/RESULT.md).
+Everything on this slide is post hoc and uses the 1M revival threshold, not the
+registered 10M one.
 
-## 8 · Close
+Sources: [Code budgets](../docs/side_experiments/2026-12-13/lowk/RESULT.md),
+[kernel widths](../docs/side_experiments/2026-12-13/wide8/RESULT.md),
+[4x kernels](../docs/side_experiments/2026-12-13/big4/RESULT.md),
+[atom-count control](../docs/side_experiments/2026-12-13/lowk4096/RESULT.md),
+[pilot table](../results/stage3/pilot_dictionaries.csv).
+
+## 8 · What the kernels learned
+
+Three findings, in order of how much they qualify the project's premise.
+
+The kernels do use order. Removing the contributions to the next three
+positions of the trained four-token model reduces reconstruction from 0.733 to
+0.609. A model trained on shuffled tokens and scored on normal text loses 0.067
+held-out. Injecting a kernel across four positions steers generation above a
+random kernel and above the same kernel's slices reordered, on all three
+dictionary seeds.
+
+The width is mostly unused. Among the kernels that fire most often, the median
+is about 1.4 effective slots out of four, and the steering tests never beat
+repeating the kernel's own average direction. That is the honest version of the
+steering result.
+
+The positive control failed. On synthetic data with ten planted four-step
+motifs, training recovered two to seven of them; the rest are time-shifted
+copies. So the slot collapse may be a training problem rather than a fact about
+layer 8, and that caveat applies to every Conv number in the talk.
+
+The probe chart asks whether the sparse codes expose the open-delimiter signal.
+With 20 features, Conv is 0.630 against 0.663 for four-token BatchTopK codes
+and 0.670 for T-SAE: no advantage, and Conv writes four times as many entries.
+A second probe, guessing which of five Pile sources a passage came from, is the
+same story: Conv is ahead on two sources against a rule that asked for three.
+The registered H4 steering test is still unmeasured.
+
+Sources: [Structural probe](../docs/side_experiments/2026-12-13/probe20/RESULT.md),
+[steering](../docs/side_experiments/2026-12-13/steer5/RESULT.md),
+[kernel slots](../docs/side_experiments/2026-12-13/tmass/RESULT.md),
+[motif control](../docs/side_experiments/2026-12-13/motif/RESULT.md),
+[passage probe](../docs/side_experiments/2026-12-13/passage/RESULT.md),
+[token order](../docs/side_experiments/2026-12-13/order20/RESULT.md).
+
+## 9 · Close
 
 Return to the example. We can read a small amount more about delimiter state
 with a short window, and the fresh shared reader is the strongest readout
 result. The four-token Conv configuration lost on reconstruction and sparse
-probing. Whether an edit needs several positions remains the open question.
+probing, and its kernels lean on one position even though they are trained
+with four. Whether an edit needs several positions remains the open question.

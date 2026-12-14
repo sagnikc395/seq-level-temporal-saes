@@ -6,10 +6,15 @@ does. `PLAN.md` is the authoritative design document and `TICKETS.md` is the
 index of open work — this file sits between them and the code, so a new reader
 can open any file and know why it exists.
 
-Status note up front: Stage 3 (the Conv-SAE stack) is implemented, Stage 1 and
-Stage 2 are mostly stubs that raise `NotImplementedError("#N")` against a
-GitHub issue. The last section lists what the design documents describe but the
-code does not yet do.
+Status note up front (2026-12-13): all three stages are implemented. What
+differs is what has been **run**. Stage 1 has measured numbers and reports H1
+inconclusive against its own registered bar. Stage 2 is built and tested but
+never scored — there is no behavior dataset of real records, so
+`results/stage2/` is empty. Stage 3 has 57 trained runs plus a 113-dictionary
+exploratory pilot, and H4 came out **negative**: the Conv-SAE reconstructs
+worse than the matched baseline. Section 6 lists what the design documents
+describe and the code still does not do; `WHERE_WE_ARE.md` §3 is the
+per-experiment status.
 
 ---
 
@@ -253,10 +258,12 @@ Two invariants hold throughout:
 | `cache_acts.py` | `python -m stsae.cache_acts`. Computes the shard range for this array task and calls `cache_activations`. Every task re-streams the corpus from the same seed, so shard `i` holds the same windows no matter which task writes it. |
 | `evaluate.py` | `python -m stsae.evaluate`. Walks `results/`, rebuilds each run, runs core metrics + motif taxonomy (+ optional downstream loss metrics, which need the LM and are wrapped in try/except so a missing cluster dep doesn't lose the rest), merges into `metrics.json`, then computes cross-seed dictionary stability once per `(arm, K, M, k)` family and writes it back to every member. |
 
-### `src/stsae/measure/` — Stage 1, Deepesh (stubs)
+### `src/stsae/measure/` — Stage 1, Deepesh (implemented, measured)
 
 Each module's docstring states its contract and its issue number, so the file
-and the ticket agree without either owner reading the other's code.
+and the ticket agree without either owner reading the other's code. The table
+below is the contract each module was written against; the measured results
+are in `results/stage1/` and `docs/stage1_evidence/`.
 
 | File | Ticket | Contract |
 |---|---|---|
@@ -271,7 +278,7 @@ and the ticket agree without either owner reading the other's code.
 | `behaviors/langswitch.py` | #9 | The position where the text switches language. |
 | `behaviors/axbench_control.py` | #10 | AxBench concepts — the arm where a null is *expected*, which is what makes a null credible elsewhere. |
 
-### `src/stsae/steer/` — Stage 2, Harish (stubs, plus clamping)
+### `src/stsae/steer/` — Stage 2, Harish (implemented, never scored)
 
 | File | Ticket | Contract |
 |---|---|---|
@@ -364,9 +371,10 @@ A frozen schema (`README.md`, `PLAN.md 6`). Changing it breaks
 `analysis/make_tables.py`, `eval/core.py:load_run`, and the
 `tests/fixtures/results/dummy-*/` dirs that laptop development builds against.
 `SCHEMA.md` is the same freeze one level up, for the per-stage CSVs
-(`stage1/{gap,epiplexity}.csv`, `stage2/{arms,regeneration}.csv`,
-`stage3/core.csv`). `results/` holds measured numbers only, so the example row
-set for each of those paths -- marked `git_sha: example` -- ships under
+(`stage1/{gap,context_correction,epiplexity}.csv`,
+`stage2/{arms,regeneration}.csv`, `stage3/{core,pilot_dictionaries}.csv`).
+`results/` holds measured numbers only, so the example row set for each of
+those paths -- marked `git_sha: example` -- ships under
 `tests/fixtures/results/` in the same layout.
 
 ```
@@ -377,10 +385,44 @@ results/<run_id>/
   ckpt/step_*.pt          # last two only
 ```
 
-Measured today: `stage1/{gap,epiplexity}.csv` and the 57 trained runs under
-`baseline_repro/` (`summary.md` is their table). The two dummy runs
+Measured today: `stage1/{gap,context_correction,epiplexity}.csv`, the 57
+trained runs under `baseline_repro/` (`summary.md` is their table), and
+`stage3/pilot_dictionaries.csv` — 113 dictionaries rescored from their saved
+weights on 128 held-out pile-10k documents, which is the table every Stage 3
+pilot number is read from. `stage2/` is empty. The two dummy runs
 (`dummy-batchtopk-K1-M512-k20-s0/`, `dummy-conv-K4-M128-k5-s0/`) are fixtures
 under `tests/fixtures/results/`.
+
+**What the Stage 3 numbers say** (details and rules in
+`docs/side_experiments/2026-12-13/README.md`, which is the verdict index):
+
+- Under the registered budget — equal entries written per token — Conv `K=4`
+  reconstructs worse than BatchTopK at every token budget and on both models:
+  0.885 against 0.798 stored FVE at 500M tokens, 0.874 against 0.776 on
+  held-out documents. Dead features are not the cause: reviving them leaves
+  97% of Conv features active at 500M and it still trails by 0.078.
+- Matching *codes* instead of writes, Conv leads only at five codes per token
+  (0.756 against 0.708), where under a quarter of the baseline's features ever
+  fired, so the frozen rule does not credit that to the kernel. Held-out FVE
+  falls monotonically with kernel width at 20 codes: 0.852, 0.841, 0.801,
+  0.732 for `K` = 1, 2, 4, 8.
+- The kernels do use order — zeroing their forward taps costs 0.733 → 0.609,
+  training on shuffled tokens costs 0.067 held-out, and injected kernels steer
+  above a random kernel and above their own slices reordered — but the most
+  frequently firing kernels put their weight on about 1.4 of four slots, and
+  injection never beat repeating the kernel's own average direction.
+- Conv codes are no better at probing delimiter state: 0.630 test AUROC at 20
+  probe features against 0.663 for four-token BatchTopK codes. A five-way
+  probe for a passage's source corpus shows no advantage either — ahead on two
+  of five sources against a rule that required three.
+- **The positive control failed.** On synthetic activations with ten planted
+  four-step motifs, training recovered two to seven per seed and most
+  unmatched kernels are time-shifted copies. So the slot collapse may be a
+  training failure rather than a fact about layer 8. That caveat sits on every
+  Conv number above.
+
+Everything in the pilot is post hoc and uses the 1M revival threshold rather
+than the registered 10M one; it changes no registered verdict.
 
 ---
 
@@ -439,35 +481,32 @@ recorded in it.
 
 ## 6. Where the code and the design documents currently disagree
 
-Worth knowing before trusting a number or opening a ticket. None of these are
-bugs in what is implemented; they are design decisions the documents describe
-and the code has not reached yet.
+Worth knowing before trusting a number or opening a ticket. The six items this
+section listed in November — burn-in `G`, the attention sink and `c`, the
+`n_s` abort, `results/SCHEMA.md`, the committed behavior example, and
+`shuffle_tokens` — have all been implemented since; `positions.py:burn_in_mask`
+is the one helper, the loaders drop position 0 before forming `x`, and
+`train/loop.py` aborts a misbudgeted run. What is left:
 
-1. **Burn-in `G` is not implemented.** `PLAN.md 3.3` and `CLAUDE.md` specify one
-   `burn_in_mask` helper and a fixed `G = {14 … 254}` for every model at every
-   `K`. In the code, `ConvSAE.forward` and `eval/core.evaluate` both mask with
-   `slice(K−1, None)`, which is K-dependent and is not `G`. That makes the
-   current cross-K FVE numbers not strictly comparable. This is ticket #26.
-2. **The attention sink is not dropped and `c` is not applied as specified.**
-   `PLAN.md` says `x_s = c·h_{s+1}` with position 0 removed. The loaders apply a
-   scale (`CacheMeta.scale`, chosen so `E‖x‖₂ = √d`) but keep all 256 positions.
-   Ticket #25.
-3. **The ±10% `n_s` check does not abort a run.** `effective_l0` is measured and
-   logged, but nothing compares the mean write count over `G` against 20 or
-   halts. Ticket #27.
-4. **`results/SCHEMA.md` does not exist**, though `CLAUDE.md` and `README.md`
-   cite it for the frozen stage CSVs, and `results/stage{1,2,3}/` are not
-   created yet. Ticket #6.
-5. **`data/behaviors/example_handwritten.jsonl` is not committed**, though the
-   `.gitignore` allowlists it and both the README and `PLAN.md 6` describe it as
-   the thing that lets Stage 1 and Stage 2 start before any pipeline exists.
-   Ticket #2.
-6. **`shuffle_tokens` does not exist yet.** `CLAUDE.md` describes it as the one
-   deliberate exception to window-level shuffling, for the epiplexity
-   comparison. It is part of ticket #16.
-7. **`models/tsae.py` is a reimplementation, not a repro.** Its own docstring
-   says so: diff it against `AI4LIFE-GROUP/temporal-saes` and check FVE/L0
-   against their released Pythia-160m SAEs before calling it one.
+1. **`models/tsae.py` is a reimplementation, not a repro.** Its own docstring
+   says so: it is BatchTopK plus the temporal contrastive term, and it lacks
+   the paper's nested reconstruction from the first 20% of atoms. That applies
+   to every T-SAE number in this repository, the slides and the manuscript
+   included. Diff it against `AI4LIFE-GROUP/temporal-saes` and check FVE/L0
+   against their released Pythia-160m SAEs before calling it a repro.
+2. **Arm 7 is cut, not pending.** The Conv-SAE kernel schedule (#24) was never
+   implemented, so `config.py:ARMS` numbers 1–6 and 8, and the registered H4
+   steering comparison is unmeasured. The kernel steering in the 2026-12-13
+   pilot is an exploratory stand-in with its own frozen rules, not that test.
+3. **Stage 2 has no data.** `steer/` is implemented and tested end to end, but
+   `data/behaviors/` holds only `example_handwritten.jsonl` (20 records
+   against a registered minimum of 100), so H2 and H3 have no scored result.
+4. **Stored `loss_recovered` is unreliable.** It is computed over 8
+   training-corpus windows and is off by −0.22 to +0.12 against the held-out
+   recomputation. Quote `ce_recovered_heldout` from
+   `results/stage3/pilot_dictionaries.csv` instead, and never quote
+   cross-entropy for a non-causal Conv run — it sees the token being
+   predicted.
 
 ## 7. Risks the design already plans for
 
@@ -480,3 +519,11 @@ and the code has not reached yet.
 | Steering wins explained by injection magnitude | Norm matching asserted in code, and tested in `test_eval.py`. |
 | Judge-dependent scores | Judge identity recorded per record, `α` swept, success–coherence AUC rather than one operating point. |
 | Compute runs out | Pythia-160M is the headline; Gemma-2-2B and extra seeds are explicitly stretch. |
+
+Two of these have now fired. The kernel-collapse risk is real — the frequently
+firing kernels use about 1.4 of their four slots — and the epiplexity go/no-go
+was passed, so Stage 3 did get the compute and returned a negative result.
+The mitigation that paid off was the control set: the `K=1` identity gate, the
+shuffled-token arm, the matched write budget and the planted-motif positive
+control are what let the negative result be stated as a result rather than a
+suspected bug.

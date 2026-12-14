@@ -3,6 +3,7 @@
 % Every number here comes from a committed artifact; see SPEAKER_NOTES.md for
 % the file behind each slide. Build: make (latexmk or tectonic).
 %
+% Ten slides. See SPEAKER_NOTES.md for timing and result sources.
 % Five-minute talk. See SPEAKER_NOTES.md for timing and result sources.
 \documentclass[aspectratio=169,11pt]{beamer}
 
@@ -158,51 +159,72 @@
   \frametitle{Stage 3: Do four-token features improve reconstruction?}
   \framesubtitle{Sagnik \textbar{} Sparse autoencoders trained without behavior labels}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.39\textwidth}
+    \begin{column}{0.44\textwidth}
       {\footnotesize A baseline feature contributes to one position.
       A Conv-SAE feature reads the current activation and three earlier
-      ones, then contributes to the current position and three later ones.}\\[0.55em]
-      {\footnotesize We trained across three token budgets at about 20
-      reconstruction writes per token, with three seeds per setting.}\\[0.55em]
-      {\footnotesize \lead{At 500M tokens} Conv explained 79.8\% of
-      activation variance, compared with 88.5\% for both baselines.}
+      ones, then contributes to the current position and three later ones.}\\[0.45em]
+      {\footnotesize Three token budgets, three seeds, about 20 writes per
+      token. \lead{At 500M tokens} Conv explained 79.8\% of activation
+      variance against 88.5\% for both baselines, and the gap held on
+      unseen documents.}\\[0.45em]
+      {\footnotesize Unused features do not explain it: with revival,
+      97\% of Conv features are active and it still trails by 7.8 points.}
     \end{column}
-    \begin{column}{0.58\textwidth}
+    \begin{column}{0.53\textwidth}
       \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_reconstruction.pdf}\\[-0.15em]
-      {\scriptsize Standard Pythia-160M, training-cache evaluation.
-      Lines connect means and points show runs.}
+      {\scriptsize Standard Pythia-160M, training cache. Lines connect
+      means, points show runs.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Stage 3: Is the shortfall the budget or the kernel?}
+  \framesubtitle{Sagnik \textbar{} Exploratory sweep over code budgets and kernel widths}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      {\footnotesize A Conv feature writes to four positions, so matched
+      codes and matched writes differ.}\\[0.45em]
+      {\footnotesize \lead{Matched codes.} Conv led only at five codes
+      (0.756 against 0.708), where under a quarter of the baseline's
+      features were active, so the lead is not credited to the
+      kernel.}\\[0.45em]
+      {\footnotesize \lead{Matched writes}, the registered budget: Conv was
+      behind everywhere, and wider kernels did worse: 0.852, 0.841, 0.801,
+      0.732 at widths 1, 2, 4, 8. Four times the kernels recovered part of
+      that gap, to 0.822.}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_budget.pdf}\\[-0.15em]
+      {\scriptsize Held-out variance explained on 128 unseen documents,
+      50M tokens, three seeds. Post hoc, with dead features revived
+      earlier than the registered setting.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
   \frametitle{Stage 3: What did the four-token features learn?}
-  \framesubtitle{Sagnik \textbar{} Reconstruction checks and an exploratory delimiter probe}
+  \framesubtitle{Sagnik \textbar{} Exploratory checks on the trained kernels}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.46\textwidth}
-      \lead{The decoder uses later positions}\\[0.45em]
-      {\footnotesize With a one-token kernel, Conv matched BatchTopK
-      (0.862 vs.\ 0.861 fraction of variance explained). Zeroing the
-      later decoder contributions of a trained four-token kernel model
-      reduced its score from 0.733 to 0.609.}\\[0.55em]
-      {\footnotesize At the same write budget, Conv can start five
-      fresh codes per token. BatchTopK can start twenty.}
+    \begin{column}{0.44\textwidth}
+      {\footnotesize \lead{They do use token order.} Zeroing a kernel's
+      later contributions dropped reconstruction from 0.733 to 0.609, and
+      training on shuffled tokens cost 0.067. Injected over four positions,
+      a kernel steered above a random kernel and above its own slices
+      reordered.}\\[0.45em]
+      {\footnotesize \bad{But the width is barely used.} The kernels that
+      fire most often put their weight on about 1.4 of their four slots,
+      and none beat repeating its own average direction.}\\[0.45em]
+      {\footnotesize \bad{A positive control failed:} of ten planted
+      four-step motifs, training recovered two to seven.}
     \end{column}
-    \begin{column}{0.49\textwidth}
-      \lead{Delimiter state was harder to read}\\[0.4em]
-      {\footnotesize Each linear probe used 20 selected features.}\\[0.3em]
-      {\footnotesize
-      \begin{tabular}{@{}lr@{}}
-        \toprule
-        Probe input & Test AUROC\\
-        \midrule
-        Conv-SAE, one position & \bad{0.56}\\
-        BatchTopK, one position & 0.65\\
-        BatchTopK, four positions & 0.68\\
-        \bottomrule
-      \end{tabular}}\\[0.45em]
-      {\footnotesize Each score averages three seeds.
-      The registered learned-kernel steering test remains unmeasured.}
+    \begin{column}{0.53\textwidth}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_probe.pdf}\\[-0.2em]
+      {\scriptsize Reading delimiter state from the sparse codes, mean of
+      three seeds. With 20 features Conv reached 0.630 against 0.663 for
+      four-token baseline codes; a probe for the passage's source showed
+      no advantage either.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -216,10 +238,13 @@
     reader beat separate weights on fresh documents.}
     \item[\lead{Discover}] {\small Under the tested write budget,
     four-token features reconstructed less variance and gave weaker
-    delimiter probes.}
+    delimiter probes. They use token order, but spend almost all of their
+    weight on one position, and a planted-motif control exposed a learning
+    problem we have not fixed.}
     \item[\lead{Steer}] {\small The causal question is open. A scored
     generation study would test whether distributing an edit across
-    positions improves behavior at the same edit strength.}
+    positions improves behavior at the same edit strength; our exploratory
+    kernel injections did not beat one repeated direction.}
   \end{description}
 \end{frame}
 
