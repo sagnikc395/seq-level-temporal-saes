@@ -12,6 +12,7 @@ dependencies = [
   "safetensors",
   "tqdm",
   "matplotlib>=3.11.2",
+  "zstandard>=0.26.0",
 ]
 
 [project.optional-dependencies]

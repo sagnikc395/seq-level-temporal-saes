@@ -36,6 +36,9 @@ uv run python -m stsae.steer.run_stage2 \
   --h3-alpha "$STSAE_H3_ALPHA"
 ```
 
+The judge scores up to 32 completions per vLLM call by default. Change this
+with `--judge-batch-size` if the available GPU needs a smaller batch.
+
 Use the pinned model revision. Each record needs a
 `fit`, `select`, or `test` split. The fit split needs at least 100 positive
 records. The activation manifest must come from the same dataset and model
@@ -49,10 +52,16 @@ the sweep can resample matched documents and prompts.
 on arm 3 rows. `regeneration.csv` stores per-lag H3 values plus the later-lag
 mean and its held-out-example interval plus direction-shuffled null interval.
 Both CSVs record the bootstrap count, and the runner requires at least 10,000
-draws. H3 rows repeat values for each lag and shuffle seed. The generation and
-judge caches make interrupted runs reusable. The runner requires a 40-character model
-commit SHA, checks the judge weights before loading the model, and records the
-generation model and revision with each saved completion. It runs generation
-and H3 before scoring, then moves the generator to CPU so it does not compete
-with vLLM for GPU memory. Do not run behavior jobs concurrently: each run
-merges its rows into the same Stage 2 CSVs.
+draws. H3 rows repeat values for each lag and shuffle seed. By default,
+interrupted runs reuse valid generated rows and judge responses. Use
+`--no-resume` to regenerate completions. The runner requires a 40-character
+model commit SHA, checks the judge weights before loading the model, and
+records the generation model and revision with each saved completion. It runs
+generation and H3 before scoring, then moves the generator to CPU so it does
+not compete with vLLM for GPU memory. Do not run behavior jobs concurrently:
+each run merges its rows into the same Stage 2 CSVs.
+
+To run this experiment on Modal, including the local judge and persistent
+resume files, follow [the Modal Stage 2 guide](stage2_modal.md).
+To judge saved completions on a Google Colab A100 without rerunning
+generation, run [the Stage 2 judge notebook](../notebooks/stage2_judge.ipynb).
