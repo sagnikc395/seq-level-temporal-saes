@@ -7,6 +7,7 @@
 \expandafter\def\csname val@arch-dd-shared\endcsname{0.813}
 \expandafter\def\csname val@arch-dd-shsep\endcsname{+0.016}
 \expandafter\def\csname val@arch-dd-shsep-ci\endcsname{[+0.008, +0.024]}
+\expandafter\def\csname val@arch-dd-shsin\endcsname{+0.034}
 \expandafter\def\csname val@arch-dd-single\endcsname{0.779}
 \expandafter\def\csname val@arch-std-G\endcsname{+0.029}
 \expandafter\def\csname val@arch-std-G-ci\endcsname{[+0.015, +0.042]}
@@ -15,12 +16,40 @@
 \expandafter\def\csname val@arch-std-shared\endcsname{0.800}
 \expandafter\def\csname val@arch-std-shsep\endcsname{+0.016}
 \expandafter\def\csname val@arch-std-shsep-ci\endcsname{[+0.008, +0.024]}
+\expandafter\def\csname val@arch-std-shsin\endcsname{+0.045}
 \expandafter\def\csname val@arch-std-single\endcsname{0.755}
-\expandafter\def\csname val@cal-avg-0p0-G\endcsname{\ensuremath{-}0.031}
-\expandafter\def\csname val@cal-avg-0p0-dirs\endcsname{8}
-\expandafter\def\csname val@cal-avg-0p0-oracle\endcsname{0.000}
-\expandafter\def\csname val@cal-avg-0p0-reps\endcsname{32}
-\expandafter\def\csname val@cal-avg-0p0-shsep\endcsname{\ensuremath{-}0.035}
+\expandafter\def\csname val@beh-axbench-G\endcsname{\ensuremath{-}0.058}
+\expandafter\def\csname val@beh-axbench-G-ci\endcsname{[\ensuremath{-}0.111, \ensuremath{-}0.001]}
+\expandafter\def\csname val@beh-axbench-dleight\endcsname{+0.013}
+\expandafter\def\csname val@beh-axbench-dleight-ci\endcsname{[\ensuremath{-}0.013, +0.038]}
+\expandafter\def\csname val@beh-axbench-dzero\endcsname{+0.071}
+\expandafter\def\csname val@beh-axbench-dzero-ci\endcsname{[+0.018, +0.120]}
+\expandafter\def\csname val@beh-axbench-n\endcsname{722}
+\expandafter\def\csname val@beh-axbench-shsep\endcsname{+0.041}
+\expandafter\def\csname val@beh-axbench-shsep-ci\endcsname{[+0.018, +0.063]}
+\expandafter\def\csname val@beh-axbench-single\endcsname{0.723}
+\expandafter\def\csname val@beh-axbench-tau\endcsname{1}
+\expandafter\def\csname val@beh-entities-G\endcsname{\ensuremath{-}0.041}
+\expandafter\def\csname val@beh-entities-G-ci\endcsname{[\ensuremath{-}0.064, \ensuremath{-}0.019]}
+\expandafter\def\csname val@beh-entities-n\endcsname{898}
+\expandafter\def\csname val@beh-entities-shsep\endcsname{\ensuremath{-}0.020}
+\expandafter\def\csname val@beh-entities-shsep-ci\endcsname{[\ensuremath{-}0.031, \ensuremath{-}0.011]}
+\expandafter\def\csname val@beh-entities-single\endcsname{0.975}
+\expandafter\def\csname val@beh-entities-tau\endcsname{0}
+\expandafter\def\csname val@beh-langswitch-G\endcsname{\ensuremath{-}0.004}
+\expandafter\def\csname val@beh-langswitch-G-ci\endcsname{[\ensuremath{-}0.010, +0.001]}
+\expandafter\def\csname val@beh-langswitch-n\endcsname{1000}
+\expandafter\def\csname val@beh-langswitch-shsep\endcsname{\ensuremath{-}0.039}
+\expandafter\def\csname val@beh-langswitch-shsep-ci\endcsname{[\ensuremath{-}0.051, \ensuremath{-}0.027]}
+\expandafter\def\csname val@beh-langswitch-single\endcsname{0.949}
+\expandafter\def\csname val@beh-langswitch-tau\endcsname{0}
+\expandafter\def\csname val@beh-structural-G\endcsname{+0.029}
+\expandafter\def\csname val@beh-structural-G-ci\endcsname{[+0.015, +0.042]}
+\expandafter\def\csname val@beh-structural-n\endcsname{1000}
+\expandafter\def\csname val@beh-structural-shsep\endcsname{+0.016}
+\expandafter\def\csname val@beh-structural-shsep-ci\endcsname{[+0.008, +0.024]}
+\expandafter\def\csname val@beh-structural-single\endcsname{0.779}
+\expandafter\def\csname val@beh-structural-tau\endcsname{3}
 \expandafter\def\csname val@cal-avg-0p015-G\endcsname{\ensuremath{-}0.011}
 \expandafter\def\csname val@cal-avg-0p015-dirs\endcsname{8}
 \expandafter\def\csname val@cal-avg-0p015-oracle\endcsname{0.018}
@@ -36,46 +65,51 @@
 \expandafter\def\csname val@cal-avg-0p05-oracle\endcsname{0.053}
 \expandafter\def\csname val@cal-avg-0p05-reps\endcsname{48}
 \expandafter\def\csname val@cal-avg-0p05-shsep\endcsname{+0.010}
-\expandafter\def\csname val@cal-avgdir-0p0-G\endcsname{\ensuremath{-}0.016}
-\expandafter\def\csname val@cal-avgdir-0p0-dirs\endcsname{1}
-\expandafter\def\csname val@cal-avgdir-0p0-oracle\endcsname{0.000}
-\expandafter\def\csname val@cal-avgdir-0p0-reps\endcsname{16}
-\expandafter\def\csname val@cal-avgdir-0p0-shsep\endcsname{\ensuremath{-}0.059}
+\expandafter\def\csname val@cal-avg-dir-max\endcsname{+0.031}
+\expandafter\def\csname val@cal-avg-mean-hi\endcsname{+0.010}
+\expandafter\def\csname val@cal-avg-mean-lo\endcsname{\ensuremath{-}0.006}
+\expandafter\def\csname val@cal-avgdir-0-G\endcsname{\ensuremath{-}0.016}
+\expandafter\def\csname val@cal-avgdir-0-dirs\endcsname{1}
+\expandafter\def\csname val@cal-avgdir-0-oracle\endcsname{0.000}
+\expandafter\def\csname val@cal-avgdir-0-reps\endcsname{16}
+\expandafter\def\csname val@cal-avgdir-0-shsep\endcsname{\ensuremath{-}0.059}
 \expandafter\def\csname val@cal-avgdir-0p03-G\endcsname{+0.021}
-\expandafter\def\csname val@cal-avgdir-0p03-dirs\endcsname{3}
+\expandafter\def\csname val@cal-avgdir-0p03-dirs\endcsname{1}
 \expandafter\def\csname val@cal-avgdir-0p03-oracle\endcsname{0.031}
 \expandafter\def\csname val@cal-avgdir-0p03-reps\endcsname{48}
 \expandafter\def\csname val@cal-avgdir-0p03-shsep\endcsname{\ensuremath{-}0.009}
 \expandafter\def\csname val@cal-avgdir-0p05-G\endcsname{+0.038}
-\expandafter\def\csname val@cal-avgdir-0p05-dirs\endcsname{3}
+\expandafter\def\csname val@cal-avgdir-0p05-dirs\endcsname{1}
 \expandafter\def\csname val@cal-avgdir-0p05-oracle\endcsname{0.051}
 \expandafter\def\csname val@cal-avgdir-0p05-reps\endcsname{48}
 \expandafter\def\csname val@cal-avgdir-0p05-shsep\endcsname{\ensuremath{-}0.003}
-\expandafter\def\csname val@cal-twodir-0p0-G\endcsname{\ensuremath{-}0.027}
-\expandafter\def\csname val@cal-twodir-0p0-dirs\endcsname{4}
-\expandafter\def\csname val@cal-twodir-0p0-oracle\endcsname{0.000}
-\expandafter\def\csname val@cal-twodir-0p0-reps\endcsname{16}
-\expandafter\def\csname val@cal-twodir-0p0-shsep\endcsname{\ensuremath{-}0.050}
+\expandafter\def\csname val@cal-one-0-G\endcsname{\ensuremath{-}0.031}
+\expandafter\def\csname val@cal-one-0-dirs\endcsname{8}
+\expandafter\def\csname val@cal-one-0-oracle\endcsname{0.000}
+\expandafter\def\csname val@cal-one-0-reps\endcsname{32}
+\expandafter\def\csname val@cal-one-0-shsep\endcsname{\ensuremath{-}0.035}
+\expandafter\def\csname val@cal-other-dir-max\endcsname{\ensuremath{-}0.003}
 \expandafter\def\csname val@cal-twodir-0p015-G\endcsname{\ensuremath{-}0.014}
 \expandafter\def\csname val@cal-twodir-0p015-dirs\endcsname{8}
 \expandafter\def\csname val@cal-twodir-0p015-oracle\endcsname{0.016}
 \expandafter\def\csname val@cal-twodir-0p015-reps\endcsname{32}
 \expandafter\def\csname val@cal-twodir-0p015-shsep\endcsname{\ensuremath{-}0.041}
-\expandafter\def\csname val@cal-twodir-0p03-G\endcsname{\ensuremath{-}0.004}
-\expandafter\def\csname val@cal-twodir-0p03-dirs\endcsname{15}
-\expandafter\def\csname val@cal-twodir-0p03-oracle\endcsname{n/a}
-\expandafter\def\csname val@cal-twodir-0p03-reps\endcsname{51}
-\expandafter\def\csname val@cal-twodir-0p03-shsep\endcsname{\ensuremath{-}0.049}
+\expandafter\def\csname val@cal-twodir-0p03-G\endcsname{\ensuremath{-}0.008}
+\expandafter\def\csname val@cal-twodir-0p03-dirs\endcsname{12}
+\expandafter\def\csname val@cal-twodir-0p03-oracle\endcsname{0.031}
+\expandafter\def\csname val@cal-twodir-0p03-reps\endcsname{48}
+\expandafter\def\csname val@cal-twodir-0p03-shsep\endcsname{\ensuremath{-}0.045}
 \expandafter\def\csname val@cal-twodir-0p05-G\endcsname{+0.011}
 \expandafter\def\csname val@cal-twodir-0p05-dirs\endcsname{12}
 \expandafter\def\csname val@cal-twodir-0p05-oracle\endcsname{0.051}
 \expandafter\def\csname val@cal-twodir-0p05-reps\endcsname{48}
 \expandafter\def\csname val@cal-twodir-0p05-shsep\endcsname{\ensuremath{-}0.049}
-\expandafter\def\csname val@cal-xor-0p0-G\endcsname{+0.004}
-\expandafter\def\csname val@cal-xor-0p0-dirs\endcsname{4}
-\expandafter\def\csname val@cal-xor-0p0-oracle\endcsname{0.295}
-\expandafter\def\csname val@cal-xor-0p0-reps\endcsname{16}
-\expandafter\def\csname val@cal-xor-0p0-shsep\endcsname{+0.004}
+\expandafter\def\csname val@cal-xor-0-G\endcsname{+0.004}
+\expandafter\def\csname val@cal-xor-0-dirs\endcsname{4}
+\expandafter\def\csname val@cal-xor-0-oracle\endcsname{0.295}
+\expandafter\def\csname val@cal-xor-0-reps\endcsname{16}
+\expandafter\def\csname val@cal-xor-0-shsep\endcsname{+0.004}
+\expandafter\def\csname val@cal-xor-dir-max\endcsname{+0.024}
 \expandafter\def\csname val@fresh-B\endcsname{10{,}000}
 \expandafter\def\csname val@fresh-docs\endcsname{500}
 \expandafter\def\csname val@fresh-n\endcsname{1000}
@@ -92,6 +126,32 @@
 \expandafter\def\csname val@fresh-single\endcsname{0.765}
 \expandafter\def\csname val@fresh-single-ci\endcsname{[0.746, 0.786]}
 \expandafter\def\csname val@fresh-tau\endcsname{3}
+\expandafter\def\csname val@gap-L11-K4\endcsname{+0.032}
+\expandafter\def\csname val@gap-L11-K4-ci\endcsname{[+0.018, +0.046]}
+\expandafter\def\csname val@gap-L4-K4\endcsname{+0.018}
+\expandafter\def\csname val@gap-L4-K4-ci\endcsname{[+0.004, +0.033]}
+\expandafter\def\csname val@gap-L8-K2\endcsname{+0.001}
+\expandafter\def\csname val@gap-L8-K2-ci\endcsname{[\ensuremath{-}0.018, +0.020]}
+\expandafter\def\csname val@gap-L8-K4\endcsname{+0.029}
+\expandafter\def\csname val@gap-L8-K4-ci\endcsname{[+0.015, +0.042]}
+\expandafter\def\csname val@gap-L8-K6\endcsname{+0.048}
+\expandafter\def\csname val@gap-L8-K6-ci\endcsname{[+0.034, +0.061]}
+\expandafter\def\csname val@gap-L8-K8\endcsname{+0.067}
+\expandafter\def\csname val@gap-L8-K8-ci\endcsname{[+0.052, +0.082]}
+\expandafter\def\csname val@lc-1000-G\endcsname{\ensuremath{-}0.011}
+\expandafter\def\csname val@lc-500-G\endcsname{\ensuremath{-}0.008}
+\expandafter\def\csname val@nd-arch-hits\endcsname{3}
+\expandafter\def\csname val@nd-arch-max\endcsname{0.69}
+\expandafter\def\csname val@nd-dropped\endcsname{3}
+\expandafter\def\csname val@nd-orig-docs\endcsname{4}
+\expandafter\def\csname val@nd-shsep\endcsname{+0.017}
+\expandafter\def\csname val@nd-shsep-ci\endcsname{[+0.008, +0.027]}
+\expandafter\def\csname val@nd-split-hits\endcsname{1}
+\expandafter\def\csname val@nd-split-max\endcsname{0.81}
+\expandafter\def\csname val@sel-0\endcsname{0.765}
+\expandafter\def\csname val@sel-1\endcsname{0.769}
+\expandafter\def\csname val@sel-2\endcsname{0.771}
+\expandafter\def\csname val@sel-3\endcsname{0.784}
 \expandafter\def\csname val@st-delimiter-curlyquote-n\endcsname{500}
 \expandafter\def\csname val@st-delimiter-curlyquote-separate\endcsname{0.822}
 \expandafter\def\csname val@st-delimiter-curlyquote-shared\endcsname{0.837}

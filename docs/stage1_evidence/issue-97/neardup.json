@@ -1,0 +1,142 @@
+{
+ "n": 8,
+ "hit_threshold": 0.5,
+ "known_answer_archived_vs_itself": {
+  "same_doc_full_matches": 2000,
+  "documents": 2000,
+  "documents_with_a_cross_hit": 4,
+  "cross_hit_documents_involving_test": 0
+ },
+ "fresh_vs_archived": {
+  "documents_compared": 2000,
+  "max_containment": 0.6909871244635193,
+  "hits_at_least_0.5": 3,
+  "at_least_0.2": 22,
+  "hit_doc_ids": [
+   "4e6cc9d01c7347691fabbe5f79c267822e409c3ba548d3af99e6fd113e5b9176",
+   "d31b97c884d850d8e26b198c3b3aa6c9a2e4406359df7cbc2cef9b285d2d5aef",
+   "fe41721ae3e102f6a4b7184f71a6b4c95b3415249d824c4e3889f66682992538"
+  ],
+  "top5": [
+   {
+    "containment": 0.691,
+    "left_doc": "4e6cc9d01c73",
+    "right_doc": "abfe8c2d1b7a",
+    "left_text": "It appears you have JavaScript switched off.\nFreelancer.com requires JavaScript turned on in order t",
+    "right_text": "It appears you have JavaScript switched off.\nFreelancer.com requires JavaScript turned on in order t"
+   },
+   {
+    "containment": 0.6211,
+    "left_doc": "d31b97c884d8",
+    "right_doc": "7b4cc54981b9",
+    "left_text": "German submarine U-477\n\nGerman submarine U-477 was a Type VIIC U-boat of Nazi Germany's Kriegsmarine",
+    "right_text": "German submarine U-391\n\nGerman submarine U-391 was a Type VIIC U-boat of Nazi Germany's Kriegsmarine"
+   },
+   {
+    "containment": 0.5907,
+    "left_doc": "fe41721ae3e1",
+    "right_doc": "8463dfc11192",
+    "left_text": "We noticed that you're using an unsupported browser. The TripAdvisor website may not display properl",
+    "right_text": "We noticed that you're using an unsupported browser. The TripAdvisor website may not display properl"
+   },
+   {
+    "containment": 0.4688,
+    "left_doc": "fa75cc36b05b",
+    "right_doc": "4283043d6e85",
+    "left_text": "2020 Indian Chieftain\u00ae Limited\n\n$29,249\n\nRequest More Information\n\nRequest Information\n\nCalculate Pa",
+    "right_text": "2019 Suzuki V-Strom 1000\n\n$11,299\n\nRequest More Information\n\nRequest Information\n\nCalculate Payment\n"
+   },
+   {
+    "containment": 0.4648,
+    "left_doc": "213c2b7a6a22",
+    "right_doc": "de98c00babca",
+    "left_text": "AirSign Aerial Advertising\n\nSchenectady Aerial Advertising\n\nAirSign can tow your banners over Schene",
+    "right_text": "AirSign Aerial Advertising\n\nGrand Forks Aerial Advertising\n\nAirSign can tow your banners over Grand "
+   }
+  ]
+ },
+ "fresh_test_vs_fresh_fit_select": {
+  "documents_compared": 500,
+  "max_containment": 0.8054474708171206,
+  "hits_at_least_0.5": 1,
+  "at_least_0.2": 4,
+  "hit_doc_ids": [
+   "ce51c1faffda68ea8492fa0ae66907bbbf4aa7957cb509cec497acac4239482f"
+  ],
+  "top5": [
+   {
+    "containment": 0.8054,
+    "left_doc": "ce51c1faffda",
+    "right_doc": "4612fde12d80",
+    "left_text": "Role in IT decision-making process:Align Business & IT GoalsCreate IT StrategyDetermine IT NeedsMana",
+    "right_text": "Role in IT decision-making process:Align Business & IT GoalsCreate IT StrategyDetermine IT NeedsMana"
+   },
+   {
+    "containment": 0.2327,
+    "left_doc": "dd179e8abfa4",
+    "right_doc": "604727ff2aee",
+    "left_text": "Attention!!! Pro Sports Daily will be down on Wednesday morning from 5:00am - 7:00am eastern time fo",
+    "right_text": "If this is your first visit, be sure to\ncheck out the FAQ by clicking the\nlink above. You may have t"
+   },
+   {
+    "containment": 0.2327,
+    "left_doc": "db9ea171aec1",
+    "right_doc": "604727ff2aee",
+    "left_text": "Attention!!! Pro Sports Daily will be down on Wednesday morning from 5:00am - 7:00am eastern time fo",
+    "right_text": "If this is your first visit, be sure to\ncheck out the FAQ by clicking the\nlink above. You may have t"
+   },
+   {
+    "containment": 0.2327,
+    "left_doc": "cb8988c1bf81",
+    "right_doc": "604727ff2aee",
+    "left_text": "If this is your first visit, be sure to\ncheck out the FAQ by clicking the\nlink above. You may have t",
+    "right_text": "If this is your first visit, be sure to\ncheck out the FAQ by clicking the\nlink above. You may have t"
+   },
+   {
+    "containment": 0.1865,
+    "left_doc": "fe41721ae3e1",
+    "right_doc": "06163b4f6280",
+    "left_text": "We noticed that you're using an unsupported browser. The TripAdvisor website may not display properl",
+    "right_text": "We noticed that you're using an unsupported browser. The TripAdvisor website may not display properl"
+   }
+  ]
+ },
+ "paired_without_hit_test_documents": {
+  "n_records": 994,
+  "n_documents": 497,
+  "B": 10000,
+  "seed": 42,
+  "sparse": false,
+  "auroc_single": {
+   "point": 0.7661016400212138,
+   "ci_lo": 0.7466120667667979,
+   "ci_hi": 0.7870242582254088
+  },
+  "auroc_shared": {
+   "point": 0.8252897667696318,
+   "ci_lo": 0.8060111170038339,
+   "ci_hi": 0.8449410750215579
+  },
+  "auroc_separate": {
+   "point": 0.8080272378739236,
+   "ci_lo": 0.7884607443453477,
+   "ci_hi": 0.8283270042791964
+  },
+  "shared_minus_separate": {
+   "point": 0.01726252889570823,
+   "ci_lo": 0.008161544721042533,
+   "ci_hi": 0.02657403171544353
+  },
+  "shared_minus_single": {
+   "point": 0.059188126748418,
+   "ci_lo": 0.044689869599893135,
+   "ci_hi": 0.07356847321352658
+  },
+  "separate_minus_single": {
+   "point": 0.04192559785270977,
+   "ci_lo": 0.027225121351853558,
+   "ci_hi": 0.056564841766899285
+  },
+  "test_documents_dropped": 3
+ }
+}

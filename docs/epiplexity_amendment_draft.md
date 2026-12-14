@@ -1,5 +1,7 @@
 # DRAFT amendment to PREREGISTRATION.md §6, §8 and §10 (#16): not applied, not frozen
 
+**Superseded (2026-12-08). Do not apply.** This was written before any run. The runs exist now: see `results/stage1/epiplexity.csv` and `PREREGISTRATION.md` §6 and §10. Kept as history.
+
 Status: draft for the Stage 1 owner's approval. Nothing here has been merged, and no 50M-token run, no area and no ρ exists.
 The only training runs so far are a 200-step natural/shuffled smoke pair (K=8, 800k tokens) used to check that the trainer and the
 `shuffle_tokens` flag run and to time the GPU; no area or ρ was computed from them.
