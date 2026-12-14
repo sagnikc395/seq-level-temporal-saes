@@ -1,0 +1,305 @@
+=== MULTITOKEN ENTITY V2: 300 RANDOM POSITIVES HAND-CHECK SAMPLE ===
+Format: n | label | entity_text | entity_len | context
+Context has ~80 chars before and 40 chars after, with entity in [[ ]].
+DO NOT JUDGE YOURSELF: For Deepesh to read and judge according to the pre-registered rubric.
+
+  1 | GPE     | Sepang                         | 2 | athir said the track's first-ever fatality would prompt a new look at safety.  "[[Sepang]] race organisers have to re-look at safe
+  2 | PERSON  | Rolands                        | 2 | es around ’92/’93 we had a studio in the loft with loads of gear like Junos and [[Rolands]]. The two guys who had the studio (you m
+  3 | ORG     | NAB                            | 2 | t a NAB introducer had referred the 24 borrowers under the loan applications to [[NAB]] when he knew that this was not true. Th
+  4 | ORG     | Bloomberg TV                   | 2 | even lower than that.  During an interview on Political Capital with Al Hunt on [[Bloomberg TV]] that will air this weekend, Preibus com
+  5 | PERSON  | Lexa                           | 2 |  delve deeper into the brewing story. With the sudden death of Ground Commander [[Lexa]] (Alycia Debnam-Carey), Clarke (Eliza Ta
+  6 | GPE     | Norway                         | 2 | oen. The garrison is organized as a battalion and its main job is to guard the  [[Norway]]–Russia border. It consists of the Train
+  7 | PRODUCT | Minecraft                      | 2 | o show my kids the demos of HoloLens, particularly as I was sure I saw a little [[Minecraft]] in there, a serious favorite of the und
+  8 | PERSON  | Casey                          | 2 |  and I am prepared to hold city government to the highest standards possible."  [[Casey]] served two four-year terms as councilma
+  9 | ORG     | NMB                            | 2 |  Mediation Board (NMB), a presidential appointment confirmed by the Senate. The [[NMB]] is an independent agency that performs 
+ 10 | ORG     | Mattel                         | 2 | Select award and the 2004 Teacher's Choice Award. In 2009, the game was sold to [[Mattel]].  Gameplay  The game is played on a squ
+ 11 | ORG     | NY Times                       | 2 | mes: Republicans Playing Politics with Secret Service Mistakes  1 Oct 2014  The [[NY Times]]’ Peter Baker posted a piece yesterday i
+ 12 | PERSON  | Aldo                           | 2 |  at 35 to establish a successful career as an operatic tenor. His older brother [[Aldo]] subsequently quit school to become an o
+ 13 | ORG     | Signum                         | 2 | arth Boro as Eddie  Momee Borah as Mina  Jishnu Kashyap as Pikoo  The film is a [[Signum]] and Metanormal production in associatio
+ 14 | GPE     | Lincoln City                   | 2 | d a new source for a great selection of good beer and a growler fill station in [[Lincoln City]]—at the Liquor Outlet on Highway 101 at 
+ 15 | PERSON  | Semin                          | 2 | hey took two years off in shock but regrouped to release an EP named after him, [[Semin]], which raised funds
+ 16 | ORG     | Irish Times                    | 2 |  a former columnist for The Sunday Times,The Herald, The Irish Catholic and The [[Irish Times]].  Education and early work Carey has a 
+ 17 | ORG     | ABC Company                    | 2 | ” said Pam Price, executive director of the ECI Regional Planning District. “If [[ABC Company]] wants to move to Indiana because of its
+ 18 | PERSON  | Hanake                         | 2 | y three miles) from Moyale in southern Ethiopia’s Oromia Region, happened while [[Hanake]] was away on an evangelistic trip. A nei
+ 19 | PERSON  | Schur                          | 2 |  of the paper  announcing the discovery of the Janko group J4.  showed that the [[Schur]] multiplier is in fact cyclic of order 1
+ 20 | LOC     | Black Sea                      | 2 | Empire (1865-1917)  The railway started in 1865 at the port town of Poti on the [[Black Sea]]. The railway reached Zestafoni in 1871 
+ 21 | ORG     | Belair                         | 2 |  Duggan was an attorney with the Washington law firm of Mullenholz, Brimsek and [[Belair]]. He has extensive experience in both th
+ 22 | PERSON  | Devane                         | 2 | on will be recorded once he pays a fine of €1,000 to Saint Vincent de Paul.  Mr [[Devane]] said he is sending a letter of complain
+ 23 | GPE     | Longridge                      | 2 | n a suspended jail term. Ronald Crooks, who gave his address as Wheatley Drive, [[Longridge]], near Preston, appeared before Preston 
+ 24 | PRODUCT | Minecraft                      | 2 | soft Hololens. A video showcasing the Microsoft Hololens shows the user playing [[Minecraft]] with the Microsoft Hololens in his livi
+ 25 | ORG     | CBS 2                          | 2 | case but worry the infected child may have exposed an unknown number of people, [[CBS 2]]’s Tracee Carrasco reported.  The health
+ 26 | PERSON  | Nick Grad                      | 2 |  are executive producing the show for Marvel TV.  Speaking on the announcement, [[Nick Grad]] stated, “Donald Glover is an incredibly
+ 27 | PRODUCT | D13                            | 2 | s not have an on-board camera, but it still makes for a fun practice drone. The [[D13]] is fitted with a Lithium polymer batter
+ 28 | PERSON  | Jack Black                     | 2 |  Make March Matter campaign, which has also been promoted by Kim Kardashian and [[Jack Black]]. During March (17), more than 100 local
+ 29 | ORG     | Hitler Youth                   | 2 | Alfons Heck  Alfons Heck (3 November 1928 – 12 April 2005) was a [[Hitler Youth]] member who eventually became a Hitler Y
+ 30 | GPE     | Augusta                        | 2 | e Prison from Wikipedia]  As a former federal prosecutor, and, currently, as an [[Augusta]], Georgia criminal defense lawyer, I hav
+ 31 | PERSON  | Vonn                           | 2 |  second year of operation, the world-class training venue helped propel Miller, [[Vonn]] and Ligety to Audi FIS Alpine
+ 32 | ORG     | CSN                            | 2 | their road game against the San Jose Earthquakes on Sunday night (9:30 p.m. CT, [[CSN]]) after their already-depleted ranks wer
+ 33 | ORG     | NISS                           | 2 | o Oslo in 1997, she enrolled at the «Norwegian Institute for Stage and Studio» ([[NISS]]).  Discography 2003: Glittercard (Jazzl
+ 34 | PERSON  | Leila                          | 2 |  Scud attack, and in the confusion the Silbergs' baby was switched with that of [[Leila]] and Said Al-Bezaaz (Areen Omari and Kha
+ 35 | GPE     | Tonga                          | 2 | as a winger or centre.  Biography  Early life Etu, short for Etuate was born in [[Tonga]] an island nation in the South Pacific. 
+ 36 | GPE     | Rhode Island                   | 2 | ew York. At the time of his appointment as governor, his legal residence was in [[Rhode Island]]. He died on February 20, 1977 in Abingt
+ 37 | GPE     | Marburg                        | 2 | al Society Building is a heritage-listed former shire hall at 73 Edmond Street, [[Marburg]], City of Ipswich, Queensland, Australia
+ 38 | GPE     | Marburg                        | 2 |  Divisional Board became the Walloon Shire Council.  In 1912 the council, whose [[Marburg]] office was considered beyond
+ 39 | PERSON  | Pam Price                      | 2 | partnership among the cities, the collaboration, makes a huge difference,” said [[Pam Price]], executive director of the ECI Regional
+ 40 | PERSON  | Sata                           | 2 | he 45% reported for Mwanawasa by a previous poll in August, and an increase for [[Sata]], who had been at 15%.  Former president
+ 41 | GPE     | Prussia                        | 2 | st cabinet order (Allerhöchste Kabinettsorder) of King Friedrich Wilhelm III of [[Prussia]] on 10 February 1817 requesting a select
+ 42 | PERSON  | Lambert                        | 2 | er, with her husband, political consultant Bob Penner. They have two children.  [[Lambert]]'s writing has appeared in many prominen
+ 43 | ORG     | ASU                            | 2 | f at least its conference destiny. A raucous crowd roared on the Sun Devils, as [[ASU]] looked to hand the Trojans their second
+ 44 | GPE     | Belize                         | 2 | Earl strengthened into an 85 mph (140 km/h) hurricane before making landfall on [[Belize]] on August 4. It weakened while moving a
+ 45 | ORG     | Qwest                          | 2 | ompany said.  The ratification vote on the new agreement, covering about 57% of [[Qwest]]'s employees, is expected by the end of 
+ 46 | LOC     | Central America                | 2 | anied minors have entered the United States this year, the majority coming from [[Central America]] and Mexico, according to The Washington
+ 47 | ORG     | AGU                            | 2 | ter is present beneath the south polar ice cap of Mars. Now, a new study in the [[AGU]] journal Geophysical Research Letters ar
+ 48 | ORG     | Supreme Court                  | 2 |  important issue of the upcoming election is the impending need to nominate new [[Supreme Court]] Justices. These nominations will solidi
+ 49 | FAC     | Main Street                    | 2 | ing to police, Carol Dunn, 64, of 28 Church St. in Honeoye, was driving west on [[Main Street]], and planning to turn left into a drive
+ 50 | ORG     | LA Times                       | 2 | morning. Dad Robbie Parker last night remembered 6-year-old Emilie, reports the [[LA Times]], the first parent to speak publicly of 
+ 51 | ORG     | Toronto Star                   | 2 |  University’s Tzeporah Berman.  Unfortunately, many news outlets, including the [[Toronto Star]] and Metro, ran articles suggesting that
+ 52 | ORG     | CMW                            | 2 | ts extensive experience in construction of subterranean structures and systems, [[CMW]] and Ditch Witch have been called, "The 
+ 53 | ORG     | Arizona State                  | 2 | off the bench, Halliday threw for 494 yards on 27-36 passing with 4 TDs against [[Arizona State]], setting a freshman record for single-g
+ 54 | ORG     | Radio 3                        | 2 | h Walker and Rob Cowan. A host of images, videos and features will be posted by [[Radio 3]] throughout the day.  The music played w
+ 55 | ORG     | Variety                        | 2 | r’s horror movie “The Fog” on Oct. 26 in its first-ever major restoration, (via [[Variety]])  “The Fog,” which has received a full 
+ 56 | FAC     | Ash Street                     | 2 | ia Wharf is located on the west side of North Harbor Drive, between the ends of [[Ash Street]] and Grape Street, south of San Diego In
+ 57 | ORG     | London University              | 2 | story of Falmouth (Redruth: Dyllansow Truran, 1981).  Whetter gained a PhD from [[London University]] and was director of the Roseland Instit
+ 58 | GPE     | Belleville                     | 2 | ille, Ontario  France  Belleville, Deux-Sèvres, in the Deux-Sèvres département  [[Belleville]], Meurthe-et-Moselle, in the Meurthe-et-
+ 59 | GPE     | Beirut                         | 3 | left deaf in one ear and blind in one eye, when a bomb exploded in his hands in [[Beirut]], Lebanon, in 1972. The assassination at
+ 60 | ORG     | McMaster University            | 3 | iversity of British Columbia, and her M.A. in 1972 and Ph.D. in 1977, both from [[McMaster University]].  She lectured for several years at Car
+ 61 | GPE     | Manch Angeles                  | 3 | ver there have been talks about bringing the commuter rail up to Manch Vegas(or [[Manch Angeles]]) but nothing has happened yet except fo
+ 62 | ORG     | Washington Nationals           | 3 |  Player Draft. On July 31, 2010, he was traded, along with Ryan Tatusko, to the [[Washington Nationals]] in exchange for Cristian Guzmán.  In 20
+ 63 | GPE     | Ramallah                       | 3 | s detain a Palestinian demonstrator during a protest near the West Bank city of [[Ramallah]] on June 5, 2014. PressTV | Mon Jul 21, 
+ 64 | PERSON  | John Devane                    | 3 | to complain to DPP  Reporter:  Anne Sheridan  9 Oct 2012  0  LIMERICK solicitor [[John Devane]] has said he is writing to the Director 
+ 65 | PERSON  | Will Keane                     | 3 | uld face competition from Rangers and Celtic. (Bristol Live)  Hull City striker [[Will Keane]] is reportedly keen to leave parent club
+ 66 | PERSON  | Ralph Macchio                  | 3 | riter Denny O'Neil preparing to leave the series, long-running Daredevil editor [[Ralph Macchio]] called up Frank Miller and asked if he 
+ 67 | PERSON  | William Shu                    | 3 |  the Department for Business, Energy & Industrial Strategy, with the firm's CEO [[William Shu]] apologising and offering drivers the ch
+ 68 | GPE     | Gothenburg                     | 3 | anta's vocals afterward.  In the summer of 2005, Norther used Studio Fredman in [[Gothenburg]]
+ 69 | PERSON  | Googlers                       | 3 |  jet, each on his own yacht/set of yachts, smoke cigars, and put up pictures of [[Googlers]] with little snippets like "was a GM at 
+ 70 | ORG     | Moscow State University        | 3 | xpert RFBR, takes part in the work of the Open Systems Committee RAS.  Works at [[Moscow State University]] (since 1973). Head of the Laboratory of
+ 71 | PERSON  | Beto Lopez                     | 3 | g Dog and featured Mike Biddle from MBA Polymers, Mikhail David from Interface, [[Beto Lopez]] from IDEO and myself. We discussed some
+ 72 | ORG     | AGCOM                          | 3 | uture of the country,” Enel’s head of Italy Carlo Tamburi said in the letter to [[AGCOM]], which Reuters saw on Monday.  Enel sai
+ 73 | ORG     | PopMatters                     | 3 | " which The Denver Post describes as a marijuana story with "a fresh angle" and [[PopMatters]] describes as "an age-old cautionary tal
+ 74 | PERSON  | Gaby Cruz                      | 3 | to second, Ward broke for home and slid in safely. Two batters later, sophomore [[Gaby Cruz]] (Miami, Fla.) hit a two-strike RBI sing
+ 75 | PERSON  | Laura Miti                     | 3 | while, Bristow has refuted...  Alliance for Community Action executive director [[Laura Miti]] says the PF government should lose Pres
+ 76 | LOC     | Apa River                      | 3 | along the Pilcomayo River to the west; the border with Brazil over the mouth of [[Apa River]] to the south-east; is the border with B
+ 77 | GPE     | Ethiopia                       | 3 | d women in six cities – in Recife (Brazil), Phnom Penh (Cambodia), Addis Ababa ([[Ethiopia]]), Mombasa (Kenya), Monrovia (Liberia) a
+ 78 | PERSON  | Deborah Wye                    | 3 | se Bourgeois : an unfolding portrait : prints, books, and the creative process, [[Deborah Wye]] ; foreword by Glenn D. Lowry represents
+ 79 | ORG     | Mobile News Team               | 3 | orthern Ireland before joining the Ministry of Defence and setting up the first [[Mobile News Team]] which was to oversee the transitional p
+ 80 | GPE     | Vestby                         | 3 | l & Knowlton, and in 2007 he was elected to the municipal council of his native [[Vestby]]. In October 2007 he was appointed State
+ 81 | PERSON  | Heath Streak                   | 3 | he regime itself. Recent events surrounding the national team and it\'s Captain [[Heath Streak]] have illustrated this. For someone else
+ 82 | ORG     | Canadian Cancer Society        | 3 | In my opinion it was a great success!  The final total was 1045$ raised for the [[Canadian Cancer Society]]. I'll be sending off all the checks and
+ 83 | ORG     | Government of Saskatchewan     | 3 |  has an exclusive agreement to provide registry and information services to the [[Government of Saskatchewan]]. Under this agreement, ISC is responsib
+ 84 | PERSON  | Larry Underhill                | 3 | ory. To my surprise, they chose one of my photos for the cover.  Cover Photo by [[Larry Underhill]]  The Gamble House is a craftsman-style 
+ 85 | GPE     | City of Plymouth               | 3 |  worked at Wells Fargo Bank, N.A. in Minneapolis, and was a firefighter for the [[City of Plymouth]], Minnesota Fire Department. In 2006, De
+ 86 | PERSON  | Mark Peranson                  | 3 |  and in the case of La France, additional research only confirmed my suspicion. [[Mark Peranson]]'s highly illuminating interview with Bo
+ 87 | ORG     | Agricultural Research Service  | 3 | een implemented in Maryland before, and it represents a partnership between the [[Agricultural Research Service]] (ARS), Howard County Department of Recr
+ 88 | ORG     | ASEAN                          | 3 | ury, the state is member in some planetary trade organisation include the APEC, [[ASEAN]] and WTO.  The Philippine have opened th
+ 89 | PERSON  | Pavazham                       | 3 |  liking towards each other. Ponnambalam is the local baddie who tries to molest [[Pavazham]] when she is alone. However, Muthu comes
+ 90 | PERSON  | Wasserman                      | 3 |  “Maybe I need to marry him?” she wondered.  As she took her seat on the train, [[Wasserman]] was so engrossed in the conversation th
+ 91 | PERSON  | Harkin                         | 3 | t of 2009,” nearly doubles the LSC budget from $390 million to $750 million. If [[Harkin]]’s bill is enacted, thousands of legal s
+ 92 | GPE     | Zambia                         | 3 | Welcome, benevolent viewers, to another edition of Good People, Good Works. [[Zambia]], located in Southern Africa, is home to
+ 93 | ORG     | Bradfield College              | 3 |  who writes a daily parliamentary sketch.  Education  Macintyre was educated at [[Bradfield College]] and Christ Church, Oxford, and obtained
+ 94 | PERSON  | Avery Johnson                  | 3 | onship banners you see. That's right: one.  True, it's disconcerting that coach [[Avery Johnson]] says his team "never left the hotel" fo
+ 95 | GPE     | Dresden                        | 3 | rince of Saxony  John of Saxony (24 August 1498 in Dresden – 11 January 1537 in [[Dresden]]), also known as "John the Younger" or "
+ 96 | PERSON  | Clowney                        | 3 |  selection as a senior. He lettered four seasons as a receiver and safety for.  [[Clowney]] was named to the All-Palm Beach County 
+ 97 | PERSON  | Klopp                          | 3 | he sidelines can be clearly heard on the pitch.  Clyne is the closest player to [[Klopp]] for half of every match and says he can
+ 98 | ORG     | HydroSpace Engineering         | 3 | ed in several dive computers, particularly those made by Suunto, Aqwary, Mares, [[HydroSpace Engineering]], and Underwater Technologies Center. It
+ 99 | GPE     | Monclova                       | 3 | F. McKinney. The next year he also made deals with the provincial government in [[Monclova]] for a bank charter and for large tracts
+100 | ORG     | New York Jets                  | 3 | a Tech.  Clowney spent the bulk of his four year NFL career as a player for the [[New York Jets]].  Early years  Clowney attended Atlanti
+101 | GPE     | Freiberg                       | 3 | ychoanalyst.  Freud was born to Galician Jewish parents in the Moravian town of [[Freiberg]], in the Austrian Empire. He qualified a
+102 | PERSON  | Richard Tauber                 | 3 | ow. In 1958/59 he played Jacob Bray in a successful revival of 'Old Chelsea' by [[Richard Tauber]], along with Vanessa Lee and Peter Grave
+103 | PERSON  | Mark Cousins                   | 3 | apters of the film - Kenny Glenaan, Douglas Gordon, Nick Higgins, Irvine Welsh, [[Mark Cousins]], Sana Bilgrami, Alice Nelson, Tilda Swi
+104 | PERSON  | Ann Griffiths                  | 3 | er who had been ordained only the month before. Ruth worked for the hymn-writer [[Ann Griffiths]] at Dolwar Fach. Hughes began writing in
+105 | PERSON  | Ali Edell                      | 3 | Colgate is 0-2-0 with both losses against Hockey East programs.  With Colgate's [[Ali Edell]] and Laura Jansen as well as UNH's Jenni
+106 | PERSON  | Lady Dedlock                   | 3 | r roles as Dana Scully from The X-Files, Lily Bart from The House of Mirth, and [[Lady Dedlock]] from Bleak House.  2006Broadcasting Pre
+107 | PERSON  | Shilkov                        | 3 | favourites at the 1954 European Allround Championships that followed. But while [[Shilkov]] became European Champion
+108 | GPE     | West Palm Beach                | 3 | its on display through June 9 at the Norton Museum of Art (nortonmuseum.org) in [[West Palm Beach]]. Now, there's an...  Whether a pianist,
+109 | ORG     | New York Times                 | 3 |  known as “blood minerals”), and gold. Earlier this year, Bleasdale, along with [[New York Times]] reporter Jeffrey Gettleman, went back t
+110 | ORG     | Carrefour                      | 3 | man, and former chairman and chief executive of Marks & Spencer and chairman of [[Carrefour]].  Early life He was born in Halen, in t
+111 | FAC     | San Pablo Avenue               | 3 | , Berkeley, Oakland Transit Study — focuses on transit in neighborhoods west of [[San Pablo Avenue]] in Berkeley and Emeryville, and west of
+112 | ORG     | National Park Service          | 3 | e, which faces north toward lower Manhattan, contains fortifications run by the [[National Park Service]] and a landmarked historic district of o
+113 | PERSON  | Snoopy                         | 3 | love of the Peanuts gang. Young and old alike love all things Peanuts- but when [[Snoopy]] becomes The Flying Ace, something magic
+114 | PERSON  | Bernard Langer                 | 4 | ame Langer include:  Academics and scientists Alois Langer, biomedical engineer [[Bernard Langer]] (surgeon), surgeon Ellen Langer, profes
+115 | PERSON  | Canvass White                  | 4 | ained a job earning $10 a month paddling a skiff ferry across the Hudson River. [[Canvass White]], an engineer and inventor, frequently r
+116 | PERSON  | Robert Spurr                   | 4 | ton Rovers' stadium on Tuesday 17 September 1974.  County Cup Final appearances [[Robert Spurr]] played  in Castleford's 17–7 victory ov
+117 | ORG     | Business and Information Technology | 4 | rs a wide range of undergraduate and graduate programs through its faculties of [[Business and Information Technology]]; Education; Energy Systems and Nuclear 
+118 | LOC     | Mountain of Pelion             | 4 | iron, a centaur (half man, half horse) who hides him away and raises him on the [[Mountain of Pelion]].  When Jason turns 20, he journeys to s
+119 | GPE     | Farragut                       | 4 | nd manufacturer of automated license plate recognition (LPR) equipment based in [[Farragut]], Tennessee, founded in approximately 19
+120 | ORG     | Lodenek Press                  | 4 | lege (Padstow: Tabb House, 1988), Cornwall in the Seventeenth Century (Padstow: [[Lodenek Press]], 1974) and The History of Falmouth (Red
+121 | PERSON  | Conrad Ramstedt                | 4 | loric stenosis was in 1888 with surgery management first carried out in 1912 by [[Conrad Ramstedt]]. Before surgical treatment most babies 
+122 | PERSON  | Ed Sheeran                     | 4 | k out these dancers with their brilliant chorography jamming to Shape of You by [[Ed Sheeran]]. Ed Sheeran Shape of You Dance Cover...
+123 | PERSON  | Hugo Winterhalter              | 4 |  for her 1966 album Patti Page's Greatest Hits  The version by Dinah Shore with [[Hugo Winterhalter]]'s orchestra and chorus was recorded on 
+124 | PERSON  | Hichilema                      | 4 | increase for Sata, who had been at 15%.  Former president Kenneth Kaunda backed [[Hichilema]] and expressed disapproval for Sata. For
+125 | ORG     | United Reformed Church         | 4 |  Protestante de France, my employer, nor of the churches I'm a minister of, the [[United Reformed Church]] and the Eglise Réformée de France.  In 
+126 | PERSON  | Josh Berkus                    | 4 | ape_string() C API function.  This vulnerability was discovered and reported by [[Josh Berkus]] <josh@postgresql.org> and Tom Lane <tgl
+127 | PERSON  | Shawn Vergara                  | 4 | ctively closing it down for good. But the Transfer, under fab and canny manager [[Shawn Vergara]], has become ground zero for nonpretenti
+128 | PERSON  | Strauss Zelnick                | 4 | all of Duty: Black Ops 215 days to accomplish, which was a record at the time.  [[Strauss Zelnick]], Chairman and CEO of Take-Two, said:  A
+129 | PERSON  | Fysekis                        | 4 | nnis Fysekis (born 10 October 1985) is a former Greek footballer.  Club career  [[Fysekis]] has been playing in the lower divisions
+130 | FAC     | Statue of Liberty              | 4 | es of public space that’s truly public, including ball fields with views of the [[Statue of Liberty]] and man-made hills and d
+131 | PERSON  | Brandon Hagy                   | 4 | to an NCAA Regional you know you're going to have a dogfight, and here we go."  [[Brandon Hagy]] (73-72--145) and Joel Stalter (74-71--1
+132 | PERSON  | Dahlia Black                   | 4 | y in the tournament to crown the first Maiden of Chaos Champion after defeating [[Dahlia Black]] in the quarterfinals and was eliminated
+133 | ORG     | Children's Book Trust          | 4 | i and Amma Pyari Amma, A Day in the Life of Maya of Mohenjo-Daro,  published by [[Children's Book Trust]], Very busy ants (wordless classic) publ
+134 | PERSON  | Calum Butcher                  | 4 | 020-21 Championship season with Leicester and do a lot of complaining about one [[Calum Butcher]], my new enemy at Leicester that needs t
+135 | PERSON  | Peggy Jones                    | 4 | ><br/></strong></td><td><strong><br/></strong> <table border="0"><tbody><tr><td>[[Peggy Jones]], one of the leading REALTORS in sales o
+136 | PERSON  | Bertrand Planes                | 4 | ow. There will also be 6 special guests: Semyon Faibisovich, William Kentridge, [[Bertrand Planes]], Jannis Kunellis, Irina Nakhova, as wel
+137 | GPE     | Botswana                       | 4 | ent Studies, 1977). He was an Overseas Development Institute Nuffield Fellow in [[Botswana]] between 1972 and 1974, and joined Her M
+138 | PERSON  | Tetsuya                        | 4 | il I taught myself to relax about it and learn fishy by fishy!  Today I watched [[Tetsuya]] prepare the homestyle version of his mo
+139 | PERSON  | Johann Baptist Strauss         | 4 | Johann Strauss I  Johann Strauss I (; also [[Johann Baptist Strauss]], Johann Strauss Sr., the Elder, the Fat
+140 | ORG     | Metropolitan Brick Company     | 4 | tralian Gas Company, the South Australian Brewing Company, John Hill & Co., the [[Metropolitan Brick Company]], Glenelg Railw
+141 | PRODUCT | Andriod 8                      | 4 | call the new Android version Oreo. Initially, the Operating system was known as [[Andriod 8]] but Google revealed on Monday, the fina
+142 | PERSON  | Skvernelis                     | 4 |  resign on inauguration day. He did not say why he had postponed his decision.  [[Skvernelis]] came third in the first ballot with the
+143 | GPE     | Namibia                        | 4 | ich has taken better care of its newest settlers, they are perpetually behind.  [[Namibia]]’s former (Apartheid era) township, Katu
+144 | ORG     | Queen’s University             | 4 | s a lecturer and then Assistant Professor (between 1955 and 1958) in Biology at [[Queen’s University]].  Other positions he held included:  Fe
+145 | PERSON  | Skvernelis                     | 4 | ters. After failing to advance beyond the first round in the presidential vote, [[Skvernelis]] had initially pledged to resign on inau
+146 | PERSON  | Alexander Skouras              | 4 |  120 prominent guests and award winners.  Atlas Network recently caught up with [[Alexander Skouras]], its former director of external relati
+147 | ORG     | Los Angeles Conservancy        | 4 |   There are many HPOZ (Historic Preservation Overlay Zones) in Los Angeles. The [[Los Angeles Conservancy]]'s description: "An HPOZ is a City-desig
+148 | ORG     | Standard Liège                 | 4 | left the club in 1998 and joined Belgian side Standard Liège.  Runje played for [[Standard Liège]] until 2001, being named Belgian Goalkee
+149 | PERSON  | Vincent Monteparte             | 4 | cepted the award during a visit to Boeing’s Bristol office in early December by [[Vincent Monteparte]], President & CEO of Miro Technologies. 
+150 | ORG     | Algood Food Company            | 4 | tly produced by the company at other facilities but not in Buckner.  Competitor [[Algood Food Company]] has a peanut butter plant in Louisville
+151 | ORG     | St. Vincent Health             | 4 | nt of health care management for Anthem Blue Cross and Blue Shield in Indiana. "[[St. Vincent Health]] has long been a valued partner, and we'
+152 | ORG     | Maryland Army National Guard   | 4 |  Officer through Officer Candidate School.  She has served in many roles in the [[Maryland Army National Guard]] and Active Guard Reserve where she held
+153 | PERSON  | Mikael Granlund                | 4 | s a horrific neutral zone turnover led to a give-and-go between Zach Parise and [[Mikael Granlund]] that resulted in an easy tap-in goal fo
+154 | PERSON  | Douglas Spinks                 | 4 | rk, has been found structurally sound and work to reinstate it is now planned.  [[Douglas Spinks]], the council’s deputy chief executive, 
+155 | ORG     | GarciniaExtra                  | 4 | mbogiaExtra from GarciniaExtra will certainly ship worldwide, according the the [[GarciniaExtra]] main website delivery information, so i
+156 | PERSON  | Shelley Duvall                 | 4 | en by Jules Feiffer and stars stars Robin Williams as Popeye the Sailor Man and [[Shelley Duvall]] as Olive Oyl. Its story follows Popeye'
+157 | PERSON  | Jamil Mukulu                   | 4 |  amended the charge sheet of former Allied Democratic Forces (ADF) rebel leader [[Jamil Mukulu]]. According to the amended charge sheet,
+158 | PERSON  | Thelma Harper                  | 4 | s of becoming a writer and has to leave that day. In the meantime, their mother [[Thelma Harper]] is frantic about Phillip going so spont
+159 | PERSON  | Marie Chouinard                | 4 | ith Snakeskins, his best show in years.Henri Michaux: Mouvements + Gymnopédies, [[Marie Chouinard]] (Danse Danse) October 31-November 2 Bec
+160 | GPE     | Kathmandu                      | 4 | nh (Cambodia), Addis Ababa (Ethiopia), Mombasa (Kenya), Monrovia (Liberia) and ([[Kathmandu]]) Nepal – who spoke of the daily threats
+161 | PERSON  | Boris Nemtsov                  | 4 | ied agent of their country’s security forces went to the grassroots memorial to [[Boris Nemtsov]] in downtown Moscow the other day and br
+162 | ORG     | Rutherglen                     | 4 | Campbells Wines  At Campbells visitors can enjoy the distinctive wines of [[Rutherglen]] resulting from five generations of trad
+163 | PERSON  | André Boillot                  | 4 | srupted his career but claimed the life of his brother in 1916.  After the war, [[André Boillot]] returned to racing as part of the Peuge
+164 | ORG     | Vibrant Music                  | 4 | ction (a subsidiary of Basic Channel), Resopal Schallware, Echocord. He created [[Vibrant Music]] in 1999, releasing his own music, but a
+165 | PERSON  | Robert Downey Jr               | 4 | r action and external scenes without incident. Mit Tom Holland, Michael Keaton, [[Robert Downey Jr]]. Andere Tests Ultimativer Fast and the 
+166 | PERSON  | João Bosco                     | 4 | one player Nils Landgren shows his romantic side. Among others with Joe Sample, [[João Bosco]], Richard Galliano, Michael Wollny, Lars
+167 | ORG     | Sin City Presents              | 4 | ” Magazine delivers the back-beat of Las Vegas! There's something for everyone! [[Sin City Presents]], your brand, your event, your cause... 
+168 | ORG     | AFC Mentoring                  | 4 |  was then called Adoption & Foster Care (AFC) Mentoring.  In early spring 2002, [[AFC Mentoring]] made its first mentor-mentee “match.” A
+169 | GPE     | Desnethé                       | 4 | (born 1968) is a Canadian politician who was elected to represent the riding of [[Desnethé]]—Missinippi—Churchill River in the House
+170 | PERSON  | Rafael Sabatini                | 4 | depicted in the original novel and subsequent collections of stories written by [[Rafael Sabatini]], Fortunes was produced by Columbia Pict
+171 | PERSON  | Jimi Hendrix                   | 4 | Product Description  Band of Gypsys Composed by Jimi Hendrix. Arranged by [[Jimi Hendrix]]. Performed by Jimi Hendrix. For Guitar 
+172 | GPE     | Mission Viejo                  | 4 | t likely call me a whiner and tell me to get over it.  The thing is…. I live in [[Mission Viejo]], California. The Bubble!  I have not ch
+173 | ORG     | Hilltop Middle School          | 4 | ovember 10, 2016 WellSpring hosted its Town Hall “A Message of Hope.” Hosted at [[Hilltop Middle School]], WellSpring debuted the first regional 
+174 | ORG     | Grupo Niche                    | 4 | tin stars Bad Bunny, Ozuna, Lali Esposito, Prince Royce, Willie Colòn, Piso 21, [[Grupo Niche]], Daniela Mercury, Havana D’Primera.  TI
+175 | ORG     | Uppsala University             | 4 | n Universelle in Paris. When it was returned to Sweden, the stone was raised at [[Uppsala University]]. 
+176 | PERSON  | Joseph Kabila                  | 4 |  were killed.  On 18 April 2012 he was appointed as Prime Minister by President [[Joseph Kabila]].  He visited Beni after the massacre th
+177 | PERSON  | Mary Coleridge                 | 4 | aurice Maeterlinck  "The Blue Bird" (fairy tale), by Madame d'Aulnoy  A poem by [[Mary Coleridge]] set to music by Charles Villiers Stanfo
+178 | ORG     | Penn State University          | 4 | our article  "The current version of the wellness initiative rolled out by PSU [[[Penn State University]]] with Highmark Blueshield, WebMD and IC
+179 | ORG     | German Historical Diving Society | 5 | You are here  Sinn Dive Watches  Last year, the [[German Historical Diving Society]] held its ninth annual meeting in Neusta
+180 | PERSON  | Harold R. Musiker              | 5 | and Early History of the Rhode Island Psychological Association (1953-1969)  by [[Harold R. Musiker]] And Peter F. Merenda  In 1953, Harold M
+181 | PERSON  | Peter Sasieni                  | 5 | l is projected to be in ovarian cancer, with death rates dropping by 43%.  Prof [[Peter Sasieni]], from Queen Mary, University of London,
+182 | PERSON  | Martin Nesirky                 | 5 | st September 2010 and called for an end to violence in Kashmir. UN spokesman Mr [[Martin Nesirky]] in New York stated, “The Secretary-Gene
+183 | LOC     | Yucatán Peninsula              | 5 | fore making landfall on Belize on August 4. It weakened while moving across the [[Yucatán Peninsula]], but reintensified in the Bay of Campec
+184 | PERSON  | Stoney LaRue                   | 5 | cial guests on the tour included Justin Moore, Eli Young Band, Jack Ingram, and [[Stoney LaRue]].  Singles The first single from the alb
+185 | PERSON  | Arun Jaitley                   | 5 | new “Fugitive Economic Offenders Bill, 2017”.  In his 2017-18, finance minister [[Arun Jaitley]] had said that the government is conside
+186 | ORG     | Kansas City Barons             | 5 | ot going to lv? If not look forward to meeting you next season.  Winter Worlds: [[Kansas City Barons]] 50+ team update - I received a call fro
+187 | PERSON  | Francisco Cervelli             | 5 | ian national team. He was acquired by the Pirates in November 2014.  Early life [[Francisco Cervelli]] was born in Valencia, Venezuela, to an 
+188 | ORG     | Christ Church Grammar School   | 5 | ho made the feature films Red Dog and  Ned Kelly.  Career After graduating from [[Christ Church Grammar School]], Nelson Woss attended the University of
+189 | PERSON  | Avon Barksdale                 | 5 |  and De'Londa. Even after the organization is shattered by the incarceration of [[Avon Barksdale]], his sister Brianna Barksdale continues
+190 | PERSON  | Kalyan Parbat                  | 5 | d data technology like 4G-LTE that requires harmonised or ‘continuous’ airwaves.[[Kalyan Parbat]] | ET Bureau | Updated: January 26, 2016
+191 | ORG     | Office of Public Registry Administration | 5 | nment of Saskatchewan manages the contractual relationship with ISC through the [[Office of Public Registry Administration]] at the Ministry of Justice. This Office
+192 | PERSON  | Farhan Akhtar                  | 5 | on Blue in Mumbai to mark the occasion of Earth Day, announcing Bollywood actor [[Farhan Akhtar]] as brand ambassador for the cause.  Nat
+193 | PERSON  | Glenn D. Lowry                 | 5 | g portrait : prints, books, and the creative process, Deborah Wye ; foreword by [[Glenn D. Lowry]] represents a specific, individual, mate
+194 | ORG     | Gabonese Democratic Party      | 5 | October 2009.  In the December 2011 parliamentary election, in which the ruling [[Gabonese Democratic Party]] (PDG) won an overwhelming majority of s
+195 | PERSON  | Carole Prieur                  | 5 | E D’OR (LIVE), is the one that has had the biggest impact on me since performer [[Carole Prieur]] first translated Henri Michaux’s drawin
+196 | ORG     | Prussian Army March Collection | 5 | schsammlung  The Armeemarschsammlung (Army March Collection), also known as the [[Prussian Army March Collection]] (Preußische Armeemarschsammlung) refers
+197 | PERSON  | Mike Huckabee                  | 5 | cancellation of its No. 3 hit show “Last Man Standing,” former Gov. of Arkansas [[Mike Huckabee]] has said he suspects that a “liberal so
+198 | PERSON  | Gaten Matarazzo                | 5 | cast in place. From the loyal Mike, Dustin and Lucas - played by Finn Wolfhard, [[Gaten Matarazzo]] and Caleb McLaughlin, respectively - to
+199 | ORG     | Al-Wehda                       | 5 | d made 34 league appearances scoring 3 goals. At the end of the 2016–17 season, [[Al-Wehda]] were relegated back to the First Divisi
+200 | PERSON  | Rob Kardashian                 | 5 | iving birth.  The 28-year-old reality star is expecting a baby girl with fiance [[Rob Kardashian]] and admitted she feels "more educated" 
+201 | PERSON  | Franz Borgias Strauss          | 5 |  and work  Strauss was born in Leopoldstadt (now in Vienna). Strauss's parents, [[Franz Borgias Strauss]] (October 10, 1764 – April 5, 1816) and 
+202 | ORG     | King’s College London          | 5 | though focused on British-Saudi economic and political relations, the report by [[King’s College London]] and the Oxford Research Group calls int
+203 | PERSON  | J. Keith Joung                 | 5 | rvard's David Liu  and George Church and patents from Partners Healthcare-MGH's [[J. Keith Joung]]. These four were co-founders and scient
+204 | ORG     | International Psychoanalytic Association | 5 |  of the Internationaler Psychoanalytischer Verlag (1921-1930), president of the [[International Psychoanalytic Association]] (1927-1933), founder and president of t
+205 | GPE     | Evenkiysky District            | 5 | Poligus  Poligus () is a rural locality in [[Evenkiysky District]] of Krasnoyarsk Krai, Russia, located on
+206 | GPE     | Wimborne Minster               | 5 | Tivoli Theatre (Wimborne Minster)  The Tivoli Theatre in [[Wimborne Minster]], Dorset, England, was built in 1936 as 
+207 | ORG     | Endymion Films Inc             | 5 | iversal Pictures.  In 2000, Woss set up his own independent production company, [[Endymion Films Inc]], and executive produced the feature fil
+208 | ORG     | City-County Health District    | 5 | spread just like a prairie fire,” Vicki Voldal Rosenau, tobacco coordinator for [[City-County Health District]] and supporter of the measure said.  Pet
+209 | ORG     | Gulbenkian Foundation          | 5 | a University, he decided to become a singer and received a scholarship from the [[Gulbenkian Foundation]] to further his studies in Madrid, Paris
+210 | FAC     | Fanshawe Park Road             | 5 | al shopping mall located in London, Ontario, Canada, at the southeast corner of [[Fanshawe Park Road]] and Richmond Street. The mall contains 
+211 | PERSON  | Hanfstaegl                     | 5 | er's Mein Kampf, and the NSDAP's official newspaper, the Völkischer Beobachter. [[Hanfstaegl]] was removed from Hitler's staff in 1933
+212 | ORG     | Lighting Design Innovations    | 5 | he City installed new white LED lighting.  The lighting design was completed by [[Lighting Design Innovations]] (LDI) which was founded by the partners
+213 | PERSON  | Hanfstaengel                   | 5 | 0s and early 1930s. After participating in the failed Beer Hall Putsch in 1923, [[Hanfstaengel]] briefly fled to Austria, while Hitler, 
+214 | PERSON  | Kish Mauve                     | 5 | n their manager's label, Lover Records, produced by Jim Eliot of electropop duo [[Kish Mauve]]; Vanier entered into writing partnershi
+215 | PERSON  | Katherine Heerbrandt           | 5 | 50 Shades of Stupid!  50 Shades of Stupid!  Yesterday, [[Katherine Heerbrandt]] had Billy on her AM1450 radio program. 
+216 | PERSON  | Vladimir Sukhomlin             | 5 | ed more than 80 research papers and 13 monographs.  References  External links  [[Vladimir Sukhomlin]] on the
+217 | PERSON  | Carl Zuckmayer                 | 5 | er, conductor and pianist. He was the older brother of the famous German writer [[Carl Zuckmayer]] (1896–1977).  Family and Youth  He was 
+218 | ORG     | Walloon Shire Council          | 5 | nd then at premises in Marburg. In 1903 the Walloon Divisional Board became the [[Walloon Shire Council]].  In 1912 the council, whose Marburg of
+219 | ORG     | St. Peter's College            | 5 | l-estate firm of Green & Co. on King William Street in 1848. He was educated at [[St. Peter's College]], and at Brighton, England. He joined hi
+220 | ORG     | Communist Party of China       | 5 | d Chinese characters and Traditional Chinese characters, and have been read as "[[Communist Party of China]]" (), or alternatively as "Communist Par
+221 | PERSON  | Warren Schlichting             | 5 | rks but feel like the other three middling cable networks are just a tax," said [[Warren Schlichting]], Dish executive vice president of marke
+222 | ORG     | Omidyar Network                | 5 | the world, is ramping up amid the financial turmoil.  As part of the expansion, [[Omidyar Network]] said today that it has added six new hi
+223 | PERSON  | Pejačević                      | 5 | emplar came to Našice and built a church. The town was a feudal property of the [[Pejačević]] family until 1945. It was conquered by 
+224 | ORG     | Sin” City Presents             | 5 | , your cause... Sin City Presents... YOU! Entertainment, Business & Community! “[[Sin” City Presents]]” brings you news from the back-beat of 
+225 | FAC     | Aquila Private Game Reserve    | 5 |  Twilightfootball.com (in white) took on streetfootballworld (in orange) at the [[Aquila Private Game Reserve]] in South Africa. The match began at a f
+226 | GPE     | People's Republic of China     | 5 | ic Participants. She represented Serbia at the 2008 Summer Olympics in Beijing, [[People's Republic of China]], as she gained qualification for two di
+227 | PERSON  | Ha Jae-young                   | 5 |  the group’s skeleton in 2012 – guitarist and songwriter Kim Byung-kyu, bassist [[Ha Jae-young]], and drummer Kang Se-min – before they 
+228 | PERSON  | Ross Kirchgasser               | 5 | sity Charles Widger School of LawClick here to view the article.  Third place – [[Ross Kirchgasser]], Drexel University, Kline School of Law
+229 | PERSON  | Kenneth Rowntree               | 5 | ding Britain, as this project came to be known, covered a total of 36 counties. [[Kenneth Rowntree]] concentrated on capturing the essential
+230 | PERSON  | Stanislas Dubois               | 5 | a sequel of L'honorable Stanislas, agent secret from 1963.  Cast   Jean Marais: [[Stanislas Dubois]], the secret agent, writer  Nadja Tiller
+231 | ORG     | Willowbrook Interiors          | 5 | English would butcher a complete family members only for the scalps.across from [[Willowbrook Interiors]] called "a three  Start off eating the m
+232 | ORG     | Virginia Commonwealth University Health System | 5 | VCU plans to build freestanding children’s hospital  The [[Virginia Commonwealth University Health System]] plans to build a free-standing children
+233 | ORG     | Social Science and Humanities  | 5 | Nuclear Science; Engineering and Applied Science; Health Sciences; Science; and [[Social Science and Humanities]].  Are
+234 | ORG     | Fulfillment Fund               | 5 | edible obstacles to pursue a higher education which started by working with the [[Fulfillment Fund]] and then enrolling in a community colle
+235 | LOC     | Asia-Oceania                   | 5 | ly the top fencer from each country): the top 2 fencers from each of Europe and [[Asia-Oceania]], and the top 1
+236 | PERSON  | Dominick Chippie               | 5 | is great," a sentiment echoed by her daughter, Marie Chippie, and her grandson, [[Dominick Chippie]], who serves as the restaurant's general
+237 | GPE     | Bteghrine                      | 5 | te in the region.  Early life and education Murr was born on 30 January 1962 in [[Bteghrine]]. He is the son of former deputy prime m
+238 | PERSON  | Anthony Bledsoe                | 5 | rench and Indian War and the American Revolutionary War.  Biography  Early life [[Anthony Bledsoe]] was born in 1733 in Culpeper County, Vi
+239 | ORG     | Al-Wehda                       | 5 | team to the first team. Belal spent 1 season with the first team before joining [[Al-Wehda]] in the summer of 2014. Belal helped Al-
+240 | PERSON  | Zus Bielski                    | 5 | ual Pauline and Philip Piaker Memorial Lecture.  Zvi Bielski, 57, is the son of [[Zus Bielski]] and nephew of Tuvia and Asael. The thre
+241 | PERSON  | Peter Pomerantsev              | 5 | Propaganda' series, the Legatum Institute hosted a panel discussion, chaired by [[Peter Pomerantsev]], to launch a collection of papers that 
+242 | PERSON  | Hilly Michaels                 | 5 | released on Warner Bros. Records in 1980.  Track listing All tracks composed by [[Hilly Michaels]] and Kip Saginor except as indicated  Pe
+243 | ORG     | Vigilance Bureau               | 5 | state after a thorough Vigilance Enquiry.  Disclosing this here spokesperson of [[Vigilance Bureau]]
+244 | PERSON  | Jacob Weisberg                 | 5 | rning America” and the online magazine Slate, according to the New York Times.  [[Jacob Weisberg]], editor-in-chief of the Slate Group, sa
+245 | PERSON  | Moise Katumbi                  | 5 | at Kinshasa airport from Belgium...  Multimillionaire and political heavyweight [[Moise Katumbi]] on Monday said he had sought permission
+246 | ORG     | Comerica Economic Insights     | 6 | rgy sector,” says Robert Dye, PhD, senior vice president and chief economist at [[Comerica Economic Insights]] in Texas. “This fall, when bankers will
+247 | PERSON  | Francis Foucachon              | 6 | cific time on Sunday nights; tune in now here!...  The Christian Gordon Ramsey: [[Francis Foucachon]] and Feasting Like KingsSeason 3 00:00 /
+248 | PERSON  | Rudolf Ernest Langer           | 6 | aust scholar Maria Langer, technical writer Robert S. Langer, chemical engineer [[Rudolf Ernest Langer]], mathematician the Langer correction, n
+249 | ORG     | Al-Wehda Club                  | 6 | :1994 births Category:Living people Category:Saudi Arabian footballers Category:[[Al-Wehda Club]] (Mecca) players Category:Al-Ansar FC (M
+250 | ORG     | Association of the Automotive Industry | 6 | gy, Transport and Regional Development, and Matthias Wissmann, President of the [[Association of the Automotive Industry]] (VDA).  • “Mobile phone, go and get the
+251 | ORG     | Aam Aadmi Party                | 6 | unjab will be made drug-free within one month promises CM Arvind Kejriwal : The [[Aam Aadmi Party]] (AAP) government will make Punjab sedat
+252 | PERSON  | Sourabh Varma                  | 6 | a (Third Round)   Tommy Sugiarto (First Round)   Alamsyah Yunus (First Round)   [[Sourabh Varma]] (Withdrew)   Vladimir Ivanov (Second Ro
+253 | ORG     | Tri-Cities Airport Authority   | 6 | -Cities Airport Authority Receives Site Development Grant Blountville, TN – The [[Tri-Cities Airport Authority]] (TCAA) was pleased to be among the 25 c
+254 | PERSON  | Beverley K. Jacobs             | 6 | sistant Professor at the Faculty of Law, University of Windsor.  Personal life  [[Beverley K. Jacobs]] (Gowehgyuseh) was born in 1965 into the
+255 | PERSON  | Chiranjeevi                    | 6 | eevi - A Star Who Won't Fade With Time  It's been four years since Telugu actor [[Chiranjeevi]] appeared on the silver screen. But the 
+256 | ORG     | Tuatha Dé Danann               | 6 | the survivors abandon the island. Their descendants become the Fir Bolg and the [[Tuatha Dé Danann]].  Etymology The word nemed also means "
+257 | PERSON  | Pieter de Hooch                | 6 |   A Mother's Duty (1658–1660) is an oil on canvas painting by the Dutch painter [[Pieter de Hooch]]. It is an example of Dutch Golden Age p
+258 | ORG     | Cowboys Professional Rodeo Association | 6 |  He won the year-end Saddle Bronc Riding championship for the semi-professional [[Cowboys Professional Rodeo Association]] (CPRA) in 2008 & 2009.  Professional ca
+259 | PERSON  | H. P. Lovecraft                | 6 | e) more than gore or other elements of shock. It is named after American author [[H. P. Lovecraft]] (1890–1937).  Definitions  Some scholar
+260 | ORG     | National Association for Gifted Children | 6 | ifted and talented students: The Alliance for Gifted/Talented Education and The [[National Association for Gifted Children]].  Links & Resources  National Associati
+261 | PERSON  | Chidera Ezeanya                | 6 | ocal Government Area of the state, was accused of abducting a 16-years-old boy, [[Chidera Ezeanya]] in Eziowelle area of the state on Sunda
+262 | ORG     | Australian Bicentenary Authority | 6 | t Re-enactment Voyage to commemorate the Australian Bicentenary in 1988. As the [[Australian Bicentenary Authority]] and the Australian government declined 
+263 | PERSON  | D. A. Crowell                  | 6 |  21, 1863 a public dinner was given as a sort of opening of the Hamilton Hotel. [[D. A. Crowell]] (died August, 1888, Sohooley's Mountain
+264 | PERSON  | Arnold Schwarzenegger          | 6 | produced by James Cameron and executive produced by Lawrence Kasanoff. It stars [[Arnold Schwarzenegger]], Jamie Lee Curtis, Tom Arnold, Art Mali
+265 | PERSON  | Matthias Wissmann              | 6 |  Hessian Minister of Economics, Energy, Transport and Regional Development, and [[Matthias Wissmann]], President of the Association of the Au
+266 | ORG     | International Commission on Missing Persons | 6 |  one of the latest nations to sign a treaty pledging to support the work of the [[International Commission on Missing Persons]] (ICMP).  In the Philippines, also a sig
+267 | PERSON  | Kirill Serebrennikov           | 6 | as forced to leave the country; why the country’s most famous theater director, [[Kirill Serebrennikov]], has been arrested on manifest
+268 | PERSON  | Benny Soetrisno                | 6 | n trade and industrial policies.  "Liberalization should also have rules," said [[Benny Soetrisno]], Kadin's deputy chairman on trade and d
+269 | PERSON  | R. Halliburton                 | 6 | oth things are true. {snip}  In a fascinating essay reviewing this controversy, [[R. Halliburton]] shows that free black people have owned
+270 | GPE     | Kisvárda District              | 6 | blast of Zakarpattia to the northeast, Vásárosnamény District to the southeast, [[Kisvárda District]] to the south, Cigánd District (Borsod-A
+271 | ORG     | Intercontinental Harbor Court Hotel | 6 | hristopher Clark participate in their 'first dance' on their wedding day at the [[Intercontinental Harbor Court Hotel]] in Baltimore. (Joe Brier, The Happy Cou
+272 | PERSON  | David S. Ferriero              | 6 | ation card to access the artifacts.  On Tuesday, Archivist of the United States [[David S. Ferriero]] said he was relieved to hear of the his
+273 | ORG     | Columbia University School of Social Work | 6 | ference was coordinated by a multidisciplinary team of student leaders from the [[Columbia University School of Social Work]], Columbia University Law School, and th
+274 | ORG     | SCCAP Homelessness Department  | 6 | ng, and Hope Services. We hope to bring greater awareness and build support for [[SCCAP Homelessness Department]]'s programs which Santa Clara students a
+275 | ORG     | SNDT Women's University        | 6 | e. He served as the principal of Mahila Arts College of Wadhwan affiliated with [[SNDT Women's University]] from 1967 to 1969. Later he joined as a
+276 | PERSON  | Christoph Waltz)—a             | 6 | le of a slave named Django (Jamie Foxx) who collaborates with Dr. King Schultz ([[Christoph Waltz)—a]] German dentist-turn-bounty hunter—in or
+277 | PERSON  | Pieter Vermeersch              | 6 | riod. His father, Rik Vermeersch (1949), and Lowie Vermeersch's three brothers, [[Pieter Vermeersch]] (1973), Robin Vermeersch (1977) and Tin
+278 | PERSON  | Eric Mc-Cooeye                 | 6 |  "This is a rather sad and strange situation that arose here,'' defence counsel [[Eric Mc-Cooeye]] said. "There was no coercion, no alcoho
+279 | ORG     | Russian State Duma Federal Assembly | 6 | d nationalist views, but in a relatively mild way.  1995-99 was a deputy of the [[Russian State Duma Federal Assembly]] of the 2nd convocation.  In 2000 he ran
+280 | PERSON  | Anton Jendrachowski            | 6 | treet, Marburg, City of Ipswich, Queensland, Australia. It was built in 1913 by [[Anton Jendrachowski]]. It is also known as Rosewood Shire Cou
+281 | PERSON  | Jaime Gonzalez Aguadé          | 6 | ting the interests of the public. The Chairman since December 2012 is economist [[Jaime Gonzalez Aguadé]] .  History and Evolution  The need for 
+282 | ORG     | M&C Saatchi                    | 6 | nservative Association.  Early career Between 1999–2008, Collins worked for the [[M&C Saatchi]] advertising agency. In 2005, whilst sti
+283 | ORG     | Aboriginals Benefit Account    | 6 | . Ingkerr-wenh means ‘all together’.  The corporation receives funding from the [[Aboriginals Benefit Account]] to provide a range of services to the A
+284 | PERSON  | Maurizio De Angelis            | 6 | e hugely popular in the country during the Communist regime - and, according to [[Maurizio De Angelis]]'s commentary on the
+285 | PERSON  | Odom                           | 2 | tween the two teams are noticeable. While his dad was on the staff at Virginia, [[Odom]] spent the majority of his childhood in 
+286 | LOC     | Southern District              | 2 | nd One-Day Cup men’s premiers Kensington will begin their title defence against [[Southern District]] as
+287 | GPE     | Bombay                         | 2 |  was a philosopher specializing in Kant and the philosophy of science.  Born in [[Bombay]], India, he was the eldest son of Sir Di
+288 | PERSON  | Levine                         | 2 | Communist Party, to reveal agents in the United States government.  Background  [[Levine]] was born in 1892 in Mazyr (then "Mozyr"
+289 | PERSON  | Mackell                        | 2 | "Taylor is an awesome addition to our men's program at Marian University," said [[Mackell]]. "What I am most excited about is his d
+290 | ORG     | ARD                            | 2 | ent.  ARAF doping allegations  Following allegations made by German broadcaster [[ARD]] in 2014, WADA commissioned a report int
+291 | PERSON  | Folden                         | 2 | th. He also has a 1 inch to 2 inch horizontal scar on the inner right calf. Mr. [[Folden]] was last seen wearing 3 different color
+292 | GPE     | Dulles                         | 2 | ughter through airport by her jacket hood.  The witness who filmed the scene in [[Dulles]], Virginia, US, said: ‘I was waiting at 
+293 | ORG     | Flybe                          | 2 | the heart of the city’s downtown business district. It is a new destination for [[Flybe]] and we know that it’s an important one 
+294 | ORG     | Supreme Court                  | 2 |  simply requires states to treat all voters the same. Under this principle, the [[Supreme Court]] has upheld “reasonable” restrictions on
+295 | ORG     | PDP                            | 2 | ola has urged aggrieved governorship aspirants in the Peoples Democratic Party ([[PDP]]) to focus their minds on how to ensure 
+296 | ORG     | TeleHealth                     | 2 | s only FDA-Approved medications and serves as the facilitator that provides the [[TeleHealth]] communication between seckndarios patie
+297 | ORG     | ECAC                           | 2 | 3 shot advantage, improved to 2-1-0 overall with all three games coming against [[ECAC]] foes. Colgate is 0-2-0 with both losses
+298 | ORG     | Blur                           | 2 |  of a handful of different producers. The album features many songs dating from [[Blur]]’s earlier incarnation as Seymour, inclu
+299 | LOC     | Black Sea                      | 2 | Empire (1865-1917)  The railway started in 1865 at the port town of Poti on the [[Black Sea]]. The railway reached Zestafoni in 1871 
+300 | ORG     | CBS 2                          | 2 | case but worry the infected child may have exposed an unknown number of people, [[CBS 2]]’s Tracee Carrasco reported.  The health
