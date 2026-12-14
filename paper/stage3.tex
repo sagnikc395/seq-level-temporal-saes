@@ -1,0 +1,40 @@
+% Stage 3 main-text summary (H4). Details are in the two appendices.
+
+\section{Do convolutional dictionaries find multi-position features?}
+\label{sec:stage3}
+
+H4 asked whether a kernel that a convolutional sparse autoencoder (Conv-SAE)
+learns without labels reaches at least half the steering AUC of the supervised
+window directions and also beats a sparse-feature baseline. We did not run the
+steering arm that uses the kernels, so H4 has no result. What we report here
+concerns reconstruction and exploratory experiments on the trained
+dictionaries, all at Pythia-160M layer 8.
+
+When both models write the same number of entries per token, a four-position
+Conv-SAE explains less variance than BatchTopK. After 500M training tokens,
+the held-out fraction of variance explained is 0.778 against 0.875, means of
+three seeds (Appendix~\ref{sec:reconstruction}). Matching the number of codes
+chosen per token instead lets the Conv-SAE write four times as many entries.
+Under that match it is ahead only at five codes per token (0.756 against 0.708
+after 50M tokens with faster feature revival), where at most 22\% of the baseline's features were live, so we
+do not attribute the lead to the kernel.
+
+The other experiments are post hoc and change no hypothesis verdict
+(Appendix~\ref{sec:pilot}). On the open-delimiter probe with 20 features,
+Conv-SAE codes reach 0.630 AUROC and four-token BatchTopK codes reach 0.663.
+On probes for a passage's source corpus, Conv-SAE codes are ahead on two of
+five corpora, short of the three our rule required. Reconstruction does depend
+on token order: a Conv-SAE trained on shuffled tokens explains 0.733 of
+held-out variance, against 0.800 for one trained in natural order, with both
+scored on natural-order text (one seed).
+We also injected kernels from three 500M-token dictionaries over four
+positions. At a matched fluency cost, they raised the probability of their
+expected next tokens more than random kernels did, and more than their own
+slices in a different order. They never did better than their own average
+direction repeated at all four positions, and on two of the three dictionaries
+the repeated direction did better.
+
+A positive control limits what these negative results mean. On synthetic
+activations with ten planted four-step patterns, the causal Conv-SAE recovered
+two to four of them per seed. Its weak results on Pythia may therefore come
+partly from training, as well as from what layer 8 contains.
