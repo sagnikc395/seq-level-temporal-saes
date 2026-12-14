@@ -1,0 +1,462 @@
+{
+ "bt16k-conv4-s0-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 240,
+   "fires_median": 1.0,
+   "full_cos": 0.6994246028544716,
+   "off_retained": 0.48424769203639006,
+   "control": 0.00036146366040104274,
+   "full_control": 0.018490315834854356,
+   "self_retained": 0.5625342395963245,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 240,
+   "fires_median": 8.0,
+   "full_cos": 0.39377456465833366,
+   "off_retained": 0.16325052020719466,
+   "control": 0.0004618967964935937,
+   "full_control": 0.016730009575477038,
+   "self_retained": 0.20508506744840285,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 240,
+   "fires_median": 129.0,
+   "full_cos": 0.06655287262931117,
+   "off_retained": 0.0038291427512573925,
+   "control": 0.0003931220708719987,
+   "full_control": 0.01684318026663846,
+   "self_retained": 0.00934722526855181,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 240,
+   "fires_median": 640.0,
+   "full_cos": 0.04676223054113971,
+   "off_retained": 0.0021182656174632123,
+   "control": 0.00047219049483415097,
+   "full_control": 0.01806424123018456,
+   "self_retained": 0.004124708776072507,
+   "rebuilt": true
+  }
+ ],
+ "bt16k-diag-convK4-dead1m-s0-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 485,
+   "fires_median": 5.0,
+   "full_cos": 0.06800572836295217,
+   "off_retained": 0.0024093971090365226,
+   "control": 0.0003741782141571832,
+   "full_control": 0.01515419324551216,
+   "self_retained": 0.013210271084145306,
+   "rebuilt": false
+  },
+  {
+   "quartile": 2,
+   "n": 484,
+   "fires_median": 36.0,
+   "full_cos": 0.053523188375548356,
+   "off_retained": 0.0014444717305600163,
+   "control": 0.00035382874031282996,
+   "full_control": 0.015787029808808983,
+   "self_retained": 0.008981384212640792,
+   "rebuilt": false
+  },
+  {
+   "quartile": 3,
+   "n": 484,
+   "fires_median": 105.0,
+   "full_cos": 0.05447432149453558,
+   "off_retained": 0.0016671471833373877,
+   "control": 0.00040485582752566727,
+   "full_control": 0.01500835461903143,
+   "self_retained": 0.007392166245908304,
+   "rebuilt": false
+  },
+  {
+   "quartile": 4,
+   "n": 484,
+   "fires_median": 293.0,
+   "full_cos": 0.05350126574210593,
+   "off_retained": 0.0019053433916907236,
+   "control": 0.00041773121248773505,
+   "full_control": 0.015977874056702673,
+   "self_retained": 0.006790240048805609,
+   "rebuilt": false
+  }
+ ],
+ "bt16k-diag-convK4-k20-s0-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 318,
+   "fires_median": 3.0,
+   "full_cos": 0.9375167754674578,
+   "off_retained": 0.9171696522332354,
+   "control": 0.0003531907164563545,
+   "full_control": 0.016866046080660467,
+   "self_retained": 0.8487175767903269,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 318,
+   "fires_median": 23.0,
+   "full_cos": 0.9268304075024826,
+   "off_retained": 0.9224237214396831,
+   "control": 0.00031194708035213963,
+   "full_control": 0.016042957241194408,
+   "self_retained": 0.7837867382120046,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 318,
+   "fires_median": 295.0,
+   "full_cos": 0.05295107560173396,
+   "off_retained": 0.002502279930175425,
+   "control": 0.00029257051211946443,
+   "full_control": 0.01423188468417993,
+   "self_retained": 0.006110200452533862,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 318,
+   "fires_median": 2892.0,
+   "full_cos": 0.03123991302870428,
+   "off_retained": 0.0009459176022423021,
+   "control": 0.0004398695341810668,
+   "full_control": 0.014516102582693459,
+   "self_retained": 0.002717666745727277,
+   "rebuilt": true
+  }
+ ],
+ "bt16k-conv4-s1-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 239,
+   "fires_median": 1.0,
+   "full_cos": 0.7080015491398439,
+   "off_retained": 0.5000280992275324,
+   "control": 0.00045241484005058746,
+   "full_control": 0.01735046647331488,
+   "self_retained": 0.5772726933732436,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 239,
+   "fires_median": 11.0,
+   "full_cos": 0.3766331072443687,
+   "off_retained": 0.14326593129406492,
+   "control": 0.00040937517896423033,
+   "full_control": 0.017607610944414463,
+   "self_retained": 0.1911116672953162,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 238,
+   "fires_median": 134.0,
+   "full_cos": 0.06985224815241041,
+   "off_retained": 0.0038505629847967546,
+   "control": 0.0005163671094302727,
+   "full_control": 0.016716606186677446,
+   "self_retained": 0.00997690677523543,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 238,
+   "fires_median": 649.0,
+   "full_cos": 0.051077543750900734,
+   "off_retained": 0.002827207755292923,
+   "control": 0.00036706466407985936,
+   "full_control": 0.014839687030361157,
+   "self_retained": 0.005486757701897491,
+   "rebuilt": true
+  }
+ ],
+ "bt16k-diag-convK4-dead1m-s1-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 420,
+   "fires_median": 4.0,
+   "full_cos": 0.06258248743614227,
+   "off_retained": 0.0019716374022245883,
+   "control": 0.00029288892282528726,
+   "full_control": 0.014794957776131804,
+   "self_retained": 0.011304153389996406,
+   "rebuilt": false
+  },
+  {
+   "quartile": 2,
+   "n": 420,
+   "fires_median": 46.0,
+   "full_cos": 0.050773087052873776,
+   "off_retained": 0.001278788967635985,
+   "control": 0.0003257447972649441,
+   "full_control": 0.013843509824784217,
+   "self_retained": 0.007195395951024693,
+   "rebuilt": false
+  },
+  {
+   "quartile": 3,
+   "n": 419,
+   "fires_median": 133.0,
+   "full_cos": 0.05187943891159261,
+   "off_retained": 0.0013809257459925291,
+   "control": 0.00043327110637454106,
+   "full_control": 0.0160840463133936,
+   "self_retained": 0.007004343627585745,
+   "rebuilt": false
+  },
+  {
+   "quartile": 4,
+   "n": 419,
+   "fires_median": 313.0,
+   "full_cos": 0.05256186297200354,
+   "off_retained": 0.0015661074593967203,
+   "control": 0.0003863598201761404,
+   "full_control": 0.014635872196845917,
+   "self_retained": 0.007634430813913067,
+   "rebuilt": false
+  }
+ ],
+ "bt16k-diag-convK4-k20-s1-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 314,
+   "fires_median": 2.0,
+   "full_cos": 0.9507710593300914,
+   "off_retained": 0.9444001555818577,
+   "control": 0.00039176789050565604,
+   "full_control": 0.018486262544947982,
+   "self_retained": 0.8530742437369918,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 313,
+   "fires_median": 23.0,
+   "full_cos": 0.9528853184727557,
+   "off_retained": 0.9555989128045397,
+   "control": 0.0004754731879634708,
+   "full_control": 0.017207442819772597,
+   "self_retained": 0.8277329027937801,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 313,
+   "fires_median": 295.0,
+   "full_cos": 0.055048628340023574,
+   "off_retained": 0.0026080148474767802,
+   "control": 0.0003457745440004978,
+   "full_control": 0.016696859647744262,
+   "self_retained": 0.006143596811916307,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 313,
+   "fires_median": 2876.0,
+   "full_cos": 0.030763376471039328,
+   "off_retained": 0.0010035135456095913,
+   "control": 0.0004085221214590859,
+   "full_control": 0.014043119333181647,
+   "self_retained": 0.0026756112157810146,
+   "rebuilt": true
+  }
+ ],
+ "bt16k-conv4-s2-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 244,
+   "fires_median": 1.0,
+   "full_cos": 0.7131790808672352,
+   "off_retained": 0.500353245003635,
+   "control": 0.0005594836659474517,
+   "full_control": 0.019373379283033485,
+   "self_retained": 0.5741329975785414,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 244,
+   "fires_median": 7.0,
+   "full_cos": 0.432583003422786,
+   "off_retained": 0.18169508269924234,
+   "control": 0.00048335516976015454,
+   "full_control": 0.017341616015855193,
+   "self_retained": 0.22233547589755284,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 243,
+   "fires_median": 124.0,
+   "full_cos": 0.0843664664677634,
+   "off_retained": 0.0069779512530534155,
+   "control": 0.0004006054139572398,
+   "full_control": 0.017053379855043935,
+   "self_retained": 0.012362770535487103,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 243,
+   "fires_median": 633.0,
+   "full_cos": 0.04435055189846214,
+   "off_retained": 0.0016842378658701125,
+   "control": 0.00040717647949873714,
+   "full_control": 0.014038532856410829,
+   "self_retained": 0.004236915903678968,
+   "rebuilt": true
+  }
+ ],
+ "bt16k-diag-convK4-dead1m-s2-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 439,
+   "fires_median": 5.0,
+   "full_cos": 0.05949206685539578,
+   "off_retained": 0.0016713114651748981,
+   "control": 0.0003525588907541567,
+   "full_control": 0.015140495127883338,
+   "self_retained": 0.010804776077317824,
+   "rebuilt": false
+  },
+  {
+   "quartile": 2,
+   "n": 438,
+   "fires_median": 39.0,
+   "full_cos": 0.050219077418396096,
+   "off_retained": 0.0011958342369707492,
+   "control": 0.0004966221116468278,
+   "full_control": 0.017146252268390526,
+   "self_retained": 0.007155917824124109,
+   "rebuilt": false
+  },
+  {
+   "quartile": 3,
+   "n": 438,
+   "fires_median": 126.0,
+   "full_cos": 0.05280593999619439,
+   "off_retained": 0.0013897590081162368,
+   "control": 0.00039139935018247277,
+   "full_control": 0.016895038253422087,
+   "self_retained": 0.007216796587840952,
+   "rebuilt": false
+  },
+  {
+   "quartile": 4,
+   "n": 438,
+   "fires_median": 301.0,
+   "full_cos": 0.052355686945513166,
+   "off_retained": 0.0015487322787090887,
+   "control": 0.0004403595451041864,
+   "full_control": 0.01666369314327934,
+   "self_retained": 0.0071964956050204806,
+   "rebuilt": false
+  }
+ ],
+ "bt16k-diag-convK4-k20-s2-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 315,
+   "fires_median": 3.0,
+   "full_cos": 0.925163925489982,
+   "off_retained": 0.8851563375500063,
+   "control": 0.0004544351670441057,
+   "full_control": 0.018392485224380185,
+   "self_retained": 0.8351203174821986,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 315,
+   "fires_median": 24.0,
+   "full_cos": 0.9317812681851766,
+   "off_retained": 0.9178192578699854,
+   "control": 0.00032994119540278216,
+   "full_control": 0.017399139120428158,
+   "self_retained": 0.7992575809599054,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 314,
+   "fires_median": 296.0,
+   "full_cos": 0.04857494755320387,
+   "off_retained": 0.0018751996966553592,
+   "control": 0.00040029660085449655,
+   "full_control": 0.016529716437513726,
+   "self_retained": 0.006084558984550474,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 314,
+   "fires_median": 2980.0,
+   "full_cos": 0.031614010847129954,
+   "off_retained": 0.0008765209828103958,
+   "control": 0.000494303986879881,
+   "full_control": 0.015745098092518797,
+   "self_retained": 0.0027033016089913725,
+   "rebuilt": true
+  }
+ ],
+ "bt16k-diag-convK4-noncausal-s0-b50M-nd": [
+  {
+   "quartile": 1,
+   "n": 315,
+   "fires_median": 1.0,
+   "full_cos": 0.7563926282220614,
+   "off_retained": 0.5684708030141677,
+   "control": 0.0003958373019968868,
+   "full_control": 0.01926097984111985,
+   "self_retained": 0.566197476752135,
+   "rebuilt": true
+  },
+  {
+   "quartile": 2,
+   "n": 314,
+   "fires_median": 12.0,
+   "full_cos": 0.2820952037080509,
+   "off_retained": 0.08451389071459914,
+   "control": 0.00031993860608655315,
+   "full_control": 0.017859695289876125,
+   "self_retained": 0.07788668670526845,
+   "rebuilt": true
+  },
+  {
+   "quartile": 3,
+   "n": 314,
+   "fires_median": 111.0,
+   "full_cos": 0.07080466256315782,
+   "off_retained": 0.00558345153333597,
+   "control": 0.0002520347945126558,
+   "full_control": 0.015032461486970078,
+   "self_retained": 0.006972081895269252,
+   "rebuilt": true
+  },
+  {
+   "quartile": 4,
+   "n": 314,
+   "fires_median": 493.0,
+   "full_cos": 0.04382828689118621,
+   "off_retained": 0.0018897467589763957,
+   "control": 0.0002447733036260856,
+   "full_control": 0.015984165013793475,
+   "self_retained": 0.0029290516496681754,
+   "rebuilt": true
+  }
+ ]
+}
