@@ -1,0 +1,35 @@
+{
+  "behavior": "entities",
+  "input_sha256": "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b",
+  "N": 4000,
+  "hooks": [
+    9
+  ],
+  "per_array_sha256": {
+    "hs9.npy": "8f0af1d87cd461d9a4d1f65a444b1b01e3dd89e611e0c296b6abf68a5d6a5e23"
+  },
+  "model_name": "EleutherAI/pythia-160m",
+  "model_repo": "EleutherAI/pythia-160m",
+  "model_revision": "50f5173d932e8e61f858120bcb800b97af589f46",
+  "model_commit_sha": "50f5173d932e8e61f858120bcb800b97af589f46",
+  "tokenizer": {
+    "name": "EleutherAI/pythia-160m",
+    "revision": "50f5173d932e8e61f858120bcb800b97af589f46"
+  },
+  "dataset_provenance": {
+    "source_repo": "monology/pile-uncopyrighted",
+    "config": "default",
+    "split": "train",
+    "revision": "unpinned (streamed)",
+    "built_utc": "2026-11-05",
+    "jsonl_sha256": "0b8f094db0c6e52288db67c0b6b33552e08581e1d77770e15c76a14fc5af524b"
+  },
+  "torch_version": "2.14.0",
+  "transformers_version": "5.17.0",
+  "numpy_version": "2.4.6",
+  "device": "mps",
+  "gpu_name": null,
+  "git_commit": "bef05652f1eff68b1c6078ef2fc6e0829f1d476f",
+  "git_clean_src_configs": true,
+  "timestamp": "2026-12-13T23:00:45.449826+00:00"
+}
