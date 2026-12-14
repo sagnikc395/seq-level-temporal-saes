@@ -3,6 +3,8 @@
 One entry per merged pull request. Dates are merge dates; issue numbers refer to
 the tracked work (— means the PR had no linked issue).
 
+- Unreleased — #30 — Added a short Stage 3 section to the main text of the manuscript (`paper/stage3.tex`): what was not run for H4, reconstruction at matched writes, and the exploratory results with their limits. — Deepesh Parpani
+
 - Unreleased — #30 — Carried the 2026-12-13 Stage 3 pilot results into the talk and the writeup: two new slides (code budget versus kernel width, and what the kernels learned) using the budget and probe figures, a Stage 3 pilot appendix in the manuscript, and a rewritten status, results and open-disagreements section in `EXPLANATION.md`. — Sagnik Chatterjee
 
 - Unreleased — #30 — Added the last three Stage 3 pilot results (the 4x-size Conv-SAE, the 4,096-atom BatchTopK control and the passage-source probe) and six rows to the pilot table. — Deepesh Parpani
