@@ -5,7 +5,12 @@
 %
 % Ten slides. See SPEAKER_NOTES.md for timing and result sources.
 % Five-minute talk. See SPEAKER_NOTES.md for timing and result sources.
-\documentclass[aspectratio=169,11pt]{beamer}
+%
+% Legibility rule for this deck: nothing on a slide is smaller than \small.
+% \scriptsize is reserved for figure captions, which sit under the thing they
+% describe and are not read aloud. If a slide does not fit at \small, cut words
+% from it — never the font size, and never a number or an interval.
+\documentclass[aspectratio=169,12pt]{beamer}
 
 \usetheme{default}
 \usecolortheme{default}
@@ -39,6 +44,10 @@
 \newcommand{\lead}[1]{{\color{accent}\textbf{#1}}}
 \newcommand{\soft}[1]{{\color{mute}#1}}
 \newcommand{\bad}[1]{{\color{warm}#1}}
+% One vertical rhythm for the whole deck, instead of a hand-tuned \\[0.45em]
+% after every paragraph.
+\newcommand{\gap}{\par\vspace{0.7em}}
+\newcommand{\figcap}[1]{\\[0.3em]{\scriptsize\color{mute}#1}}
 
 \title{Beyond Single-Position Interventions}
 \subtitle{When should we read or edit a language model at more than one token position?}
@@ -59,121 +68,127 @@
 
 \begin{frame}
   \frametitle{Where does the model keep track of an open parenthesis?}
-  {\small Two prefixes end in the same words. Only one has an unmatched parenthesis.}\\[0.45em]
+  {\small Two prefixes end in the same words. Only one is still open.}
+  \gap
   {\small
   \begin{tabular}{@{}ll@{}}
     \lead{Open}   & The answer (after revision, \textbf{was clear to everyone}.\\
     \lead{Closed} & The answer (after revision) \textbf{was clear to everyone}.\\
-  \end{tabular}}\\[0.65em]
-  {\small A token's activation is the model's internal vector at that position.
-  Attention can carry earlier evidence into a single later activation.}\\[0.65em]
+  \end{tabular}}
+  \gap
+  {\small Attention can carry that earlier evidence into one later activation.
+  So is the open state in one position, or spread over several?}
+  \gap
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.30\textwidth}
-      \lead{1. Measure}\\[0.25em]
-      {\footnotesize Can a probe read the open state better from four positions than from one?}
+      \lead{1. Measure}\\[0.3em]
+      {\small Read it better from four positions than from one?}
     \end{column}
     \begin{column}{0.32\textwidth}
-      \lead{2. Steer}\\[0.25em]
-      {\footnotesize Can changing several positions control what the model generates?}
+      \lead{2. Steer}\\[0.3em]
+      {\small Control generation by editing several positions?}
     \end{column}
     \begin{column}{0.32\textwidth}
-      \lead{3. Discover}\\[0.25em]
-      {\footnotesize Can we learn useful patterns across positions from activations alone?}
+      \lead{3. Discover}\\[0.3em]
+      {\small Find the structure from activations alone?}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 1: Four positions gave a small gain on the delimiter task}
+  \frametitle{Stage 1: A small gain, and a control that undercuts it}
   \framesubtitle{Deepesh \textbar{} Linear classifiers on Pythia-160M layer 8}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.43\textwidth}
-      {\small\lead{Does a real window help?}}\\[0.35em]
-      {\footnotesize Predict whether a delimiter is open. Compare four
-      adjacent activations with the best single position and a width-matched
-      control using three unrelated activations.}\\[0.45em]
-      {\footnotesize \lead{Structural gap} $+0.029$ AUROC (95\% CI
-      $[+0.015,+0.042]$), below the registered $+0.03$ threshold.}\\[0.45em]
-      {\footnotesize \lead{H1 inconclusive.} The entity task was excluded
-      at ceiling (single-position AUROC $0.975$).}
+    \begin{column}{0.44\textwidth}
+      {\small\lead{Does a real window help?}}\\[0.3em]
+      {\small Four adjacent activations against the best single position,
+      with a width-matched control.}
+      \gap
+      {\small \lead{Structural} $+0.029$ $[+0.015,+0.042]$ ---
+      under the registered $+0.03$ bar.}
+      \gap
+      {\small \bad{H1 inconclusive.} Entities excluded at ceiling
+      (single position $0.975$).}
     \end{column}
-    \begin{column}{0.54\textwidth}
+    \begin{column}{0.53\textwidth}
       {\small\lead{Should each position get its own weights?}}\\[0.2em]
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage1_readers.pdf}\\[0.25em]
-      {\footnotesize On fresh documents with deduped Pythia, reusing one weight vector
-      across four positions beat fitting four separate vectors
-      by $+0.0177$ AUROC (95\% CI $[+0.0084,+0.0270]$).}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage1_readers.pdf}
+      \\[0.3em]
+      {\small \bad{Sharing wins on the control too}, by more --- on text
+      with no temporal structure. So sharing is not evidence of order.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
   \frametitle{Stage 1 follow-up: Does the order of sparse features help?}
-  \framesubtitle{Deepesh \textbar{} Latest context-correction result on unseen documents}
-  {\small A sparse autoencoder (SAE) reconstructs activations from a few active
-  features. We used past SAE features to correct the current reconstruction.}\\[0.65em]
-  {\footnotesize At equal weight count, we compared a past feature correcting
-  \lead{its own current contribution} with a past feature correcting
-  \lead{a different feature} selected for appearing later.}\\[0.7em]
+  \framesubtitle{Deepesh \textbar{} Context correction on unseen documents}
+  {\small A sparse autoencoder rebuilds an activation from a few active
+  features. We used the \emph{previous} token's features to correct the
+  current reconstruction.}
+  \gap
   \begin{center}\small
     \begin{tabular}{@{}lrr@{}}
       \toprule
-      SAE error removed using the previous token & Standard & Deduped\\
+      SAE error removed, at equal weight count & Standard & Deduped\\
       \midrule
-      Same feature & \lead{0.844\%} & \lead{0.781\%}\\
-      Ordered pairs of different features & 0.115\% & 0.085\%\\
+      A feature correcting \lead{itself} & \lead{0.844\%} & \lead{0.781\%}\\
+      Ordered pairs of \emph{different} features & 0.115\% & 0.085\%\\
       \bottomrule
     \end{tabular}
   \end{center}
-  {\footnotesize Same-feature corrections removed more error at all four
-  lags tested in the matched comparison. This was a descriptive analysis
-  on one trained dictionary per model.}
+  \gap
+  {\small Persistence beats order by roughly eight to one, at every lag
+  we tested. Descriptive, one trained dictionary per model.}
 \end{frame}
 
 \begin{frame}
   \frametitle{Stage 2: Would edits across positions change generation?}
-  \framesubtitle{Harish \textbar{} Implementation tested, generation study unscored}
+  \framesubtitle{Harish \textbar{} Datasets frozen, run underway, nothing scored yet}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.48\textwidth}
-      \lead{H2. Repeat one edit or vary it?}\\[0.35em]
-      {\small Compare adding the same learned direction at each position
-      with adding a separately learned direction at each position.
-      Hold the total edit strength fixed.}\\[0.55em]
-      {\footnotesize Score whether the continuation shows the target
-      behavior and stays coherent.}
+      \lead{H2. Repeat one edit, or vary it?}\\[0.3em]
+      {\small The same learned direction at every position, against a
+      separate direction per position --- at one fixed total edit
+      strength.}
+      \gap
+      {\small Scored on whether the continuation shows the behavior
+      \emph{and} stays coherent.}
     \end{column}
     \begin{column}{0.46\textwidth}
-      \lead{H3. Does a first edit propagate?}\\[0.35em]
-      {\small Edit only the first position. Check whether later
-      activations move in the directions the full edit would apply there.}\\[0.55em]
-      {\footnotesize Compare that alignment with random directions.}
+      \lead{H3. Does a first edit propagate?}\\[0.3em]
+      {\small Edit only the first position. Do later activations move the
+      way the full edit would have moved them?}
+      \gap
+      {\small Measured against shuffled directions.}
     \end{column}
   \end{columns}
-  \vspace{0.75em}
-  {\footnotesize An edit is a vector added to the model's activation.
-  We built the edit, generation and scoring tools. The end-to-end study
-  needs at least 100 behavior records (20 available).}
+  \vspace{0.8em}
+  {\small The blocker is gone: five behavior datasets are frozen and
+  checksum-verified, 4{,}000 records each, 1{,}000 positive fit records per
+  behavior. \bad{The scored study is still running} --- these two
+  hypotheses have no numbers in this talk.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 3: Do four-token features improve reconstruction?}
+  \frametitle{Stage 3: Do four-token features reconstruct better?}
   \framesubtitle{Sagnik \textbar{} Sparse autoencoders trained without behavior labels}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.44\textwidth}
-      {\footnotesize A baseline feature contributes to one position.
-      A Conv-SAE feature reads the current activation and three earlier
-      ones, then contributes to the current position and three later ones.}\\[0.45em]
-      {\footnotesize Three token budgets, three seeds, about 20 writes per
-      token. \lead{At 500M tokens} Conv explained 79.8\% of activation
-      variance against 88.5\% for both baselines, and the gap held on
-      unseen documents.}\\[0.45em]
-      {\footnotesize Unused features do not explain it: with revival,
-      97\% of Conv features are active and it still trails by 7.8 points.}
+      {\small A baseline feature writes to one position. A Conv-SAE feature
+      reads four activations and writes to four.}
+      \gap
+      {\small \bad{At 500M tokens Conv explained 79.8\%} of variance
+      against \lead{88.5\%} for both baselines --- and the gap grew on
+      unseen documents.}
+      \gap
+      {\small Not dead features: with early revival, 97\% of Conv features
+      fire and it still trails by 7.8 points.}
     \end{column}
     \begin{column}{0.53\textwidth}
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_reconstruction.pdf}\\[-0.15em]
-      {\scriptsize Standard Pythia-160M, training cache. Lines connect
-      means, points show runs.}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_reconstruction.pdf}
+      \figcap{Standard Pythia-160M, training cache, three seeds, about 20
+      writes per token. Lines connect means.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -182,23 +197,22 @@
   \frametitle{Stage 3: Is the shortfall the budget or the kernel?}
   \framesubtitle{Sagnik \textbar{} Exploratory sweep over code budgets and kernel widths}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.41\textwidth}
-      {\footnotesize A Conv feature writes to four positions, so matched
-      codes and matched writes differ.}\\[0.45em]
-      {\footnotesize \lead{Matched codes.} Conv led only at five codes
-      (0.756 against 0.708), where under a quarter of the baseline's
-      features were active, so the lead is not credited to the
-      kernel.}\\[0.45em]
-      {\footnotesize \lead{Matched writes}, the registered budget: Conv was
-      behind everywhere, and wider kernels did worse: 0.852, 0.841, 0.801,
-      0.732 at widths 1, 2, 4, 8. Four times the kernels recovered part of
-      that gap, to 0.822.}
+    \begin{column}{0.42\textwidth}
+      {\small A Conv feature writes to four positions, so matched
+      \emph{codes} and matched \emph{writes} differ.}
+      \gap
+      {\small \lead{Matched codes.} Conv led only at five codes
+      ($0.756$ vs $0.708$) --- where under a quarter of baseline features
+      fired, so the rule refuses to credit it.}
+      \gap
+      {\small \lead{Matched writes}, the registered budget: Conv behind
+      everywhere, and wider was worse --- $0.852$, $0.841$, $0.801$,
+      $0.732$ at widths 1--8.}
     \end{column}
-    \begin{column}{0.56\textwidth}
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_budget.pdf}\\[-0.15em]
-      {\scriptsize Held-out variance explained on 128 unseen documents,
-      50M tokens, three seeds. Post hoc, with dead features revived
-      earlier than the registered setting.}
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_budget.pdf}
+      \figcap{Held-out variance explained, 128 unseen documents, 50M
+      tokens, three seeds. Post hoc, early revival.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -208,43 +222,41 @@
   \framesubtitle{Sagnik \textbar{} Exploratory checks on the trained kernels}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.44\textwidth}
-      {\footnotesize \lead{They do use token order.} Zeroing a kernel's
-      later contributions dropped reconstruction from 0.733 to 0.609, and
-      training on shuffled tokens cost 0.067. Injected over four positions,
-      a kernel steered above a random kernel and above its own slices
-      reordered.}\\[0.45em]
-      {\footnotesize \bad{But the width is barely used.} The kernels that
-      fire most often put their weight on about 1.4 of their four slots,
-      and none beat repeating its own average direction.}\\[0.45em]
-      {\footnotesize \bad{A positive control failed:} of ten planted
+      {\small \lead{They do use order.} Zeroing a kernel's later writes
+      drops reconstruction $0.733 \to 0.609$; shuffled tokens cost
+      $0.067$.}
+      \gap
+      {\small \bad{But the width is barely used.} The most active kernels
+      put their weight on about $1.4$ of four slots, and none beat
+      repeating its own average.}
+      \gap
+      {\small \bad{And a positive control failed:} of ten planted
       four-step motifs, training recovered two to seven.}
     \end{column}
     \begin{column}{0.53\textwidth}
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_probe.pdf}\\[-0.2em]
-      {\scriptsize Reading delimiter state from the sparse codes, mean of
-      three seeds. With 20 features Conv reached 0.630 against 0.663 for
-      four-token baseline codes; a probe for the passage's source showed
-      no advantage either.}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_probe.pdf}
+      \figcap{Delimiter state from the sparse codes, three seeds. At 20
+      features Conv reached $0.630$ against $0.663$ for baseline codes.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{What we learned about reading and changing model behavior}
+  \frametitle{What we learned}
   \begin{description}
-    \setlength{\itemsep}{0.8em}
-    \item[\lead{Measure}] {\small Four-token readout gave a small gain on
-    delimiter state. The registered threshold was missed and the shared
-    reader beat separate weights on fresh documents.}
-    \item[\lead{Discover}] {\small Under the tested write budget,
-    four-token features reconstructed less variance and gave weaker
-    delimiter probes. They use token order, but spend almost all of their
-    weight on one position, and a planted-motif control exposed a learning
-    problem we have not fixed.}
-    \item[\lead{Steer}] {\small The causal question is open. A scored
-    generation study would test whether distributing an edit across
-    positions improves behavior at the same edit strength; our exploratory
-    kernel injections did not beat one repeated direction.}
+    \setlength{\itemsep}{1.0em}
+    \item[\lead{Measure}] {\small Four-token readout gave $+0.029$ on
+    delimiter state, under our registered bar. Sharing weights across
+    positions beat separate weights --- but it does so on a control with no
+    temporal structure, and by more, so we no longer read it as structure.}
+    \item[\lead{Discover}] {\small At a matched write budget, four-token
+    features reconstructed less and probed worse. They use order, yet spend
+    almost all their weight on one position. \bad{A planted-motif control
+    recovered only two to seven of ten} --- so the negative result may be
+    our training, not the model.}
+    \item[\lead{Steer}] {\small Open. The scored generation study is
+    running now; our exploratory kernel injections did not beat one
+    repeated direction.}
   \end{description}
 \end{frame}
 

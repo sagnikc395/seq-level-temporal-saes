@@ -1,6 +1,6 @@
 # Stage 1 (measurement) evidence
 
-This folder holds the raw outputs of the first probing experiment and the exploratory checks run on it, so the numbers in `docs/stage1_results.md` can be traced to files. It lives under `docs/` because `.gitignore` keeps everything but the stage CSVs out of `results/stage1/`. The canonical `results/stage1/gap.csv` and `epiplexity.csv` are still the schema examples; nothing here fills them in.
+This folder holds the raw outputs of the first probing experiment and the exploratory checks run on it, so the numbers in `docs/stage1_results.md` can be traced to files. It lives under `docs/` because `.gitignore` keeps everything but the stage CSVs out of `results/stage1/`. `results/stage1/gap.csv`, `epiplexity.csv` and `context_correction.csv` now hold the measured rows these files summarize (the schema examples live under `tests/fixtures/results/`).
 
 ## Raw results (`raw/`)
 
@@ -38,5 +38,6 @@ All exploratory. None changes the verdict or the 0.03 bar. Scripts import `stsae
 
 ## Not in this folder
 
-- The four 4,000-record behavior datasets: the builders and expected checksums are on `main` (`src/stsae/measure/behaviors/`, `extract.py`); the files stay off the repo for now (size, and the Wikipedia-derived language-switch text is CC BY-SA).
+- The behavior datasets themselves. The five frozen `.jsonl` files are still gitignored; they ship as `stage1_frozen_datasets.zip` at the repo root, with `SHA256SUMS` beside it. Unzip at the root to put them back under `data/behaviors/`, then `shasum -a 256 -c SHA256SUMS`. The builders and the pinned checksums are on `main` (`src/stsae/measure/behaviors/`, `extract.py:FROZEN_DATASET_SHA256`), and extraction refuses any file whose sha256 differs.
+  The language-switch text is Wikipedia-derived and CC BY-SA; the repo carries no license or attribution file for it yet.
 - The per-run cluster folders with raw probe scores; the two `gap` files above are their summaries.

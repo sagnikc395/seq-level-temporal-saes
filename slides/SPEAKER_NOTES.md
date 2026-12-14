@@ -46,12 +46,19 @@ from one position, which triggered the ceiling exclusion. In calibration at a
 nominal +0.03 gain, the decision rule fired in only 0–21% of trials.
 
 The plot asks a separate question on deduped Pythia. Reusing the same weights
-at all four positions beat giving each position its own weights on 1,000
-fresh records from 500 documents. A recurring signal is one interpretation.
-A generation intervention would test whether the model uses that signal.
+at all four positions beat giving each position its own weights on 1,000 fresh
+records from 500 documents, by +0.0177 [+0.0084, +0.0270].
+
+**Say the third row out loud.** The AxBench control — texts chosen to have *no*
+temporal structure — favours the shared reader by +0.0408 [+0.0183, +0.0634],
+which is more. So a positive shared − separate does not show ordered structure,
+and we no longer present it as a finding. If asked why the control is still
+useful: on the registered gap it reads clean, G = −0.0582 [−0.1107, −0.0013].
 
 Sources: [Registered gaps](../results/stage1/gap.csv),
 [fresh paired results](../docs/workshop_results/paired.json),
+[AxBench control and the four-column table](../docs/stage1_evidence/issue-99/main_table.csv),
+[the reading](../docs/stage1_evidence/issue-99/RESULT.md),
 [calibration summary](../WHERE_WE_ARE.md#31-stage-1--measurement-h1-owner-deepesh).
 
 ## 4 · Latest result on ordered sparse features
@@ -79,12 +86,20 @@ the target behavior more effectively than repeating one direction at the same
 total edit strength. H3 asks whether editing the first position alone shifts
 later activations in the expected directions. Point to the two comparisons and
 then state the status. We built the edits, generation harness, judge, and
-comparison code. We have 20 handwritten records toward a minimum of 100, and
-no scored end-to-end result. The planned Conv-kernel steering arm was cut before
-implementation, so it yielded no H4 steering result.
+comparison code.
+
+The record shortage is fixed. The five frozen behavior datasets have landed and
+verify against their pinned checksums: 4,000 records each (2,970 for the AxBench
+control), split fit/select/test, with 1,000 positive fit records per behavior
+against a minimum of 100. The scored end-to-end run is underway and has not
+reported, so `results/stage2/` is still empty and **no H2 or H3 number is in
+this talk.** The planned Conv-kernel steering arm was cut before implementation,
+so it yielded no H4 steering result.
 
 Sources: [Stage 2 status](../WHERE_WE_ARE.md#32-stage-2--intervention-h2-h3-owner-harish),
-[intervention arms](../src/stsae/steer/arms.py).
+[intervention arms](../src/stsae/steer/arms.py),
+[runbook](../docs/stage2_run.md),
+[dataset checksums](../SHA256SUMS).
 
 ## 6 · Learning four-token features
 
@@ -171,7 +186,10 @@ Sources: [Structural probe](../docs/side_experiments/2026-12-13/probe20/RESULT.m
 ## 9 · Close
 
 Return to the example. We can read a small amount more about delimiter state
-with a short window, and the fresh shared reader is the strongest readout
-result. The four-token Conv configuration lost on reconstruction and sparse
-probing, and its kernels lean on one position even though they are trained
-with four. Whether an edit needs several positions remains the open question.
+with a short window, but it missed our own registered bar, and the shared-reader
+side finding does not survive its control. The four-token Conv configuration
+lost on reconstruction and sparse probing, and its kernels lean on one position
+even though they are trained with four — with the planted-motif failure bounding
+how hard we can push that as a claim about the model rather than about our
+training. Whether an edit needs several positions remains the open question, and
+the run that would answer it is in flight.

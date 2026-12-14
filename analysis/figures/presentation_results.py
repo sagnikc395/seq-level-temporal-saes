@@ -34,20 +34,37 @@ def reader_contrast():
     contrast = fresh["overall"]["shared_minus_separate"]
     # The archive stores separate minus shared, so negate and reverse the interval.
     lo, hi = original["S_CI_mine"]
+    control = axbench_control()
     estimates = [(-original["S_mine"], -hi, -lo),
-                 (contrast["point"], contrast["ci_lo"], contrast["ci_hi"])]
+                 (contrast["point"], contrast["ci_lo"], contrast["ci_hi"]),
+                 control]
+    # The control has to be the larger effect, or the slide's reading is wrong.
+    if control[0] <= contrast["point"]:
+        raise ValueError("AxBench control no longer exceeds the fresh contrast")
 
-    fig, ax = plt.subplots(figsize=(4.3, 1.8), layout="constrained")
+    fig, ax = plt.subplots(figsize=(4.3, 2.0), layout="constrained")
     ax.axvline(0, color="#767676", linewidth=0.9)
     for y, (point, lo, hi) in enumerate(estimates):
+        colour = ORANGE if y == 2 else BLUE
         ax.errorbar(point, y, xerr=[[point - lo], [hi - point]],
-                    fmt="o", color=BLUE, capsize=3)
-    ax.set(yticks=[0, 1], yticklabels=["Original", "Fresh"], ylim=(1.55, -0.55),
-           xlim=(-0.002, 0.032), xticks=[0, 0.01, 0.02, 0.03],
+                    fmt="o", color=colour, capsize=3)
+    ax.set(yticks=[0, 1, 2],
+           yticklabels=["Original", "Fresh", "AxBench\ncontrol"], ylim=(2.6, -0.6),
+           xlim=(-0.004, 0.068), xticks=[0, 0.02, 0.04, 0.06],
            xlabel="AUROC difference (shared − separate)")
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(axis="y", length=0)
     save(fig, "stage1_readers")
+
+
+def axbench_control():
+    """shared - separate on the AxBench control, from the committed #99 table."""
+    table = ROOT / "docs/stage1_evidence/issue-99/main_table.csv"
+    with table.open(newline="") as source:
+        rows = {row["quantity"]: row["axbench_control"] for row in csv.DictReader(source)}
+    point = float(rows["shared_minus_separate"])
+    lo, hi = (float(bound) for bound in rows["shared_minus_separate_ci"].strip("[]").split(","))
+    return point, lo, hi
 
 
 def reconstruction():
