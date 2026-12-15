@@ -1,272 +1,204 @@
-% Multi-position representations in language models — CS690S class presentation.
-% Minimal beamer: no theme furniture, one accent colour, one idea per slide.
-% Every number here comes from a committed artifact; see SPEAKER_NOTES.md for
-% the file behind each slide. Build: make (latexmk or tectonic).
-%
-% Ten slides. See SPEAKER_NOTES.md for timing and result sources.
-% Five-minute talk. See SPEAKER_NOTES.md for timing and result sources.
-%
-% Legibility rule for this deck: nothing on a slide is smaller than \small.
-% \scriptsize is reserved for figure captions, which sit under the thing they
-% describe and are not read aloud. If a slide does not fit at \small, cut words
-% from it — never the font size, and never a number or an interval.
+% CS690S final presentation. Build with make -C slides.
+% See SPEAKER_NOTES.md for the evidence behind each slide.
 \documentclass[aspectratio=169,12pt]{beamer}
 
 \usetheme{default}
-\usecolortheme{default}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{itemize items}[circle]
-\setbeamertemplate{itemize subitem}{--}
-\setbeamercolor{structure}{fg=accent}
-\setbeamercolor{frametitle}{fg=ink,bg=}
-\setbeamercolor{normal text}{fg=ink}
-\setbeamerfont{frametitle}{series=\bfseries,size=\large}
-\setbeamerfont{framesubtitle}{size=\small}
-\setbeamercolor{framesubtitle}{fg=mute}
-\setbeamertemplate{frametitle}{%
-  \vspace{0.8em}\usebeamerfont{frametitle}\insertframetitle%
-  \ifx\insertframesubtitle\relax\else
-    \\[0.15em]\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle%
-  \fi\vspace{0.2em}}
-\setbeamertemplate{footline}{%
-  \hfill\usebeamerfont{footline}\color{mute}\scriptsize\insertframenumber\hspace{1.2em}\vspace{0.6em}}
-
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{booktabs}
-\usepackage{xcolor}
 
-\definecolor{ink}{HTML}{1A1A1A}
-\definecolor{mute}{HTML}{767676}
+\definecolor{ink}{HTML}{172637}
+\definecolor{mute}{HTML}{516174}
 \definecolor{accent}{HTML}{1F4E79}
-\definecolor{warm}{HTML}{A33B20}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{framesubtitle}{fg=accent}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{framesubtitle}{size=\small}
+\setbeamertemplate{footline}{%
+  \hfill\color{mute}\scriptsize\insertframenumber\hspace{1.2em}\vspace{0.6em}}
+\setbeamersize{text margin left=0.75cm,text margin right=0.75cm}
 
 \newcommand{\lead}[1]{{\color{accent}\textbf{#1}}}
-\newcommand{\soft}[1]{{\color{mute}#1}}
-\newcommand{\bad}[1]{{\color{warm}#1}}
-% One vertical rhythm for the whole deck, instead of a hand-tuned \\[0.45em]
-% after every paragraph.
-\newcommand{\gap}{\par\vspace{0.7em}}
-\newcommand{\figcap}[1]{\\[0.3em]{\scriptsize\color{mute}#1}}
+\newcommand{\gap}{\par\vspace{0.65em}}
+\newcommand{\captiontext}[1]{{\scriptsize\color{mute}#1\par}}
 
-\title{Beyond Single-Position Interventions}
-\subtitle{When should we read or edit a language model at more than one token position?}
-\author{Deepesh Parpani \and Harish Srinivasan \and Sagnik Chatterjee}
-\date{CS690S \textbar{} December 15, 2026}
+\hypersetup{pdftitle={Beyond Single-Position Interventions},
+  pdfauthor={Sagnik Chatterjee, Deepesh Parpani, Harish Srinivasan}}
 
 \begin{document}
 
 \begin{frame}[plain]
-  \vfill
-  {\Large\bfseries Beyond Single-Position Interventions}\\[0.4em]
-  {\color{mute}When should we read or edit a language model\\
-  at more than one token position?}\\[1.6em]
-  {\small Deepesh Parpani \quad\textbar{}\quad Harish Srinivasan \quad\textbar{}\quad Sagnik Chatterjee}\\[0.3em]
-  {\color{mute}\small CS690S \quad\textbar{}\quad December 15, 2026}
-  \vfill
+  \frametitle{Beyond Single-Position Interventions: Measuring, Steering, and
+    Discovering Multi-Position Representations in Language Models}
+  \lead{Measure}\par
+  Compare linear probes on 2-, 4-, 6-, and 8-token windows with the best single
+  position and a width-matched control that pairs it with activations from an
+  unrelated document.
+  \gap
+  \lead{Steer}\par
+  Where window probes show a gap, compare repeating one direction with using a
+  different direction at each position at the same total edit norm. Test whether
+  the first edit alone produces the intended changes at later positions.
+  \gap
+  \lead{Discover}\par
+  Train a causal Conv-SAE on unlabeled activations from Pythia-160M layer 8.
+  Compare it with a matched token-level BatchTopK SAE. Test how much of the
+  supervised window steering performance the learned kernels recover and
+  whether they beat token-level SAE features.
 \end{frame}
 
 \begin{frame}
-  \frametitle{Where does the model keep track of an open parenthesis?}
-  {\small Two prefixes end in the same words. Only one is still open.}
-  \gap
-  {\small
-  \begin{tabular}{@{}ll@{}}
-    \lead{Open}   & The answer (after revision, \textbf{was clear to everyone}.\\
-    \lead{Closed} & The answer (after revision) \textbf{was clear to everyone}.\\
-  \end{tabular}}
-  \gap
-  {\small Attention can carry that earlier evidence into one later activation.
-  So is the open state in one position, or spread over several?}
-  \gap
+  \frametitle{Conv-SAE reconstructed less at the same write budget}
+  \framesubtitle{Stage 3 reconstruction}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.30\textwidth}
-      \lead{1. Measure}\\[0.3em]
-      {\small Read it better from four positions than from one?}
-    \end{column}
-    \begin{column}{0.32\textwidth}
-      \lead{2. Steer}\\[0.3em]
-      {\small Control generation by editing several positions?}
-    \end{column}
-    \begin{column}{0.32\textwidth}
-      \lead{3. Discover}\\[0.3em]
-      {\small Find the structure from activations alone?}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Stage 1: A small gain, and a control that undercuts it}
-  \framesubtitle{Deepesh \textbar{} Linear classifiers on Pythia-160M layer 8}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.44\textwidth}
-      {\small\lead{Does a real window help?}}\\[0.3em]
-      {\small Four adjacent activations against the best single position,
-      with a width-matched control.}
+    \begin{column}{0.45\textwidth}
+      {\small
+      \lead{Conv-SAE} reads activations at the current and previous three tokens.
+      Each active code writes to four positions, starting at the current token.
       \gap
-      {\small \lead{Structural} $+0.029$ $[+0.015,+0.042]$ ---
-      under the registered $+0.03$ bar.}
+      \lead{BatchTopK and T-SAE} each write to one position per active code.
       \gap
-      {\small \bad{H1 inconclusive.} Entities excluded at ceiling
-      (single position $0.975$).}
+      About five Conv-SAE codes and 20 baseline codes per token
+      each give \textbf{20 writes per token}.}
     \end{column}
-    \begin{column}{0.53\textwidth}
-      {\small\lead{Should each position get its own weights?}}\\[0.2em]
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage1_readers.pdf}
-      \\[0.3em]
-      {\small \bad{Sharing wins on the control too}, by more --- on text
-      with no temporal structure. So sharing is not evidence of order.}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Stage 1 follow-up: Does the order of sparse features help?}
-  \framesubtitle{Deepesh \textbar{} Context correction on unseen documents}
-  {\small A sparse autoencoder rebuilds an activation from a few active
-  features. We used the \emph{previous} token's features to correct the
-  current reconstruction.}
-  \gap
-  \begin{center}\small
-    \begin{tabular}{@{}lrr@{}}
-      \toprule
-      SAE error removed, at equal weight count & Standard & Deduped\\
-      \midrule
-      A feature correcting \lead{itself} & \lead{0.844\%} & \lead{0.781\%}\\
-      Ordered pairs of \emph{different} features & 0.115\% & 0.085\%\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \gap
-  {\small Persistence beats order by roughly eight to one, at every lag
-  we tested. Descriptive, one trained dictionary per model.}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Stage 2: Would edits across positions change generation?}
-  \framesubtitle{Harish \textbar{} Datasets frozen, run underway, nothing scored yet}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \lead{H2. Repeat one edit, or vary it?}\\[0.3em]
-      {\small The same learned direction at every position, against a
-      separate direction per position --- at one fixed total edit
-      strength.}
-      \gap
-      {\small Scored on whether the continuation shows the behavior
-      \emph{and} stays coherent.}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \lead{H3. Does a first edit propagate?}\\[0.3em]
-      {\small Edit only the first position. Do later activations move the
-      way the full edit would have moved them?}
-      \gap
-      {\small Measured against shuffled directions.}
-    \end{column}
-  \end{columns}
-  \vspace{0.8em}
-  {\small The blocker is gone: five behavior datasets are frozen and
-  checksum-verified, 4{,}000 records each, 1{,}000 positive fit records per
-  behavior. \bad{The scored study is still running} --- these two
-  hypotheses have no numbers in this talk.}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Stage 3: Do four-token features reconstruct better?}
-  \framesubtitle{Sagnik \textbar{} Sparse autoencoders trained without behavior labels}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.44\textwidth}
-      {\small A baseline feature writes to one position. A Conv-SAE feature
-      reads four activations and writes to four.}
-      \gap
-      {\small \bad{At 500M tokens Conv explained 79.8\%} of variance
-      against \lead{88.5\%} for both baselines --- and the gap grew on
-      unseen documents.}
-      \gap
-      {\small Not dead features: with early revival, 97\% of Conv features
-      fire and it still trails by 7.8 points.}
-    \end{column}
-    \begin{column}{0.53\textwidth}
+    \begin{column}{0.52\textwidth}
       \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_reconstruction.pdf}
-      \figcap{Standard Pythia-160M, training cache, three seeds, about 20
-      writes per token. Lines connect means.}
+      \captiontext{Pythia-160M layer 8. Plot scored on training-cache windows,
+      three seeds per model and budget.}
+      \smallskip
+      {\small On 128 held-out documents after 500M training tokens,
+      Conv-SAE explained \textbf{77.6\%} of variance and BatchTopK
+      explained \textbf{87.4\%}.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 3: Is the shortfall the budget or the kernel?}
-  \framesubtitle{Sagnik \textbar{} Exploratory sweep over code budgets and kernel widths}
+  \frametitle{Four-token delimiter gains fell short of the H1 threshold}
+  \framesubtitle{Stage 1 measurement \textbar{} Pythia-160M layer 8}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.42\textwidth}
-      {\small A Conv feature writes to four positions, so matched
-      \emph{codes} and matched \emph{writes} differ.}
+      {\small For delimiters, we scored the four-token probe against the
+      higher AUROC of the selected single-position probe and the
+      width-matched control.
       \gap
-      {\small \lead{Matched codes.} Conv led only at five codes
-      ($0.756$ vs $0.708$) --- where under a quarter of baseline features
-      fired, so the rule refuses to credit it.}
+      Entities exceeded the selection-split ceiling of $0.97$ AUROC
+      on both variants (standard $0.975$, deduped $0.973$).
       \gap
-      {\small \lead{Matched writes}, the registered budget: Conv behind
-      everywhere, and wider was worse --- $0.852$, $0.841$, $0.801$,
-      $0.732$ at widths 1--8.}
+      \lead{H1 was inconclusive.}}
     \end{column}
     \begin{column}{0.55\textwidth}
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_budget.pdf}
-      \figcap{Held-out variance explained, 128 unseen documents, 50M
-      tokens, three seeds. Post hoc, early revival.}
+      {\small\lead{Four-token AUROC gain for open delimiters}}
+      \smallskip
+
+      % Registered rows of docs/stage1_evidence/issue-99/main_table.csv.
+      {\small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Pythia variant & Gain & 95\% interval\\
+        \midrule
+        Standard & $+0.029$ & $[+0.015,+0.042]$\\
+        Deduped  & $+0.018$ & $[+0.004,+0.032]$\\
+        \bottomrule
+      \end{tabular}}
+      \gap
+      {\small The registered test required a gain of at least $+0.030$.
+      The six- and eight-token sweeps were descriptive and kept the
+      single-token search within the first four offsets.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Stage 3: What did the four-token features learn?}
-  \framesubtitle{Sagnik \textbar{} Exploratory checks on the trained kernels}
+  \frametitle{What the controls told us about token order}
+  \framesubtitle{Stage 1 follow-ups}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.44\textwidth}
-      {\small \lead{They do use order.} Zeroing a kernel's later writes
-      drops reconstruction $0.733 \to 0.609$; shuffled tokens cost
-      $0.067$.}
-      \gap
-      {\small \bad{But the width is barely used.} The most active kernels
-      put their weight on about $1.4$ of four slots, and none beat
-      repeating its own average.}
-      \gap
-      {\small \bad{And a positive control failed:} of ten planted
-      four-step motifs, training recovered two to seven.}
+    \begin{column}{0.46\textwidth}
+      {\small\lead{Sharing weights across four tokens}}
+      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage1_readers.pdf}
+      \captiontext{Sharing weights raised AUROC by $0.018$ on fresh delimiter examples
+      and by $0.041$ on AxBench concepts selected as a control for temporal structure.}
     \end{column}
-    \begin{column}{0.53\textwidth}
-      \includegraphics[width=\linewidth]{../analysis/figures/assets/stage3_probe.pdf}
-      \figcap{Delimiter state from the sparse codes, three seeds. At 20
-      features Conv reached $0.630$ against $0.663$ for baseline codes.}
+    \begin{column}{0.50\textwidth}
+      {\small\lead{Reusing the same feature helped more}}
+      \gap
+      {\small We used the previous token's features to correct the current token's
+      reconstruction. Both methods fit the same number of weights.}
+      \gap
+      {\small
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        Correction at lag 1 & Error removed\\
+        \midrule
+        Same-feature subset & \textbf{0.844\%}\\
+        Ordered feature pairs & 0.115\%\\
+        \bottomrule
+      \end{tabular}}
+      \smallskip
+
+      \captiontext{Standard Pythia, held-out documents. Ordered pairs also
+      beat random pairs in this descriptive test.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}
-  \frametitle{What we learned}
-  \begin{description}
-    \setlength{\itemsep}{1.0em}
-    \item[\lead{Measure}] {\small Four-token readout gave $+0.029$ on
-    delimiter state, under our registered bar. Sharing weights across
-    positions beat separate weights --- but it does so on a control with no
-    temporal structure, and by more, so we no longer read it as structure.}
-    \item[\lead{Discover}] {\small At a matched write budget, four-token
-    features reconstructed less and probed worse. They use order, yet spend
-    almost all their weight on one position. \bad{A planted-motif control
-    recovered only two to seven of ten} --- so the negative result may be
-    our training, not the model.}
-    \item[\lead{Steer}] {\small Open. The scored generation study is
-    running now; our exploratory kernel injections did not beat one
-    repeated direction.}
-  \end{description}
+  \frametitle{Entity steering generated completions and stopped at scoring}
+  \framesubtitle{Stage 2 intervention \textbar{} Four-token windows}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\small
+      \lead{H2. Do different edits work better?}\par
+      We generated completions with a repeated direction or four
+      position-specific directions at the same total norm.
+      The judge failed to load its dependencies.
+      \gap
+      \lead{H3. Does the first edit carry forward?}\par
+      The planned readout checks later activations after a first-position
+      edit on fixed tokens. The archive contains no saved H3 profile.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\small\lead{Generation sweep}}
+      \gap
+      {\small
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        Injection variants & 5\\
+        Strengths (including zero) & 4\\
+        Clean reference & 1\\
+        Completions per condition & 2{,}640\\
+        \bottomrule
+      \end{tabular}}
+      \gap
+      {\small \textbf{55{,}440 saved rows}. The clean reference used
+      the same prompts and yielded the same completions as the zero-strength runs.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
-\begin{frame}[plain]
-  \vfill
-  \begin{center}
-    {\Large\bfseries Questions}\\[1.2em]
-    {\small Deepesh Parpani \quad\textbar{}\quad Harish Srinivasan \quad\textbar{}\quad Sagnik Chatterjee}
-  \end{center}
-  \vfill
+\begin{frame}
+  \frametitle{What we found on Pythia-160M}
+  \framesubtitle{Final results}
+  {\small
+  \begin{tabular}{@{}p{0.17\textwidth}p{0.79\textwidth}@{}}
+    \toprule
+    \lead{Measure} & {\raggedright\textbf{H1 inconclusive.} Both four-token delimiter
+    gain estimates fell below the registered threshold.\par}\\[0.5em]
+    \lead{Steer} & {\raggedright\textbf{H2 and H3 remain open.} We saved the entity completions.
+    The archive has no judged success scores or activation-alignment profile.\par}\\[0.5em]
+    \lead{Discover} & {\raggedright\textbf{H4 untested.} Conv-SAE reconstructed less at matched writes.
+    In an exploratory next-token test, learned kernels beat shuffled kernels.
+    Repeating each kernel's average direction scored higher on all three
+    dictionaries. Two paired intervals excluded zero.\par}\\
+    \bottomrule
+  \end{tabular}}
+  \gap
+  {\small The causal Conv-SAE exactly matched \textbf{two to four} of ten
+  planted patterns across seeds. Training may also have limited what it
+  recovered in Pythia.}
 \end{frame}
 
 \end{document}
