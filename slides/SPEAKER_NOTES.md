@@ -101,6 +101,84 @@ encoder and decoder weight counts, and about five active codes against 20 for
 equal writes per token. We report all three sparsity numbers — traces per
 position, (m, τ) pairs per output position, and the mean write count.
 
+#### The three side by side, one axis at a time
+
+| | T-SAE | Persistent SAE | Conv-SAE (ours) |
+|---|---|---|---|
+| Dictionary element | one vector in R^768 | one vector in R^768 plus a scalar decay | a K×d matrix (here 4×768) |
+| Where time lives | in the **loss** (InfoNCE on adjacent positions) | in the **state** (a per-feature exponential filter) | in the **dictionary** (the atom itself is a trajectory) |
+| Free parameters for time, per feature | none; the loss reshapes which atoms fire, not what they write | one, λ_j | (K−1)×768 |
+| What a feature can express over time | the same direction, encouraged to recur | the same direction, held and faded | a direction that **changes** from step to step |
+| Horizon | adjacency, set by the positive window | unbounded but geometric; one fixed timescale per feature | exactly K, a hard cut |
+| Writes per active code | 1 | 1 at each position, with decaying weight | K |
+| Hypothesis class | identical to BatchTopK | BatchTopK + diagonal recurrence | strictly larger; contains both at their own horizons |
+
+Said in one line each: T-SAE changes *which* atoms fire together, Persistent
+SAE changes *how long* one atom's direction lasts, and we change *what an atom
+is*. Only the third one lets a single feature mean "first this direction, then
+that one".
+
+#### Why the shape of the atom is the binding constraint
+
+- A token-local SAE can of course represent a four-step pattern; it needs four
+  separate features and the sparse code has to re-select the right one at each
+  of the four positions. Nothing ties them together, so nothing in the
+  dictionary tells you the pattern exists. The structure sits in the
+  co-occurrence statistics of the code, where you have to go looking for it.
+- T-SAE's contrastive term is a *prior* on that co-occurrence: it rewards an
+  atom for firing again at t+1. It cannot do more than that, because the
+  decoder it regularises still writes one direction. That is why we call it
+  time in the loss.
+- Persistent SAE's recurrence h_j(t) = λ_j h_j(t−1) + (1 − λ_j) a_j(t)
+  is **diagonal** in feature space: feature j's state is multiplied by a scalar
+  and sent out along feature j's own decoder column. The direction is fixed by
+  construction; only the magnitude moves. The authors list this as a
+  limitation themselves (one timescale per feature, no cross-feature
+  interaction, no context-dependent reset).
+- In Conv-SAE, x_hat[t] = b_dec + Σ_m Σ_{τ<K} z_m[t−τ] D_m[τ]. One
+  firing at t writes D_m[0] at t, D_m[1] at t+1, and so on. The four slices are
+  independent vectors, so the atom is an ordered motif rather than a direction.
+
+#### How they nest
+
+- **K = 1 gives BatchTopK exactly**, not approximately. On positions G and at
+  the fixed scale c it is bit-comparable; that identity is a standing gate
+  (`tests/test_k1_identity.py`), which is why `models/sae.py` stays an
+  independent implementation.
+- **Persistence is a special case.** Set D_m[τ] = λ^τ u_m for a unit
+  u_m and you have a direction held and faded, i.e. a Persistent feature
+  truncated at K steps. So anything Persistent SAE expresses inside a 4-token
+  horizon, we can express; the converse is false.
+- **The nesting is one-directional and bounded.** Persistent SAE can hold a
+  feature for hundreds of tokens; we cannot represent anything past K. We buy
+  arbitrary shape inside a short window and give up a long tail.
+- **T-SAE is not nested at all**, because it is BatchTopK with an extra loss
+  term. Same architecture, same expressive power, different training signal.
+  Our version is a reimplementation, not a verified repro.
+
+#### What the comparison costs us, honestly
+
+- K slices per atom means K times the parameters per atom, so at matched
+  parameter count we get 16,384/K = 4,096 atoms. That is the headline price,
+  and it is the most likely reason Conv-SAE reconstructs less: a quarter of the
+  dictionary, buying expressive atoms we may not need everywhere.
+- We also inherit Persistent SAE's other two limitations: no cross-feature
+  interaction (our kernels are still per-feature) and no context-dependent
+  reset (a firing always writes all K steps, whatever follows).
+- The comparison is falsifiable in our favour or against us. Because
+  persistence is a sub-case, we can just read the learned kernels: if nearly
+  every kernel is collinear across its slices, or classifies as `onset`, the
+  extra capacity went unused and Persistent SAE's shape was enough.
+  `eval/motifs.py:taxonomy` is exactly that check, run on the first
+  checkpoint.
+- On our measured numbers the capacity did not pay for itself yet: Conv-SAE
+  explained 77.6% of held-out variance against BatchTopK's 87.4% at matched
+  writes, T-SAE sat with BatchTopK at about 88.5% in training-window FVE, and
+  in the exploratory steering test repeating each kernel's average direction
+  scored at least as well as the ordered kernel on all three dictionaries. The
+  honest reading is that we showed the architecture is well-posed and causal,
+  not that ordered motifs beat held directions.
+
 [Reading notes](../papers/reading/) · [papers index](../papers/README.md)
 
 ### 3 · Conv-SAE reconstructed less at the same write budget
