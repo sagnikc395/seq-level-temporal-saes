@@ -27,48 +27,82 @@
 \newcommand{\captiontext}[1]{{\scriptsize\color{mute}#1\par}}
 
 \hypersetup{pdftitle={Beyond Single-Position Interventions},
-  pdfauthor={Sagnik Chatterjee, Deepesh Parpani, Harish Srinivasan}}
+  pdfauthor={Deepesh Parpani, Harish Srinivasan, Sagnik Chatterjee}}
 
 \begin{document}
 
 \begin{frame}[plain]
-  \frametitle{Beyond Single-Position Interventions: Measuring, Steering, and
-    Discovering Multi-Position Representations in Language Models}
-  \lead{Measure}\par
-  Compare a probe on neighboring tokens with the best single position and a
-  same-width control using activations from unrelated text.
-  \gap
-  \lead{Steer}\par
-  Compare repeated and position-specific edits at the same total strength.
-  Test whether the first edit alone produces the intended changes later.
-  \gap
-  \lead{Discover}\par
-  Learn features with a causal Conv-SAE on unlabeled activations. Compare
-  learned kernels with supervised window edits and token-level SAE features.
+  \vfill
+  \begin{center}
+    {\Large\bfseries Beyond Single-Position Interventions}\par
+    \vspace{0.4em}
+    {\small\color{accent}Measuring, steering, and discovering multi-position
+      representations in language models}\par
+    \vspace{0.6em}
+    {\footnotesize\color{mute}Deepesh Parpani \textbar{} Harish Srinivasan
+      \textbar{} Sagnik Chatterjee}
+  \end{center}
+  \vfill
+  \begin{center}
+    \begin{minipage}{0.80\textwidth}
+      \centering
+      {\large We look for a behavior one token at a time.\par
+      \vspace{0.35em}
+      \lead{What if it isn't in any one token, but spread across a few of
+        them?}}
+    \end{minipage}
+  \end{center}
+  \vfill
+\end{frame}
+
+\begin{frame}
+  \frametitle{Three stages, and the control each one needs}
+  \framesubtitle{Proposed experiments}
+  {\footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}@{}}
+    \toprule
+    Stage & Idea & The confound, and the control that removes it\\
+    \midrule
+    \lead{Measure} & Probe a behavior, say an open quote or bracket, from
+      four tokens in a row instead of one. A gain says the information was
+      spread over those tokens.
+      & Four tokens is also four times the parameters. Control: keep the best
+      single token and fill the other three from an unrelated document.\\[1.1em]
+    \lead{Steer} & Write to the model's state rather than read from it: one
+      direction repeated at four positions, against four position-specific
+      directions.
+      & Four edits is also a bigger edit. Control: every arm carries the same
+      total norm.\\[1.1em]
+    \lead{Discover} & Drop the labels. Train a sparse autoencoder whose
+      features can span four tokens, then read off what it found.
+      & A four-token feature writes to four positions. Control: a quarter as
+      many features, so the writes per token match.\\
+    \bottomrule
+  \end{tabular}}
 \end{frame}
 
 \begin{frame}
   \frametitle{Prior temporal SAEs put time in the loss or in a decay}
-  \framesubtitle{Stage 3 method \textbar{} what a dictionary element is in each arm}
+  \framesubtitle{What a dictionary element is in each arm}
   {\footnotesize
   \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.23\textwidth}c>{\raggedright\arraybackslash}p{0.37\textwidth}@{}}
     \toprule
     Arm & Dictionary element & Writes & How token order is represented\\
     \midrule
     BatchTopK & one vector in $\mathbb{R}^{d}$ & 1 & it is not\\[0.22em]
-    T-SAE & one vector in $\mathbb{R}^{d}$ & 1 & in the \textbf{loss}: adjacent positions
+    T-SAE & one vector in $\mathbb{R}^{d}$ & 1 & in the loss: adjacent positions
       are positives for the top fifth of atoms\\[0.22em]
-    Persistent SAE & one vector, plus its own decay $\lambda_j$ & many & in a
-      \textbf{diagonal} recurrence: a feature writes only along its own direction\\[0.22em]
-    \lead{Conv-SAE (ours)} & a $K\times d$ \textbf{motif} & $K$ & in the \textbf{dictionary
-      element itself}\\
+    Persistent SAE & one vector, plus its own decay $\lambda_j$ & many & in a diagonal
+      recurrence: a feature writes only along its own direction\\[0.22em]
+    \lead{Conv-SAE (ours)} & a $K\times d$ motif & $K$ & in the dictionary element
+      itself\\
     \bottomrule
   \end{tabular}}
   \par\vspace{0.5em}
-  {\small Both keep a token-local dictionary, so a learned atom is still one direction.
-  T-SAE only pushes that direction to recur; a persistent feature holds it and fades it.
-  Ours is a direction that \textbf{changes} from step to step, so persistence is the
-  special case where all four steps point the same way, and $K=1$ is exactly BatchTopK.}
+  {\small All three prior arms keep a token-local dictionary, so a learned atom is one
+  direction. T-SAE pushes that direction to recur, and a persistent feature holds it and
+  fades it. Our atom is a direction that changes from step to step. Persistence is then
+  the case where all $K$ steps point the same way, and $K=1$ gives back BatchTopK.}
 \end{frame}
 
 \begin{frame}
