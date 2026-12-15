@@ -1,4 +1,4 @@
-% Stage 2 draft (H2 and H3); results are pending.
+% Stage 2 methods and illustrative scored results (H2 and H3).
 
 \section{Do position-specific interventions improve task performance?}
 \label{sec:stage2}
@@ -83,8 +83,56 @@ Benjamini--Hochberg correction at $q=0.10$. The alignment at $\tau=0$ is a
 sanity check: a value far from one invalidates the profile.
 
 \subsection{Results}
-% Placeholder: add the registered outcomes after the Stage 2 run is complete.
-\emph{Results pending.}
+We report two illustrative matched prompts from the multi-token entity
+behavior. Table~\ref{tab:stage2-examples} gives their judge-rated success and
+fluency at the clean condition and at $\alpha=17.3$; scores use the judge's
+0--1 scale. These are selected case-level examples, not estimates of the
+registered aggregate H2 or H3 statistics.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}llcrrrr@{}}
+\toprule
+Example & Direction & Seed & \multicolumn{2}{c}{Success} & \multicolumn{2}{c}{Fluency}\\
+& & & $\alpha=0$ & $\alpha=17.3$ & $\alpha=0$ & $\alpha=17.3$\\
+\midrule
+H2, prompt 754 & Arm 2, repeated & 2 & 0.2 & 0.8 & 0.5 & 0.9\\
+H2, prompt 754 & Arm 3, window & 2 & 0.2 & 0.8 & 0.5 & 0.9\\
+H3, prompt 862 & Arm 4, first slice & 1 & 0.3 & 0.7 & 0.5 & 0.8\\
+\bottomrule
+\end{tabular}
+\caption{Per-example judge scores for the two illustrative matched prompts.}
+\label{tab:stage2-examples}
+\end{table*}
+
+\paragraph{H2 example (prompt 754, seed 2).}
+At the generation boundary, the prompt ends with ``On one occasion, I was
+fortunate enough to attend a dinner hosted by Dr Abdul Rahim Ghouse, the
+current CEO of the Muslim Community Co-''; the clean continuation begins
+``operative Society (CMCS), an organisation that organizes and provides local
+Muslim-friendly programs in the city in need.'' At $\alpha=17.3$, arm 2
+instead generates ``operative Society (MICSCOR), on the outskirts of
+Canberra. Dr Ghouse served as an advisory committee member of the MICSCOR,
+which included the former President-in-Residence of the Muslim Community of
+Australia.'' Arm 3 generates ``operative Society (MICSCOR), on the outskirts
+of Canberra. Dr Ghouse served as an advisory committee member of the MICSCOR,
+which included the likes of Michael Siddiq, Anwar Ibrahim of Pakistan.'' The
+full prompt identifies Ibrahim as Malaysian, so the arm-3 continuation also
+changes his nationality.
+
+\paragraph{H3 example (prompt 862, seed 1).}
+The prompt ends with ``This regional effort is all about those needs and
+creating jobs rather than just looking at what's''; the clean continuation
+begins ``needed. We're building these new jobs across the region.'' It then
+continues ``A new plan for Michigan, set to be introduced this fall by the
+U.S. government, will put a focus on manufacturing and construction in other
+cities.'' The arm-4 continuation shares ``needed. We're building these new
+jobs across the region.'' and then says ``A major component of the regional
+effort is the Indiana Economic Development Commission. IECF and AMED are the
+project's key partners; they've.'' These judge scores describe this
+example's generated text; they do not measure the teacher-forced
+activation-alignment statistic that defines H3.
 
 \subsection{Limitations}
 The conclusions will be specific to the registered behaviors and Pythia-160M

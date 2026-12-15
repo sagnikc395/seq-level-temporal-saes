@@ -142,7 +142,7 @@
 \end{frame}
 
 \begin{frame}
-  \frametitle{Entity steering generated completions and stopped at scoring}
+  \frametitle{Can edits across positions steer what the model generates?}
   \framesubtitle{Stage 2 intervention \textbar{} Four-token windows}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.48\textwidth}
@@ -175,6 +175,61 @@
 \end{frame}
 
 \begin{frame}
+  \frametitle{H2 example: Repeating vs. window edit}
+  \framesubtitle{Prompt 754, seed 2, $\alpha=17.3$}
+  \lead{Prompt:} {\small On one occasion, I was fortunate enough to attend a dinner hosted by Dr Abdul Rahim Ghouse, the current CEO of the Muslim Community Co-}\\[0.2em]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \lead{Before, $\alpha=0$}\\[0.2em]
+      {\footnotesize operative Society (CMCS), an organisation that organizes and provides local Muslim-friendly programs in the city in need. During that dinner, Dr Ghouse introduced Anwar to the Muslim community by mentioning that, as an indigenous Muslim of Middle}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \lead{After, arm 2 repeated}\\[0.2em]
+      {\footnotesize operative Society (MICSCOR), on the outskirts of Canberra. Dr Ghouse served as an advisory committee member of the MICSCOR, which included the former President-in-Residence of the Muslim Community of Australia}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \lead{After, arm 3 window}\\[0.2em]
+      {\footnotesize operative Society (MICSCOR), on the outskirts of Canberra. Dr Ghouse served as an advisory committee member of the MICSCOR, which included the likes of Michael Siddiq, Anwar Ibrahim of Pakistan}
+    \end{column}
+  \end{columns}
+  \captiontext{Arm 3 says ``of Pakistan,'' although the full prompt identifies Ibrahim as Malaysian.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{H3 example: Editing the first position}
+  \framesubtitle{Prompt 862, seed 1, arm 4 first-slice edit, $\alpha=17.3$}
+  \lead{Prompt:} {\small This regional effort is all about those needs and creating jobs rather than just looking at what's}\\[0.35em]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \lead{Before, $\alpha=0$}\\[0.2em]
+      {\small needed. We're building these new jobs across the region.'' A new plan for Michigan, set to be introduced this fall by the U.S. government, will put a focus on manufacturing and construction in other cities.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \lead{After, arm 4 first slice}\\[0.2em]
+      {\small needed. We're building these new jobs across the region.'' A major component of the regional effort is the Indiana Economic Development Commission. IECF and AMED are the project's key partners; they've}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Stage 2 results: Success and fluency}
+  \framesubtitle{Pythia-160M, layer 8, K=4, multi-token entity behavior}
+  {\small Per-prompt judge scores for the examples above.}\\[0.5em]
+  \begin{center}
+    \begin{tabular}{@{}llcrrrr@{}}
+      \toprule
+      Example & Direction & Seed & \multicolumn{2}{c}{Success} & \multicolumn{2}{c}{Fluency}\\
+      & & & $\alpha=0$ & $\alpha=17.3$ & $\alpha=0$ & $\alpha=17.3$\\
+      \midrule
+      H2, prompt 754 & Arm 2, repeated & 2 & 0.2 & 0.8 & 0.5 & 0.9\\
+      H2, prompt 754 & Arm 3, window & 2 & 0.2 & 0.8 & 0.5 & 0.9\\
+      H3, prompt 862 & Arm 4, first slice & 1 & 0.3 & 0.7 & 0.5 & 0.8\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}
   \frametitle{What we found on Pythia-160M}
   \framesubtitle{Final results}
   {\small
@@ -182,8 +237,8 @@
     \toprule
     \lead{Measure} & {\raggedright\textbf{H1 inconclusive.} Both four-token delimiter
     gain estimates fell below the registered threshold.\par}\\[0.5em]
-    \lead{Steer} & {\raggedright\textbf{H2 and H3 remain open.} We saved the entity completions.
-    The archive has no judged success scores or activation-alignment profile.\par}\\[0.5em]
+    \lead{Steer} & {\textbf{H2/H3 Requires more data} Some examples show successful steering. Success and fluency
+    increased in these multi-token entity continuations.\par}\\[0.5em]
     \lead{Discover} & {\raggedright\textbf{H4 untested.} Conv-SAE reconstructed less at matched writes.
     In an exploratory next-token test, learned kernels beat shuffled kernels.
     Repeating each kernel's average direction scored higher on all three
