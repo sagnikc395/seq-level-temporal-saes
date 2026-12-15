@@ -2,7 +2,7 @@
 
 % acl.sty and acl_natbib.bst are unchanged from acl-org/acl-style-files
 % at d5adc823ff0f80f98c80405ca0ab66c68e684409.
-\usepackage[review]{acl}
+\usepackage[preprint]{acl}
 \usepackage{times}
 \usepackage{latexsym}
 \usepackage[T1]{fontenc}
@@ -12,22 +12,40 @@
 \usepackage{graphicx}
 \usepackage{placeins}
 
-\title{When Does a Four-Token Probe Help?}
-\author{}
+% Stage 1 value macros, also input by stage1.tex so the preview builds alone.
+\input{stage1_numbers}
+
+\title{Beyond Single-Position Interventions: Measuring, Steering and
+  Discovering Multi-Position Representations in Language Models \\
+  \large CS690S: Project Report}
+\author{Deepesh Parpani \\ \And Harish Srinivasan \\ \And Sagnik Chatterjee \\}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We test whether a linear probe benefits from reading four successive
-Pythia-160M activations when predicting whether a delimiter remains open.
-The archived control-adjusted comparison leaves the pre-registered
-hypothesis inconclusive. On a fresh set of structural minimal pairs, the
-probe that shares weights across positions outperforms the probe that
-fits separate weights. This result concerns linear readout on the
-structural task. We also report two illustrative matched-generation
-steering examples with per-prompt judge scores; these cases do not establish
-the registered aggregate steering hypotheses.
+We ask whether a model behavior lives at one token position or spreads over
+several, and we fixed the decision rules before looking. On Pythia-160M at
+layer 8 with a window of four, a linear reader of four successive positions
+beats the best single position by \val{arch-std-G} AUROC on the standard model
+and \val{arch-dd-G} on the deduplicated one, both under our registered bar of
+0.03, so the readout hypothesis is inconclusive. Multi-token entities, the
+behavior we expected to carry the effect, was excluded because one position
+already scores \val{beh-entities-single}. A reader that shares weights across
+the four positions beats one that fits separate weights, on the archived and
+on a fresh sample, but the same contrast is larger on an AxBench topic control
+built from text with no temporal structure (\val{beh-axbench-shsep}), so we do
+not read it as evidence about order. For steering we generated 55{,}440
+completions across five norm-matched injection arms; the archive holds no
+judge scores, so the registered success AUC and the regeneration profile are
+unmeasured, and we report two scored examples in their place. Our own
+architecture lost. A causal convolutional sparse autoencoder with
+four-position kernels explains 0.778 of held-out variance against 0.875 for a
+matched BatchTopK dictionary writing the same number of entries per token, and
+dead features, dictionary size, the revival threshold and scoring error do not
+account for the gap. One positive control bounds that result: on synthetic
+activations with ten planted four-step motifs, the same training recovered two
+to four.
 \end{abstract}
 
 \input{introduction}
@@ -37,6 +55,34 @@ the registered aggregate steering hypotheses.
 % \FloatBarrier
 \input{stage_2}
 \input{stage3}
+
+\section{Conclusion}
+\label{sec:conclusion}
+We built the measurement, the intervention and the discovery stage, and we
+registered what each one would have to show. Not one of the four came back
+supported: one inconclusive, two unmeasured, and one negative on everything we
+could measure. The four-token reader did help on the structural
+task, by less than our bar. The one contrast that survived replication,
+shared weights above separate weights, is as large on a control with no
+temporal structure, so it says nothing about order. The steering stage has
+completions and no scores. The Conv-SAE reconstructs worse than a token-local
+dictionary at a matched write budget, on both Pythia-160M variants, at every
+training budget we ran, and we could not attribute the gap to dead features,
+dictionary size, the revival threshold or scoring error.
+
+What we cannot separate yet is a property of layer 8 from a property of our
+optimizer. The planted-motif control says this training finds two to four of
+ten motifs that are there by construction, so the Stage 3 result reads as
+``this training does not find motifs here'' rather than ``layer 8 has none''.
+Closing either gap is protocol time rather than GPU time. The readout stage
+needs a reader or statistic that passes the planted-gain calibration before a
+rerun is worth anything, since that calibration shows the current test is weak
+at the 0.03 bar. The steering stage needs the registered hundred behavior
+records and one scoring pass over completions that already exist. Everything
+here is one model family, one layer and one cluster, and every number comes
+from linear readers or sparse dictionaries rather than from the model's own
+computation.
+
 \FloatBarrier
 \bibliography{related}
 
@@ -51,10 +97,12 @@ BatchTopK and T-SAE use 16,384 single-position atoms with 20 codes per
 position. Conv-SAE explained less variance at all three training budgets
 (Figure~\ref{fig:reconstruction}). Rescoring the same dictionaries on 128
 held-out pile-10k documents reproduces the stored scores and widens the gap
-slightly: at 500M tokens, 0.874 for BatchTopK against 0.776 for Conv-SAE.
+slightly: at 500M tokens, 0.875 for BatchTopK against 0.778 for Conv-SAE,
+means of three seeds.
 Dead features do not account for it. With features revived after 1M rather
 than 10M tokens, 97\% of Conv-SAE features are active at 500M tokens and the
-model still trails by 0.078.
+model still trails by 0.078 in stored variance explained and 0.086 held out
+(one seed).
 The registered H4 steering comparison remains unmeasured.
 
 \begin{figure}[h]
@@ -110,9 +158,11 @@ average direction. Among the kernels that fire most often, the median number
 of effective slots is about 1.4 of 4 at 20 codes per token.
 
 \paragraph{A positive control failed.}
-On synthetic activations built from ten planted four-step motifs, training
-recovered two to seven motifs per seed; most unmatched kernels are
-time-shifted copies of a planted motif. The concentration on one slot may
+On synthetic activations built from ten planted four-step motifs, the causal
+model matched two to four of them exactly per seed, and its non-causal
+counterpart two to seven; most unmatched kernels are time-shifted copies of a
+planted motif, shifted one way under the causal mask and both ways without
+it. The concentration on one slot may
 therefore be a training failure rather than a property of layer 8, and this
 caveat applies to every Conv-SAE number reported here.
 

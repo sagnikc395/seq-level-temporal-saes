@@ -39,10 +39,10 @@ eligible behaviors are secondary.
 \subsection{Interventions and evaluation}
 The primary H2 contrast compares arm 2, which repeats $v$ at all four
 positions, with arm 3, which applies $w_\tau$ at position $T+\tau$. Injection
-schedules are rescaled to the same total Frobenius norm $\alpha$. Arms 4 and 5
-serve as first-slice-only and later-slices-only controls at the same total
-budget. The prompt-only arm is reported as a reference and is not assigned an
-injection strength or an AUC.
+schedules are rescaled to the same total Frobenius norm $\alpha$. Arms 4 and 5 are
+first-slice-only and later-slices-only controls at the same total budget. The
+prompt-only arm is reported as a reference and is not assigned an injection
+strength or an AUC.
 
 We generate completions from the same held-out prompts across arms and a
 shared $\alpha$ sweep that includes the clean condition ($\alpha=0$). A
@@ -83,6 +83,19 @@ Benjamini--Hochberg correction at $q=0.10$. The alignment at $\tau=0$ is a
 sanity check: a value far from one invalidates the profile.
 
 \subsection{Results}
+\paragraph{What the run produced.}
+The generation run covers the five injection arms at strengths 0.0, 5.8, 11.6
+and 17.3 and the prompt-only reference, over 880 test prompts and three seeds:
+2{,}640 completions per condition and 55{,}440 in all, of which 39{,}600 come
+from a nonzero strength. The prompt-only arm and the five zero-strength files
+hold identical prompt tokens and completion text, so they act as a single
+unedited baseline. Neither SAE-feature arm was run. The archive's one
+judge-cache entry records a dependency error and no response, and it contains
+no saved regeneration profile, so we cannot verify from it whether the H3
+computation finished. Both registered statistics, $\Delta\mathrm{AUC}$ for H2
+and the later-lag mean of $R_\tau$ for H3, are therefore unmeasured. The
+per-example scores below come from a separate scoring pass over two prompts.
+
 We report two illustrative matched prompts from the multi-token entity
 behavior. Table~\ref{tab:stage2-examples} gives their judge-rated success and
 fluency at the clean condition and at $\alpha=17.3$; scores use the judge's
@@ -135,7 +148,7 @@ example's generated text; they do not measure the teacher-forced
 activation-alignment statistic that defines H3.
 
 \subsection{Limitations}
-The conclusions will be specific to the registered behaviors and Pythia-160M
-at layer 8. They will not establish that the same interventions generalize to
-other models or tasks. Judge-rated fluency is an operational measure and does
-not capture every aspect of coherence.
+These case-level scores are specific to the registered behaviors and
+Pythia-160M at layer 8, and they say nothing about whether the same
+interventions generalize to other models or tasks. Judge-rated fluency is an
+operational measure and does not capture every aspect of coherence.

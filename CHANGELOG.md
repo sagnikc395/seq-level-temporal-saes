@@ -3,6 +3,8 @@
 One entry per merged pull request. Dates are merge dates; issue numbers refer to
 the tracked work (— means the PR had no linked issue).
 
+- Unreleased — — — Closed the manuscript: authors and a conclusion section, an abstract covering all four hypotheses with the AxBench control read against the shared-reader contrast, the Stage 2 generation-run inventory (55,440 completions, no judge scores, no saved H3 profile), and two corrected Stage 3 numbers (held-out FVE 0.875 vs 0.778 at 500M; the planted-motif count split by causal and non-causal arm). Rebuilt `paper/manuscript.pdf`. — Sagnik Chatterjee
+
 - Unreleased — #30 — Added a short Stage 3 section to the main text of the manuscript (`paper/stage3.tex`): what was not run for H4, reconstruction at matched writes, and the exploratory results with their limits. — Deepesh Parpani
 
 - Unreleased — #30 — Carried the 2026-12-13 Stage 3 pilot results into the talk and the writeup: two new slides (code budget versus kernel width, and what the kernels learned) using the budget and probe figures, a Stage 3 pilot appendix in the manuscript, and a rewritten status, results and open-disagreements section in `EXPLANATION.md`. — Sagnik Chatterjee
