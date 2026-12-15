@@ -1,18 +1,19 @@
 # CS690S final presentation
 
-December 15, 2026. Six slides in four minutes. The script targets 3:40 and
+December 15, 2026. Ten slides in four minutes. The script targets 3:40 and
 reserves 20 seconds for handoffs and pauses.
 
 ## Four-minute script
 
 | Slide | Speaker | Time budget | Cumulative speaking time |
 | --- | --- | --- | --- |
-| 1 · Proposed experiments | Sagnik Chatterjee | 0:35 | 0:35 |
-| 2 · Reconstruction | Sagnik Chatterjee | 0:35 | 1:10 |
-| 3 · Delimiter probes | Deepesh Parpani | 0:35 | 1:45 |
-| 4 · Token-order controls | Deepesh Parpani | 0:35 | 2:20 |
-| 5 · Steering | Harish Srinivasan | 0:40 | 3:00 |
-| 6 · Conclusions | Harish Srinivasan | 0:40 | 3:40 |
+| 1 · Proposed experiments | Sagnik Chatterjee | 0:25 | 0:25 |
+| 2 · How ours differs from prior temporal SAEs | Sagnik Chatterjee | 0:35 | 1:00 |
+| 3 · Reconstruction | Deepesh Parpani | 0:30 | 1:30 |
+| 4 · Delimiter probes | Deepesh Parpani | 0:25 | 1:55 |
+| 5 · Token-order controls | Deepesh Parpani | 0:25 | 2:20 |
+| 6–9 · Steering (4 slides) | Harish Srinivasan | 0:40 | 3:00 |
+| 10 · Conclusions | Harish Srinivasan | 0:40 | 3:40 |
 
 ### Slide 1
 
@@ -20,21 +21,25 @@ reserves 20 seconds for handoffs and pauses.
 
 ### Slide 2
 
-> Each convolutional code writes to four positions, and each baseline code writes to one. Five Conv-SAE codes and twenty baseline codes each give about twenty writes per token. The Conv-SAE reconstructed less at all three training budgets. After five hundred million training tokens, it explained seventy-seven point six percent of the variance on held-out text. BatchTopK explained eighty-seven point four percent. Deepesh will walk through the probes.
+> Two recent SAEs already model time, and we differ from both in the same way. Temporal SAEs keep a token-local dictionary and add a contrastive term to the loss, which pushes a feature to recur on adjacent tokens. Persistent SAEs give each feature its own decay, but the recurrence is diagonal, so a feature only ever writes along its own direction. In both, a learned atom is still a single direction. We make the dictionary element itself a four-step motif, a direction that changes from step to step. Persistence is then the special case where all four steps point the same way, and at K equals one we reduce exactly to BatchTopK. Deepesh will take the reconstruction numbers.
 
 ### Slide 3
 
-> For open delimiters, the four-token probe improved AUROC, our ranking score, by point zero two nine on standard Pythia and point zero one eight on deduped Pythia. Both gains fell below our registered threshold, so H1 was inconclusive. Wider windows showed larger gains, but the single-position comparison searched only the first four offsets. For entities, the best single position already scored above our ceiling.
+> Each convolutional code writes to four positions, and each baseline code writes to one. Five Conv-SAE codes and twenty baseline codes each give about twenty writes per token. The Conv-SAE reconstructed less at all three training budgets. After five hundred million training tokens, it explained seventy-seven point six percent of the variance on held-out text. BatchTopK explained eighty-seven point four percent.
 
 ### Slide 4
 
-> Why be cautious about token order? Sharing the same probe weights across positions helped on delimiters and helped even more on our AxBench control. In a separate reconstruction test, reusing the same feature from the previous token removed more error than using ordered feature pairs at the same weight count. Both results motivate simpler explanations for window gains. Harish will cover steering.
+> For open delimiters, the four-token probe improved AUROC, our ranking score, by point zero two nine on standard Pythia and point zero one eight on deduped Pythia. Both gains fell below our registered threshold, so H1 was inconclusive. Wider windows showed larger gains, but the single-position comparison searched only the first four offsets. For entities, the best single position already scored above our ceiling.
 
 ### Slide 5
 
+> Why be cautious about token order? Sharing the same probe weights across positions helped on delimiters and helped even more on our AxBench control. Replicating the context-correction test of the Persistent SAE paper, reusing the same feature from the previous token removed more error than using ordered feature pairs at the same weight count. Both results motivate simpler explanations for window gains. Harish will cover steering.
+
+### Slides 6-9
+
 > We generated entity completions using four position-specific directions or one direction repeated four times, at the same total strength. The archive contains more than fifty-five thousand rows. The judge failed to load its dependencies, leaving us without behavior scores for H2. The archive also has no saved profile showing whether the first edit carried forward, so H3 remains open.
 
-### Slide 6
+### Slide 10
 
 > The probe result was inconclusive, H2 and H3 remain open, and we did not run the planned learned-kernel comparison for H4. Conv-SAE reconstructed less at matched writes. In an exploratory next-token test, repeating the average direction scored higher than the learned ordered kernel on all three dictionaries. Conv-SAE recovered only two to four of ten planted patterns at their original alignment, so training may have limited what we recovered.
 
@@ -59,7 +64,46 @@ kernel steering with supervised window directions and token-level SAE features.
 
 [Project proposal](../proposal/690SProjectProposal.pdf)
 
-### 2 · Conv-SAE reconstructed less at the same write budget
+### 2 · Prior temporal SAEs put time in the loss or in a decay
+
+T-SAE and Persistent SAE are the two prior works that model time, and this
+slide exists to say exactly where we differ from them. Both keep a dictionary
+whose element is a single vector in R^768, written at a single position; they
+differ from plain BatchTopK only in how the code is selected or regularised,
+never in the shape of what gets written.
+
+- **BatchTopK.** The top-k cut is pooled over the whole batch rather than per
+  token, so the per-position L0 varies. Training-time BatchTopK is therefore
+  not causal; inference uses one global threshold and is.
+- **T-SAE** (Bhalla et al., 2026). Same token-local dictionary as BatchTopK,
+  plus an InfoNCE term on the first 20% of atoms with adjacent positions as
+  positives and random ones as negatives. The temporal structure is in the
+  *loss*, so a learned atom still cannot express an ordered motif. Ours is a
+  reimplementation, not a verified repro.
+- **Persistent SAE** (Luo et al., 2026). BatchTopK encoder plus a per-feature
+  exponential state, h_j(t) = λ_j h_j(t−1) + (1 − λ_j) a_j(t), with
+  λ_j = 0.999·σ(l_j). The recurrence is **diagonal**: a feature's state only
+  ever writes along that feature's own decoder direction. So a persistent
+  feature is one direction held and faded, and cannot represent a direction
+  that changes from one position to the next. The authors list exactly this as
+  a limitation — one fixed timescale per feature, no interactions between
+  features, no context-dependent reset.
+- **Conv-SAE (ours).** The dictionary element is a K×d motif, a K-step
+  trajectory; x_hat[t] = b_dec + Σ_m Σ_{τ<K} z_m[t−τ] D_m[τ]. The encoder is
+  left-padded by K−1, so a trace at t sees only inputs ≤ t, and the motif is
+  written *forward* from where it fires. Persistence is the special case where
+  all K steps are collinear. At K=1 it reduces exactly to BatchTopK — that
+  identity is a standing gate (`tests/test_k1_identity.py`), which is why
+  `models/sae.py` is an independent implementation rather than a wrapper.
+
+Matching: 4,096 four-step kernels against 16,384 one-step features for equal
+encoder and decoder weight counts, and about five active codes against 20 for
+equal writes per token. We report all three sparsity numbers — traces per
+position, (m, τ) pairs per output position, and the mean write count.
+
+[Reading notes](../papers/reading/) · [papers index](../papers/README.md)
+
+### 3 · Conv-SAE reconstructed less at the same write budget
 
 The causal Conv-SAE reads the current activation and the previous three.
 It writes to the current position and the next three, so each active code
@@ -85,7 +129,7 @@ Conv-SAE still trailed by 7.8 percentage points in that run.
 [Stage 3 summary, pooled FVE](../paper/stage3.tex) ·
 [Feature revival](../docs/side_experiments/2026-12-13/dead1m/RESULT.md)
 
-### 3 · Four-token delimiter gains fell short of the H1 threshold
+### 4 · Four-token delimiter gains fell short of the H1 threshold
 
 AUROC tells us how often the probe ranks a positive example above a negative
 one, counting ties as half. For open delimiters, the four-token gain was
@@ -107,7 +151,7 @@ calibration showed weak sensitivity near +0.03, so H1 remains inconclusive.
 [Standard, deduped, and control results](../docs/stage1_evidence/issue-99/main_table.csv) ·
 [Calibration](../docs/stage1_evidence/issue-98/RESULT.md)
 
-### 4 · What the controls told us about token order
+### 5 · What the controls told us about token order
 
 Reusing the same probe weights across four positions gained +0.0177 AUROC
 [0.0084, 0.0270] on 1,000 fresh examples from 500 documents. On our AxBench
@@ -133,7 +177,7 @@ The calibration check for that test failed.
 [Token-order diagnostic](../results/stage1/epiplexity.csv) ·
 [Diagnostic calibration](../WHERE_WE_ARE.md#31-stage-1--measurement-h1-owner-deepesh)
 
-### 5 · Entity steering generated completions and stopped at scoring
+### 6-9 · Entity steering generated completions and stopped at scoring
 
 For H2 we generated with four position-specific directions (arm 3) and one
 direction repeated four times (arm 2), at the same total norm. We set the bar
@@ -161,7 +205,7 @@ the H3 calculation completed cannot be verified from it.
 [Stage 2 runner](../src/stsae/steer/run_stage2.py) ·
 [H2 and H3 methods](../paper/stage_2.tex)
 
-### 6 · What we found on Pythia-160M
+### 10 · What we found on Pythia-160M
 
 The four-token probe fell short of the H1 threshold, and the archived
 generation run leaves H2 and H3 open. For H4, we'd planned to compare a learned
