@@ -34,20 +34,16 @@
   \frametitle{Beyond Single-Position Interventions: Measuring, Steering, and
     Discovering Multi-Position Representations in Language Models}
   \lead{Measure}\par
-  Compare linear probes on 2-, 4-, 6-, and 8-token windows with the best single
-  position and a width-matched control that pairs it with activations from an
-  unrelated document.
+  Compare a probe on neighboring tokens with the best single position and a
+  same-width control using activations from unrelated text.
   \gap
   \lead{Steer}\par
-  Where window probes show a gap, compare repeating one direction with using a
-  different direction at each position at the same total edit norm. Test whether
-  the first edit alone produces the intended changes at later positions.
+  Compare repeated and position-specific edits at the same total strength.
+  Test whether the first edit alone produces the intended changes later.
   \gap
   \lead{Discover}\par
-  Train a causal Conv-SAE on unlabeled activations from Pythia-160M layer 8.
-  Compare it with a matched token-level BatchTopK SAE. Test how much of the
-  supervised window steering performance the learned kernels recover and
-  whether they beat token-level SAE features.
+  Learn features with a causal Conv-SAE on unlabeled activations. Compare
+  learned kernels with supervised window edits and token-level SAE features.
 \end{frame}
 
 \begin{frame}
@@ -173,8 +169,7 @@
         \bottomrule
       \end{tabular}}
       \gap
-      {\small \textbf{55{,}440 saved rows}. The clean reference used
-      the same prompts and yielded the same completions as the zero-strength runs.}
+      {\small \textbf{55{,}440 saved rows}, including the unedited runs.}
     \end{column}
   \end{columns}
 \end{frame}

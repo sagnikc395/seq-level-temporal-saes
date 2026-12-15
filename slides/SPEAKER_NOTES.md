@@ -1,15 +1,46 @@
 # CS690S final presentation
 
-December 15, 2026. Six slides in five minutes. Aim for 1:35 per speaker
-across two slides, leaving 15 seconds total for handoffs.
+December 15, 2026. Six slides in four minutes. The script targets 3:40 and
+reserves 20 seconds for handoffs and pauses.
 
-| Speaker | Slides | Focus |
-| --- | --- | --- |
-| Sagnik Chatterjee | 1 and 2 | Proposed experiments and Conv-SAE reconstruction |
-| Deepesh Parpani | 3 and 4 | Registered measurement result and follow-up controls |
-| Harish Srinivasan | 5 and 6 | Steering run coverage and final conclusions |
+## Four-minute script
 
-## 1 · Beyond Single-Position Interventions
+| Slide | Speaker | Time budget | Cumulative speaking time |
+| --- | --- | --- | --- |
+| 1 · Proposed experiments | Sagnik Chatterjee | 0:35 | 0:35 |
+| 2 · Reconstruction | Sagnik Chatterjee | 0:35 | 1:10 |
+| 3 · Delimiter probes | Deepesh Parpani | 0:35 | 1:45 |
+| 4 · Token-order controls | Deepesh Parpani | 0:35 | 2:20 |
+| 5 · Steering | Harish Srinivasan | 0:40 | 3:00 |
+| 6 · Conclusions | Harish Srinivasan | 0:40 | 3:40 |
+
+### Slide 1
+
+> Can looking across several tokens help us read or steer a language model? We compare a probe on neighboring tokens with the best single position and a same-width control using unrelated text. For steering, we compare repeated and position-specific edits at equal strength and test whether the first edit carries forward. Finally, we train a convolutional sparse autoencoder to learn multi-position features without behavior labels.
+
+### Slide 2
+
+> Each convolutional code writes to four positions, and each baseline code writes to one. Five Conv-SAE codes and twenty baseline codes each give about twenty writes per token. The Conv-SAE reconstructed less at all three training budgets. After five hundred million training tokens, it explained seventy-seven point six percent of the variance on held-out text. BatchTopK explained eighty-seven point four percent. Deepesh will walk through the probes.
+
+### Slide 3
+
+> For open delimiters, the four-token probe improved AUROC, our ranking score, by point zero two nine on standard Pythia and point zero one eight on deduped Pythia. Both gains fell below our registered threshold, so H1 was inconclusive. Wider windows showed larger gains, but the single-position comparison searched only the first four offsets. For entities, the best single position already scored above our ceiling.
+
+### Slide 4
+
+> Why be cautious about token order? Sharing the same probe weights across positions helped on delimiters and helped even more on our AxBench control. In a separate reconstruction test, reusing the same feature from the previous token removed more error than using ordered feature pairs at the same weight count. Both results motivate simpler explanations for window gains. Harish will cover steering.
+
+### Slide 5
+
+> We generated entity completions using four position-specific directions or one direction repeated four times, at the same total strength. The archive contains more than fifty-five thousand rows. The judge failed to load its dependencies, leaving us without behavior scores for H2. The archive also has no saved profile showing whether the first edit carried forward, so H3 remains open.
+
+### Slide 6
+
+> The probe result was inconclusive, H2 and H3 remain open, and we did not run the planned learned-kernel comparison for H4. Conv-SAE reconstructed less at matched writes. In an exploratory next-token test, repeating the average direction scored higher than the learned ordered kernel on all three dictionaries. Conv-SAE recovered only two to four of ten planted patterns at their original alignment, so training may have limited what we recovered.
+
+## Background and evidence for Q&A
+
+### 1 · Beyond Single-Position Interventions
 
 We'll start by comparing linear probes on windows of 2, 4, 6, and 8 tokens
 with the best single position and a control that keeps that position and
@@ -28,7 +59,7 @@ kernel steering with supervised window directions and token-level SAE features.
 
 [Project proposal](../proposal/690SProjectProposal.pdf)
 
-## 2 · Conv-SAE reconstructed less at the same write budget
+### 2 · Conv-SAE reconstructed less at the same write budget
 
 The causal Conv-SAE reads the current activation and the previous three.
 It writes to the current position and the next three, so each active code
@@ -54,7 +85,7 @@ Conv-SAE still trailed by 7.8 percentage points in that run.
 [Stage 3 summary, pooled FVE](../paper/stage3.tex) ·
 [Feature revival](../docs/side_experiments/2026-12-13/dead1m/RESULT.md)
 
-## 3 · Four-token delimiter gains fell short of the H1 threshold
+### 3 · Four-token delimiter gains fell short of the H1 threshold
 
 AUROC tells us how often the probe ranks a positive example above a negative
 one, counting ties as half. For open delimiters, the four-token gain was
@@ -76,7 +107,7 @@ calibration showed weak sensitivity near +0.03, so H1 remains inconclusive.
 [Standard, deduped, and control results](../docs/stage1_evidence/issue-99/main_table.csv) ·
 [Calibration](../docs/stage1_evidence/issue-98/RESULT.md)
 
-## 4 · What the controls told us about token order
+### 4 · What the controls told us about token order
 
 Reusing the same probe weights across four positions gained +0.0177 AUROC
 [0.0084, 0.0270] on 1,000 fresh examples from 500 documents. On our AxBench
@@ -102,7 +133,7 @@ The calibration check for that test failed.
 [Token-order diagnostic](../results/stage1/epiplexity.csv) ·
 [Diagnostic calibration](../WHERE_WE_ARE.md#31-stage-1--measurement-h1-owner-deepesh)
 
-## 5 · Entity steering generated completions and stopped at scoring
+### 5 · Entity steering generated completions and stopped at scoring
 
 For H2 we generated with four position-specific directions (arm 3) and one
 direction repeated four times (arm 2), at the same total norm. We set the bar
@@ -130,7 +161,7 @@ the H3 calculation completed cannot be verified from it.
 [Stage 2 runner](../src/stsae/steer/run_stage2.py) ·
 [H2 and H3 methods](../paper/stage_2.tex)
 
-## 6 · What we found on Pythia-160M
+### 6 · What we found on Pythia-160M
 
 The four-token probe fell short of the H1 threshold, and the archived
 generation run leaves H2 and H3 open. For H4, we'd planned to compare a learned
