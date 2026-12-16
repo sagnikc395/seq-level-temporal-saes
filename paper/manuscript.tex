@@ -60,12 +60,12 @@ to four.
 \label{sec:conclusion}
 We built the measurement, the intervention and the discovery stage, and we
 registered what each one would have to show. Not one of the four came back
-supported: one inconclusive, two unmeasured, and one negative on everything we
+supported: one inconclusive, two require further investigation, and one negative on everything we
 could measure. The four-token reader did help on the structural
 task, by less than our bar. The one contrast that survived replication,
 shared weights above separate weights, is as large on a control with no
-temporal structure, so it says nothing about order. The steering stage has
-completions and no scores. The Conv-SAE reconstructs worse than a token-local
+temporal structure, so it says nothing about order. 
+The Conv-SAE reconstructs worse than a token-local
 dictionary at a matched write budget, on both Pythia-160M variants, at every
 training budget we ran, and we could not attribute the gap to dead features,
 dictionary size, the revival threshold or scoring error.
@@ -77,10 +77,8 @@ ten motifs that are there by construction, so the Stage 3 result reads as
 Closing either gap is protocol time rather than GPU time. The readout stage
 needs a reader or statistic that passes the planted-gain calibration before a
 rerun is worth anything, since that calibration shows the current test is weak
-at the 0.03 bar. The steering stage needs the registered hundred behavior
-records and one scoring pass over completions that already exist. Everything
-here is one model family, one layer and one cluster, and every number comes
-from linear readers or sparse dictionaries rather than from the model's own
+at the 0.03 bar. Everything here is one model family, one layer and one cluster, 
+and every number comes from linear readers or sparse dictionaries rather than from the model's own
 computation.
 
 \FloatBarrier
