@@ -15,13 +15,13 @@ wandb/
 .pytest_cache/
 # LaTeX build artifacts
 #paper/*.pdf
-paper/*.aux
-paper/*.fdb_latexmk
-paper/*.fls
-paper/*.log
-paper/*.bbl
-paper/*.blg
-paper/*.synctex.gz
+report/*.aux
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.synctex.gz
 data/behaviors/*.jsonl
 !data/behaviors/example_handwritten.jsonl
 /data/pile-pilot.jsonl
