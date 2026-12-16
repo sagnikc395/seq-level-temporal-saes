@@ -137,17 +137,16 @@ Completions and the judge cache ship in the `stage2-entities` release.
 For H2, success AUC was ≈ 0.03 for both arm 2 and arm 3, so
 `ΔAUC ≈ −0.00003`, far below the 0.05 bar. Steering does visibly change the text
 at `α = 17.3` — the completions in the `stage2-entities` release show it — but
-success was low
-across the whole sweep, so this is a weak test and does not refute
-position-specific steering.
+success was low across the whole sweep, so this is a weak test and does not
+refute position-specific steering.
 
 For H3, with only `w₀` injected at `α = 11.6`, mean alignment over later lags
 was 0.030 [0.028, 0.033] against a shuffled-direction null of [0.028, 0.031].
 The injection-position check gave `R₀ = 0.216` where ≈ 1 was expected: we
 compared changes in the *final* hidden state against directions estimated at
 layer 8, and the intervening blocks plus final layer norm can rotate that
-difference. The fix is teacher-forced passes read at the
-injection layer; we did not run it.
+difference. The fix is teacher-forced passes read at the injection layer; we did
+not run it.
 
 ### 3.3 Stage 3: discovery (`src/stsae/models/`, `results/baseline_repro/`, `results/stage3/`)
 
@@ -212,16 +211,19 @@ Exploratory follow-ups (`docs/side_experiments/`, 2026-12-12 and 12-13; one
 - The learned-kernel steering arm (Conv kernels injected as a Stage 2 arm) was
   cut, so H4 has no confirmatory number. `src/stsae/export.py` still exports
   kernels in the documented format; nothing consumes them.
-- `results/stage2/arms.csv` and `regeneration.csv` are not committed. The Stage 2
-  numbers in §3.2 come from the scored run whose completions and judge cache are
-  in the `stage2-entities` release.
+- There is no `results/stage2/`. The Stage 2 numbers in §3.2 come from the
+  scored run whose completions and judge cache are in the `stage2-entities`
+  release, not from committed `arms.csv` / `regeneration.csv`.
 - `results/stage3/core.csv` is not committed either; the Stage 3 numbers come
-  from `results/baseline_repro/` (frozen per-run metrics) and the rescoring CSV.
-  `src/stsae/eval/core_csv.py` writes `core.csv` from full run directories, which
-  live on the COOK cluster.
+  from `results/baseline_repro/` (frozen per-run metrics) and
+  `results/stage3/pilot_dictionaries.csv`. `src/stsae/eval/core_csv.py` writes
+  `core.csv` from full run directories, which live on the COOK cluster.
 - A Gemma-2-2B second-model config, its dimension assertion and its Unity job
   exist (`configs/gemma.yaml`, `scripts/slurm/40_gemma.sbatch`) and were never
   run.
+- The written deliverables (report, slides, proposal) were handed in and removed
+  from the repository. This README and [`docs/`](docs) are the self-contained
+  record: every number above is here with the artifact it was read from.
 
 ## 4. Repository map
 
@@ -241,6 +243,7 @@ Exploratory follow-ups (`docs/side_experiments/`, 2026-12-12 and 12-13; one
 | `tests/` | 57 test files, including the three standing gates |
 | `docs/` | per-experiment evidence: the rule fixed beforehand, the code, the raw output, the verdict |
 | `results/` | measured numbers only (example CSVs live in `tests/fixtures/results/`) |
+| [`PLAN.md`](PLAN.md), [`CHANGELOG.md`](CHANGELOG.md) | the design document; one entry per merged pull request with its author |
 
 ## 5. Reproducing it
 
@@ -263,9 +266,10 @@ uv run python analysis/make_tables.py --stage 3 --results tests/fixtures/results
 
 ### 5.2 Data and artifacts (GitHub releases)
 
-`data/behaviors/*.jsonl` is gitignored, and the Pile revision those files were
+The behavior datasets are not in the repository, and the Pile revision they were
 drawn from was not pinned, so rebuilding them does not reproduce the pinned
-hashes. Use the releases as they are:
+hashes. Use the releases as they are; both stages read them from
+`data/behaviors/`, which you create by unzipping:
 
 | Release | Contents |
 |---|---|
@@ -309,7 +313,6 @@ uv run python -m stsae.measure.gap_csv \
   --out results/stage1/gap.csv
 uv run python -m stsae.measure.context_correction --run <run_id> \
   --acts <pile10k_hs9.pt> --hs-index 9 --scale <c> --out results/stage1/context_correction.csv
-uv run python analysis/workshop_numbers.py --out /tmp/stage1_numbers.tex
 ```
 
 `scripts/stage1_cook/` holds the exact sbatch wrappers that produced the
@@ -335,10 +338,9 @@ The runner verifies the activation manifest and the dataset checksum, refuses
 synthetic records, requires a 40-character model commit sha, enforces one
 shared α grid across arms (including `α = 0`), runs generation and H3 before
 scoring, and resumes from saved completions by default. Judge staging is in
-`docs/stage2_judge.md`; `docs/stage2_modal.md` and
-`notebooks/stage2_judge.ipynb` are the two ways we actually scored it off the
-cluster. `uv run python -m stsae.steer.score_stage2` scores saved completions
-without regenerating them.
+`docs/stage2_judge.md`, and `docs/stage2_modal.md` is how we actually scored it
+off the cluster. `uv run python -m stsae.steer.score_stage2` scores saved
+completions without regenerating them.
 
 ### 5.5 Stage 3
 
@@ -391,103 +393,83 @@ uv run python analysis/figures/presentation_results.py    # -> analysis/figures/
 uv run python analysis/make_tables.py --stage 1 --results results --out /tmp/tables
 ```
 
-No value in the report's Stage 1 section was typed by hand: each one is a
-`\val{...}` macro generated from the saved artifacts under
-`docs/stage1_evidence/` and `results/stage1/`. The LaTeX sources are no longer
-in the repository, so `make -C report` and the macro cross-check in
-`tests/test_workshop_numbers.py` have nothing to run against — the generator
-itself still runs, and reproduces the same macros from the same artifacts.
+No Stage 1 value in the report was typed by hand: each one is a `\val{...}`
+macro generated from the saved artifacts under `docs/stage1_evidence/` and
+`results/stage1/`, and the generator still reproduces the same macros from the
+same artifacts.
 
 ## 6. Conventions that make the numbers comparable
 
 These decisions explain most of the code, and a reviewer who skips them will
-misread the tables.
+misread the tables. [`PLAN.md`](PLAN.md) is the full design document behind them.
 
-### Shuffling happens per window
+**Shuffling happens per window.** Convolution needs contiguous sequences, so
+shuffling happens at the window level everywhere. The one exception is the
+deliberate `shuffle_tokens` flag, which shuffles *within* a window and exists
+only for the epiplexity and token-order comparisons. `build_loader(cfg)`
+dispatches on `cfg.data.kind`: `cached` (cluster) | `onthefly` (fallback) |
+`tensor` (laptop, over the fixture).
 
-Convolution needs contiguous sequences, so shuffling happens at the window level
-everywhere. The one exception is the deliberate `shuffle_tokens` flag, which
-shuffles *within* a window and exists only for the epiplexity and token-order
-comparisons. `build_loader(cfg)` dispatches on `cfg.data.kind`: `cached`
-(cluster) | `onthefly` (fallback) | `tensor` (laptop, over the fixture).
-
-### Positions are `x_s = c·h_{s+1}` and all metrics live on `G`
-
-Position 0 is the attention sink and is dropped, so SAE index `s` is original
-position `p = s+1` and `N = 255`. Every model at every `K ≤ K_max`, K = 1
-included, trains and evaluates on
-
-```
-G = { s : 14 ≤ s ≤ 254 }        (B = 2·K_max − 2 = 14, |G| = 241)
-```
-
-Burn-in positions still pass through the encoder and compete in sparsity
-selection; they are out of the loss and out of every metric. `c` is a constant
-per activation cache, measured at cache time over the surviving positions so
-that `E‖x‖₂ = √d`, recorded in `metrics.json` with `drop_sink`, and checked
-against the loader's first batch. Convert between `s` and `p` with
+**Positions are `x_s = c·h_{s+1}`, and all metrics live on `G`.** Position 0 is
+the attention sink and is dropped, so SAE index `s` is original position
+`p = s+1` and `N = 255`. Every model at every `K ≤ K_max`, K = 1 included,
+trains and evaluates on `G = { s : 14 ≤ s ≤ 254 }` (`B = 2·K_max − 2 = 14`,
+`|G| = 241`). Burn-in positions still pass through the encoder and compete in
+sparsity selection; they are out of the loss and out of every metric. `c` is a
+constant per activation cache, measured at cache time over the surviving
+positions so that `E‖x‖₂ = √d`, recorded in `metrics.json` with `drop_sink`, and
+checked against the loader's first batch. Convert between `s` and `p` with
 `src/stsae/positions.py`, never by hand.
 
-### Three sparsity numbers, each measured and reported
+**Three sparsity numbers, each measured and reported.** `trace_l0` = active
+traces per position (≈ k); `effective_l0` = `(m, τ)` pairs writing to an output
+position (≈ k·K); and the measured mean write count `n_s` over `G`, which must
+land within ±10% of the baseline's 20 or the run aborts. Arms are matched on
+*effective* L0, so a Conv-SAE at K = 4 with 5 codes per position writes the same
+20 entries per token as BatchTopK with 20 codes. Never substitute one of the
+three for another.
 
-`trace_l0` = active traces per position (≈ k); `effective_l0` = `(m, τ)` pairs
-writing to an output position (≈ k·K); and the measured mean write count `n_s`
-over `G`, which must land within ±10% of the baseline's 20 or the run aborts.
-Arms are matched on *effective* L0, so a Conv-SAE at K = 4 with 5 codes per
-position writes the same 20 entries per token as BatchTopK with 20 codes. Never
-substitute one of the three for another.
+**Accounting lives in config resolution.** `train/config.py:resolve_derived`
+turns the sentinels in `configs/base.yaml` into numbers so a grid row only names
+`K`: `n_atoms: param_matched → 16384 // K`, `feature_matched → 16384`,
+`k: matched → 20 / K` (left fractional when K does not divide 20, since
+BatchTopK pools over the batch and rounding would cost K = 8 a fifth of its
+write budget). The three arms share one `SAEOutput` and one `[B, M, L]`
+convention (`models/__init__.py:ARMS → build_model`): `batchtopk`, `tsae`,
+`conv`. In `ConvSAE`, encoder padding is left-only (`pad_left = K−1`) and the
+decoder crop offset is 0, because a motif is written *forward* from its firing
+position. Training-time BatchTopK selects across a whole batch and is therefore
+not causal; inference uses one global threshold `θ` and is.
 
-### Accounting lives in config resolution
-
-`train/config.py:resolve_derived` turns the sentinels in `configs/base.yaml`
-into numbers so a grid row only names `K`: `n_atoms: param_matched → 16384 // K`,
-`feature_matched → 16384`, `k: matched → 20 / K` (left fractional when K does
-not divide 20, since BatchTopK pools over the batch and rounding would cost
-K = 8 a fifth of its write budget).
-
-Three arms share one `SAEOutput` and one `[B, M, L]` activation convention
-(`models/__init__.py:ARMS → build_model`): `batchtopk`, `tsae`, `conv`. In
-`ConvSAE`, encoder padding is left-only (`pad_left = K−1`) and the decoder crop
-offset is 0, because a motif is written *forward* from its firing position.
-Training-time BatchTopK selects across a whole batch and is therefore not
-causal; inference uses one global threshold `θ` and is.
-
-### Frozen schemas
-
-`results/<run_id>/` is fixed (`config.yaml`, flat `metrics.json`,
-`dictionary.safetensors` with `W_enc [M,d,K]` / `W_dec [M,K,d]` / `threshold`,
-and `ckpt/step_*.pt` holding the first checkpoint and the latest two). Stage CSVs
-under `results/stage{1,2,3}/` are frozen by column in
+**Frozen schemas.** `results/<run_id>/` is fixed (`config.yaml`, flat
+`metrics.json`, `dictionary.safetensors` with `W_enc [M,d,K]` / `W_dec [M,K,d]` /
+`threshold`, and `ckpt/step_*.pt` holding the first checkpoint and the latest
+two). Stage CSVs under `results/stage{1,2,3}/` are frozen by column in
 [`results/SCHEMA.md`](results/SCHEMA.md) and enforced by
 `analysis/make_tables.py:SCHEMA` and `tests/test_tables.py`: a missing, extra or
 duplicate column is rejected by name, so a header typo cannot become a silently
 empty table cell. `results/` holds measured numbers only; the example CSV for
 each path lives under `tests/fixtures/results/` in the same layout and carries
-`git_sha: example`.
+`git_sha: example`. `configs/grid.yaml` is append-only, because a row index is a
+SLURM array id.
 
-### Provenance pins
+**Provenance pins.** A cache records the dataset repo, config, revision and
+split plus the model repo and revision, both resolved to commit shas at cache
+time and never a branch name. "The Pile" is no longer one artifact and HF
+revisions move, so FVE and `Δ_K` are incomparable across a silent change of
+either. `manifest.json` carries the pins, every run's `metrics.json` copies
+them, `--verify` refuses a cache that names a moving revision, and `data.pin.*`
+refuses a mismatched cache at load, by field and value. Our runs pin
+`EleutherAI/pythia-160m @ 50f5173d…` and `monology/pile-uncopyrighted @ 3be90335…`.
 
-A cache records the dataset repo, config, revision and split plus the model repo
-and revision, both resolved to commit shas at cache time and never a branch
-name. "The Pile" is no longer one artifact and HF revisions move, so FVE and
-`Δ_K` are incomparable across a silent change of either. `manifest.json` carries
-the pins, every run's `metrics.json` copies them, `--verify` refuses a cache that
-names a moving revision, and `data.pin.*` refuses a mismatched cache at load, by
-field and value. Our runs pin `EleutherAI/pythia-160m @ 50f5173d…` and
-`monology/pile-uncopyrighted @ 3be90335…`.
+**One naming trap: layer 8 is `hidden_states[9]`.** Stage 1's "layer 8" is the
+output of block 8, while `configs/base.yaml` defaults `data.layer: 8`. Compare
+the index, not the word: a default Unity cache is not matched to the Stage 1 and
+baseline runs, which all use hook 9.
 
-### One naming trap: layer 8 is `hidden_states[9]`
-
-Stage 1's "layer 8" is `hidden_states[9]`, the output of block 8, while
-`configs/base.yaml` defaults `data.layer: 8`. Compare the index, not the word: a
-default Unity cache is not matched to the Stage 1 and baseline runs, which all
-use hook 9.
-
-### Controls
-
-Dropping a baseline, a matched control probe or a norm match is the one
-simplification this project does not accept, because those are what make a
-number falsifiable. Drop a behavior, a layer or a seed instead.
+**Controls.** Dropping a baseline, a matched control probe or a norm match is
+the one simplification this project does not accept, because those are what make
+a number falsifiable. Drop a behavior, a layer or a seed instead.
 
 ## 7. Gates and tests
 
@@ -497,13 +479,6 @@ uv run pytest tests/test_causality.py          # gate 1
 uv run pytest tests/test_k1_identity.py        # gate 2
 sbatch scripts/slurm/90_smoke.sbatch           # gate 3: FVE > 0.5 on 1M tokens
 ```
-
-Two known red spots on a bare checkout, neither of them a gate:
-`tests/test_behaviors_persistence.py` needs the gitignored behavior datasets
-and a document blacklist held outside the repository (9 errors, 1 failure), and
-`tests/test_preregistration.py` plus one case in `tests/test_tables.py` check a
-separate pre-registration document whose thresholds now live in §2 and §3 of
-this file (6 failures). Everything else passes, including all three gates.
 
 | Gate | Why it exists |
 |---|---|
@@ -530,6 +505,15 @@ K = 1 is reported as a control, and does classify as 100% onset, as it must.
 Every experiment in `docs/` carries its own pair of checks in the same spirit:
 a known-answer case fixed before the run and a must-fail case. A gate is never
 weakened to make a run pass.
+
+Three known red spots on a bare checkout, none of them a gate:
+`tests/test_behaviors_persistence.py` needs the behavior datasets from §5.2 and
+a document blacklist held outside the repository (9 errors, 1 failure);
+`tests/test_preregistration.py` plus one case in `tests/test_tables.py` check a
+separate pre-registration document whose thresholds now live in §2 and §3 of
+this file (6 failures); and `tests/test_workshop_numbers.py` cross-checked the
+report's LaTeX sources, which are no longer in the repository. Everything else
+passes, including all three gates.
 
 ## 8. Who did what
 
