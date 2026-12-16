@@ -5,20 +5,6 @@ language models.
 
 **Deepesh Parpani · Harish Srinivasan · Sagnik Chatterjee**, CS690S final project.
 
-| Artifact | Path |
-|---|---|
-| Design document (architecture, accounting, position contract) | [`PLAN.md`](PLAN.md) |
-| Measured numbers | [`results/`](results) |
-| Evidence, rules fixed before each run, raw outputs | [`docs/`](docs) |
-| Per-PR history with authors | [`CHANGELOG.md`](CHANGELOG.md) |
-
-The written deliverables — the final report, the talk and the submitted
-proposal — were handed in and are no longer kept in this repository; `report/`,
-`slides/` and `proposal/` were removed after submission. This README and
-[`docs/`](docs) are now the self-contained record: every number in §2 and §3 is
-here with the artifact it was read from. `analysis/workshop_numbers.py` still
-regenerates the report's Stage 1 value macros from those artifacts (§5.6).
-
 
 ## 1. The question
 
