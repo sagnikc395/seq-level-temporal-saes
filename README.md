@@ -35,12 +35,12 @@ every bar next to the result it was meant to judge.
 
 ## 2. Headline: what we found
 
-| | Hypothesis | Pre-registered bar | Measured | Verdict |
-|---|---|---|---|---|
-| **H1** | A four-position reader beats the best single position (control-adjusted gap `G`) | `G ≥ 0.03` AUROC, Holm-corrected `p < 0.05` | `G = +0.029` [+0.015, +0.042] standard, `+0.018` [+0.004, +0.032] deduped (open-delimiter task) | Not supported by the rule; we read it as *inconclusive*, since both intervals contain 0.03 |
-| **H2** | Position-specific directions steer better than one direction repeated | `ΔAUC ≥ 0.05`, paired 95% CI excludes 0 | success AUC ≈ 0.03 for both arms, `ΔAUC ≈ −0.00003` | Not supported |
-| **H3** | Injecting only the first slice regenerates the later-position directions | mean `R_τ (τ≥1) ≥ 0.20`, CI above the shuffled null | `0.030` [0.028, 0.033] vs null [0.028, 0.031]; sanity check `R₀ = 0.216` (expected ≈ 1) | Not supported, and inconclusive: the sanity check failed, so the profile is not interpretable |
-| **H4** | Unlabelled Conv-SAE kernels reach half the supervised steering AUC | ratio `≥ 0.50`, CI excludes 0.50 | not run. The arm it compared against (a learned-kernel steering arm) was cut, and Stage 3 was evaluated on reconstruction and controls instead | No confirmatory result |
+| | Hypothesis | Pre-registered bar | Measured |
+|---|---|---|---|
+| **H1** | A four-position reader beats the best single position (control-adjusted gap `G`) | `G ≥ 0.03` AUROC, Holm-corrected `p < 0.05` | `G = +0.029` [+0.015, +0.042] standard, `+0.018` [+0.004, +0.032] deduped (open-delimiter task) |
+| **H2** | Position-specific directions steer better than one direction repeated | `ΔAUC ≥ 0.05`, paired 95% CI excludes 0 | success AUC ≈ 0.03 for both arms, `ΔAUC ≈ −0.00003` |
+| **H3** | Injecting only the first slice regenerates the later-position directions | mean `R_τ (τ≥1) ≥ 0.20`, CI above the shuffled null | `0.030` [0.028, 0.033] vs null [0.028, 0.031]; sanity check `R₀ = 0.216` (expected ≈ 1) |
+| **H4** | Unlabelled Conv-SAE kernels reach half the supervised steering AUC | ratio `≥ 0.50`, CI excludes 0.50 | not run. The arm it compared against (a learned-kernel steering arm) was cut, and Stage 3 was evaluated on reconstruction and controls instead |
 
 Our strongest positive signal was not one we registered. A reader that *shares*
 one weight vector across the four positions beats both the separate-weight
