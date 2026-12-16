@@ -7,12 +7,17 @@ language models.
 
 | Artifact | Path |
 |---|---|
-| Final report (the paper) | [`report/690S-Final_Project_Report.pdf`](report/690S-Final_Project_Report.pdf), sources in [`report/`](report) |
-| Talk | [`slides/690S-Presentation.pdf`](slides/690S-Presentation.pdf) |
-| Submitted proposal | [`proposal/690SProjectProposal.pdf`](proposal/690SProjectProposal.pdf) |
 | Design document (architecture, accounting, position contract) | [`PLAN.md`](PLAN.md) |
 | Measured numbers | [`results/`](results) |
 | Evidence, rules fixed before each run, raw outputs | [`docs/`](docs) |
+| Per-PR history with authors | [`CHANGELOG.md`](CHANGELOG.md) |
+
+The written deliverables — the final report, the talk and the submitted
+proposal — were handed in and are no longer kept in this repository; `report/`,
+`slides/` and `proposal/` were removed after submission. This README and
+[`docs/`](docs) are now the self-contained record: every number in §2 and §3 is
+here with the artifact it was read from. `analysis/workshop_numbers.py` still
+regenerates the report's Stage 1 value macros from those artifacts (§5.6).
 
 
 ## 1. The question
@@ -145,7 +150,8 @@ Completions and the judge cache ship in the `stage2-entities` release.
 
 For H2, success AUC was ≈ 0.03 for both arm 2 and arm 3, so
 `ΔAUC ≈ −0.00003`, far below the 0.05 bar. Steering does visibly change the text
-at `α = 17.3` (the report quotes two prompts where it does), but success was low
+at `α = 17.3` — the completions in the `stage2-entities` release show it — but
+success was low
 across the whole sweep, so this is a weak test and does not refute
 position-specific steering.
 
@@ -154,8 +160,8 @@ was 0.030 [0.028, 0.033] against a shuffled-direction null of [0.028, 0.031].
 The injection-position check gave `R₀ = 0.216` where ≈ 1 was expected: we
 compared changes in the *final* hidden state against directions estimated at
 layer 8, and the intervening blocks plus final layer norm can rotate that
-difference. The fix (teacher-forced passes read at the injection layer) is
-stated in the report; we did not run it.
+difference. The fix is teacher-forced passes read at the
+injection layer; we did not run it.
 
 ### 3.3 Stage 3: discovery (`src/stsae/models/`, `results/baseline_repro/`, `results/stage3/`)
 
@@ -317,7 +323,7 @@ uv run python -m stsae.measure.gap_csv \
   --out results/stage1/gap.csv
 uv run python -m stsae.measure.context_correction --run <run_id> \
   --acts <pile10k_hs9.pt> --hs-index 9 --scale <c> --out results/stage1/context_correction.csv
-uv run python analysis/workshop_numbers.py --out report/stage1_numbers.tex
+uv run python analysis/workshop_numbers.py --out /tmp/stage1_numbers.tex
 ```
 
 `scripts/stage1_cook/` holds the exact sbatch wrappers that produced the
@@ -391,19 +397,20 @@ The committed Stage 3 numbers were produced on COOK, not Unity, with
 `docs/baselines/cook_baseline.patch` (applied to a copy, never to `src/`).
 `docs/baselines/COOK_ARTIFACTS.md` maps every run to its cache and checkpoint.
 
-### 5.6 Rebuilding the report and the figures
+### 5.6 Rebuilding the figures and the Stage 1 numbers
 
 ```bash
-uv run python analysis/workshop_numbers.py --out report/stage1_numbers.tex
+uv run python analysis/workshop_numbers.py --out /tmp/stage1_numbers.tex
 uv run python analysis/figures/presentation_results.py    # -> analysis/figures/assets/*.pdf
-make -C report            # latexmk, or tectonic if latexmk is absent
+uv run python analysis/make_tables.py --stage 1 --results results --out /tmp/tables
 ```
 
-No value in the report's Stage 1 section is typed by hand: each one is a
-`\val{...}` macro generated from the saved artifacts, and
-`tests/test_workshop_numbers.py` fails if the section uses a macro the
-generator does not produce. Re-running the generator reproduces the committed
-`report/stage1_numbers.tex` byte for byte.
+No value in the report's Stage 1 section was typed by hand: each one is a
+`\val{...}` macro generated from the saved artifacts under
+`docs/stage1_evidence/` and `results/stage1/`. The LaTeX sources are no longer
+in the repository, so `make -C report` and the macro cross-check in
+`tests/test_workshop_numbers.py` have nothing to run against — the generator
+itself still runs, and reproduces the same macros from the same artifacts.
 
 ## 6. Conventions that make the numbers comparable
 
@@ -544,7 +551,7 @@ weakened to make a run pass.
 |---|---|---|
 | **Deepesh Parpani** | 1 (measurement, H1) | `src/stsae/measure/`, the behavior datasets, `results/stage1/`, `docs/stage1_evidence/`, the Stage 3 pilot side experiments |
 | **Harish Srinivasan** | 2 (intervention, H2, H3) | `src/stsae/steer/`, the judge harness, the Stage 2 run and its release |
-| **Sagnik Chatterjee** | 3 (discovery, H4) | `src/stsae/models/`, `data/`, `train/`, `eval/`, `configs/`, `scripts/`, `results/stage3/`, the report |
+| **Sagnik Chatterjee** | 3 (discovery, H4) | `src/stsae/models/`, `data/`, `train/`, `eval/`, `configs/`, `scripts/`, `results/stage3/`, the report and the slides |
 
 The split is by directory so the three of us touched disjoint code.
 [`CHANGELOG.md`](CHANGELOG.md) has one entry per merged pull request with its
