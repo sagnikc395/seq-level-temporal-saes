@@ -53,13 +53,23 @@ convolutional kernels remains unrun.
 
 \section{Conclusion}
 \label{sec:conclusion}
-On Pythia-160M, sharing weights across four positions improved delimiter
-readout on fresh documents. A wider search for the strongest single-position
-reader and a calibration that recovers known gains would help establish what
-the window adds.
+The delimiter readout gains fell below the registered threshold, leaving H1
+inconclusive. Sharing weights across four positions improved readout on fresh
+documents. The AxBench topic control also favored shared weights even though
+its task did not require token order. A wider search for the strongest
+single-position reader and a calibration that recovers known gains would
+help establish what the window adds.
 
-BatchTopK explained more variance at every matched training budget on
-both Pythia-160M variants. The weak recovery of planted motifs leaves
+At matched injection strength, the position-specific and repeated directions
+had nearly identical judge-rated success AUCs of about 0.03. The difference
+fell short of the registered threshold, so H2 received no support in this
+sweep. H3 remains inconclusive because the injection-position alignment check
+failed. A same-layer measurement with a passing check would let us interpret
+the alignment at later positions.
+
+The registered H4 steering comparison remains unrun. BatchTopK explained
+more variance at every matched training budget on both Pythia-160M variants.
+The weak recovery of planted motifs leaves
 open whether the Conv-SAE missed similar structure in the model's
 activations. A model that recovers the planted motifs would give a firmer
 basis for testing their role in steering.

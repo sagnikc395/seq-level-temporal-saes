@@ -1,8 +1,8 @@
 """results/ -> LaTeX. Every table and figure in the paper regenerates from here
 and from nothing else (PLAN.md 6.1, 10).
 
-    python analysis/make_tables.py --results $STSAE_RESULTS --out paper/tables
-    python analysis/make_tables.py --stage 1 --results results --out paper/tables
+    python analysis/make_tables.py --results $STSAE_RESULTS --out report/tables
+    python analysis/make_tables.py --stage 1 --results results --out report/tables
 
 Without ``--stage`` it aggregates ``results/<run_id>/metrics.json`` (the Stage 3
 run tables).  With ``--stage N`` it reads only ``results/stageN/*.csv``, whose
@@ -392,7 +392,7 @@ def stage_tables(results: Path, stage: int) -> dict[str, str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True)
-    ap.add_argument("--out", default="paper/tables")
+    ap.add_argument("--out", default="report/tables")
     ap.add_argument("--stage", type=int, choices=sorted(STAGE_FILES),
                     help="emit this stage's tables from results/stage<N>/*.csv "
                          "instead of the Stage 3 run tables from results/<run_id>/metrics.json")

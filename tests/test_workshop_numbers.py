@@ -1,4 +1,4 @@
-"""paper/stage1.tex reads every result from analysis/workshop_numbers.py, never from typed text.
+"""report/stage1.tex reads every result from analysis/workshop_numbers.py, never from typed text.
 
 known answer: the formatted values equal the saved artifact values (hand-computed rounding), and every \\val{key} in stage1.tex is defined by the generator.
 must fail: a macro the generator does not define is reported (the key set check) and a missing input file is an error, not an empty value.
@@ -47,10 +47,10 @@ def test_missing_input_is_an_error(tmp_path):
 
 
 def test_every_macro_in_the_section_is_defined():
-    nums = ROOT / "paper" / "stage1_numbers.tex"
+    nums = ROOT / "report" / "stage1_numbers.tex"
     if not nums.exists():
-        pytest.skip("paper/stage1_numbers.tex not generated")
-    used = set(re.findall(r"\\val\{([^}]+)\}", "\n".join(l for l in (ROOT / "paper" / "stage1.tex").read_text().splitlines() if not l.lstrip().startswith("%"))))
+        pytest.skip("report/stage1_numbers.tex not generated")
+    used = set(re.findall(r"\\val\{([^}]+)\}", "\n".join(l for l in (ROOT / "report" / "stage1.tex").read_text().splitlines() if not l.lstrip().startswith("%"))))
     have = set(re.findall(r"csname val@([^\\]+)\\endcsname", nums.read_text()))
     assert not used - have, sorted(used - have)
 

@@ -98,12 +98,6 @@ Success AUC was about 0.03 for both arms. The difference
 ($\Delta\mathrm{AUC}\approx-0.00003$) falls below the registered threshold of
 0.05, so the result does not support H2. We did not report a paired interval.
 
-Both arms had low success across the four strength settings. Entity identity
-also reached \val{beh-entities-single} AUROC from the readout position alone
-(Table~\ref{tab:stage1-behaviors}). A stronger test would use a task with a
-clear window-readout gain and a strength sweep that produces reliable
-steering.
-
 \paragraph{H3 result.}
 With only $w_0$ injected at $\alpha=11.6$, mean alignment over the later lags
 was 0.030 [0.028, 0.033]. The shuffled-direction interval was [0.028, 0.031].
@@ -111,17 +105,14 @@ The mean fell below the registered threshold of 0.20 and the intervals
 overlapped. The injection-position check also failed ($R_0=0.216$, expected
 to be near one), leaving the regeneration result inconclusive.
 
-We compared changes in the final hidden state with directions estimated at
-layer~8. The intervening blocks and final layer normalization can change
-the direction of an activation difference, and their effect may vary by lag.
-Small activation changes at later lags could also make the cosine unstable.
-On the existing prompts, teacher-forced passes could measure alignment using
-directions from the same layer and report the change norm at each lag. The
-injection-position check would still need to pass before interpreting the
-later lags.
-
-Table~\ref{tab:stage2-examples} gives success and fluency scores for two
-entity prompts at $\alpha=0$ and $\alpha=17.3$.
+\subsection{Illustrative completions}
+We selected two entity prompts whose success and fluency scores improved at
+$\alpha=17.3$ to show what those gains looked like in the generated text
+(Table~\ref{tab:stage2-examples}). On prompt 754, the repeated and
+position-specific directions received identical scores despite differences in
+their continuations. Prompt 862 shows how the continuation changed after a
+first-slice-only intervention. H2 depends on success across the full sweep,
+and H3 depends on activation alignment on identical tokens.
 
 \begin{table*}[t]
 \centering
@@ -136,7 +127,8 @@ H2, prompt 754 & Arm 3, window & 2 & 0.2 & 0.8 & 0.5 & 0.9\\
 First slice, prompt 862 & Arm 4 & 1 & 0.3 & 0.7 & 0.5 & 0.8\\
 \bottomrule
 \end{tabular}
-\caption{Per-example judge scores for two prompts where steering succeeded.}
+\caption{Judge scores for two selected entity prompts with improved scores
+at $\alpha=17.3$.}
 \label{tab:stage2-examples}
 \end{table*}
 
@@ -167,5 +159,22 @@ effort is the Indiana Economic Development Commission. IECF and AMED are the
 project's key partners; they've.''
 
 \subsection{Limitations}
-We tested the interventions on Pythia-160M at layer 8. Both success and
-fluency depend on the local judge's ratings.
+We tested entity steering on Pythia-160M at layer~8. Both arms had low
+success over the strength sweep, and entity identity already reached
+\val{beh-entities-single} AUROC at a single readout position
+(Table~\ref{tab:stage1-behaviors}). A task with a clear window-readout gain
+and a strength sweep that produces reliable steering would give H2 a
+stronger test.
+
+Success and fluency depend on a single local judge. Fluency measures one
+aspect of coherence, and a high judge score can coexist with a factual
+change, as the altered nationality in prompt 754 illustrates.
+
+For H3, we compared changes in the final hidden state with directions
+estimated at layer~8. The intervening blocks and final layer normalization
+can change the direction of an activation difference, and their effect may
+vary by lag. Small changes at later lags could also make the cosine unstable.
+Teacher-forced passes on the existing prompts could measure differences at
+the same layer used to estimate the directions and report the change norm at
+each lag. The injection-position check would need to pass before interpreting
+the later lags.
