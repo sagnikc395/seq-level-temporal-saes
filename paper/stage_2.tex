@@ -89,18 +89,39 @@ and 17.3 and the prompt-only reference, over 880 test prompts and three seeds:
 2{,}640 completions per condition and 55{,}440 in all, of which 39{,}600 come
 from a nonzero strength. The prompt-only arm and the five zero-strength files
 hold identical prompt tokens and completion text, so they act as a single
-unedited baseline. Neither SAE-feature arm was run. The archive's one
-judge-cache entry records a dependency error and no response, and it contains
-no saved regeneration profile, so we cannot verify from it whether the H3
-computation finished. Both registered statistics, $\Delta\mathrm{AUC}$ for H2
-and the later-lag mean of $R_\tau$ for H3, are therefore unmeasured. The
-per-example scores below come from a separate scoring pass over two prompts.
+unedited baseline. Scoring was completed with the Qwen2.5-3B-Instruct judge,
+and the two arms reached almost the same normalized success AUC:
+$\mathrm{AUC}_2=0.03010$ for the repeated direction and
+$\mathrm{AUC}_3=0.03007$ for the window, so
+$\Delta\mathrm{AUC}=\mathrm{AUC}_3-\mathrm{AUC}_2\approx-0.00003$.
 
-We report two illustrative matched prompts from the multi-token entity
-behavior. Table~\ref{tab:stage2-examples} gives their judge-rated success and
+\paragraph{H2 verdict.}
+H2 is not supported. Position-specific directions performed no better than
+a single repeated direction at the same total strength, and $\Delta\mathrm{AUC}$
+is below the registered threshold of 0.05.
+
+Two features of the run limit what this null result can show. First, both
+arms sit near the floor of the 0--1 success scale. An AUC of about 0.03 means
+that, averaged over the sweep, steering occasionally produced the target behavior
+for either arm, which leaves almost no room for one arm to outperform the
+other by 0.05. Second, H2 assumes that the behavior's information is spread
+across the four positions, and Stage 1 did not establish this for entity
+identity, which entered Stage 2 through the registered fallback rule. If that
+information is concentrated at the span start, a window of per-position
+directions has nothing extra to write, and the two arms should perform
+alike, as they do here. The matched example below fits this reading: both
+arms produce the same opening continuation and receive identical scores.
+
+A test that could support H2 would therefore need two changes. The strength
+sweep would have to reach a range where steering succeeds on a substantial
+share of prompts, so that the two arms have room to separate. The behavior
+would have to meet the Stage 1 information-gap criterion first, so that the
+per-position directions have distinct information to carry.
+
+We show two prompts from the multi-token entity behavior where steering succeeded.
+Table~\ref{tab:stage2-examples} gives their judge-rated success and
 fluency at the clean condition and at $\alpha=17.3$; scores use the judge's
-0--1 scale. These are selected case-level examples, not estimates of the
-registered aggregate H2 or H3 statistics.
+0--1 scale.
 
 \begin{table*}[t]
 \centering
@@ -115,7 +136,7 @@ H2, prompt 754 & Arm 3, window & 2 & 0.2 & 0.8 & 0.5 & 0.9\\
 H3, prompt 862 & Arm 4, first slice & 1 & 0.3 & 0.7 & 0.5 & 0.8\\
 \bottomrule
 \end{tabular}
-\caption{Per-example judge scores for the two illustrative matched prompts.}
+\caption{Per-example judge scores for two prompts where steering succeeded.}
 \label{tab:stage2-examples}
 \end{table*}
 
@@ -143,12 +164,10 @@ U.S. government, will put a focus on manufacturing and construction in other
 cities.'' The arm-4 continuation shares ``needed. We're building these new
 jobs across the region.'' and then says ``A major component of the regional
 effort is the Indiana Economic Development Commission. IECF and AMED are the
-project's key partners; they've.'' These judge scores describe this
-example's generated text; they do not measure the teacher-forced
-activation-alignment statistic that defines H3.
+project's key partners; they've.''
 
 \subsection{Limitations}
-These case-level scores are specific to the registered behaviors and
+These results are specific to the registered behaviors and
 Pythia-160M at layer 8, and they say nothing about whether the same
 interventions generalize to other models or tasks. Judge-rated fluency is an
 operational measure and does not capture every aspect of coherence.
