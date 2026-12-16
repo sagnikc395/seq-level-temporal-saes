@@ -36,6 +36,10 @@ with the larger per-position direction divergence on the validation
 (selection) split. This choice is fixed before Stage 2 generation; other
 eligible behaviors are secondary.
 
+The fallback selected entity identity. Direction divergence measures how far
+apart the four class-mean directions are. The directions can differ even when
+a single position already predicts the label well.
+
 \subsection{Interventions and evaluation}
 The primary H2 contrast compares arm 2, which repeats $v$ at all four
 positions, with arm 3, which applies $w_\tau$ at position $T+\tau$. Injection
@@ -55,10 +59,9 @@ in normalized success AUC over the $\alpha$ sweep. For arm $a$, this is
   \int_{\alpha_{\min}}^{\alpha_{\max}}\bar{s}_a(\alpha)\,d\alpha,
 \]
 estimated by trapezoidal integration, where $\bar{s}_a(\alpha)$ is the mean
-judge-rated success at strength $\alpha$. Fluency is reported at each
-strength as a separate measure of coherence; it does not weight the AUC. The
-paired 95\% interval is estimated from 10,000 bootstrap resamples of the
-registered seed-by-example units. H2 is supported when
+judge-rated success at strength $\alpha$. We scored fluency separately. The
+registered analysis calls for a paired 95\% interval from 10,000 bootstrap
+resamples of seed-by-example units. H2 is supported when
 $\Delta\mathrm{AUC}=\mathrm{AUC}_3-\mathrm{AUC}_2\geq 0.05$ and its interval
 excludes zero. Secondary
 comparisons test other arms against arm 2 and arms 4 and 5 against arm 3;
@@ -83,70 +86,42 @@ Benjamini--Hochberg correction at $q=0.10$. The alignment at $\tau=0$ is a
 sanity check: a value far from one invalidates the profile.
 
 \subsection{Results}
-\paragraph{What the run produced.}
-The generation run covers the five injection arms at strengths 0.0, 5.8, 11.6
-and 17.3 and the prompt-only reference, over 880 test prompts and three seeds:
-2{,}640 completions per condition and 55{,}440 in all, of which 39{,}600 come
-from a nonzero strength. The prompt-only arm and the five zero-strength files
-hold identical prompt tokens and completion text, so they act as a single
-unedited baseline. Scoring was completed with the Qwen2.5-3B-Instruct judge,
-and the two arms reached almost the same normalized success AUC:
-$\mathrm{AUC}_2=0.03010$ for the repeated direction and
-$\mathrm{AUC}_3=0.03007$ for the window, so
-$\Delta\mathrm{AUC}=\mathrm{AUC}_3-\mathrm{AUC}_2\approx-0.00003$.
+\label{sec:stage2-results}
+The five injection arms used strengths of 0.0, 5.8, 11.6, and 17.3.
+We generated 2{,}640 completions per condition from 880 prompts and three
+seeds, for a total of 55{,}440 including the prompt-only reference. Of those,
+39{,}600 used a nonzero strength. The reference and the zero-strength
+conditions produced identical text and provide a single unedited baseline.
 
-\paragraph{H2 verdict.}
-H2 is not supported. Position-specific directions performed no better than
-a single repeated direction at the same total strength, and $\Delta\mathrm{AUC}$
-is below the registered threshold of 0.05.
+\paragraph{H2 result.}
+Success AUC was about 0.03 for both arms. The difference
+($\Delta\mathrm{AUC}\approx-0.00003$) falls below the registered threshold of
+0.05, so the result does not support H2. We did not report a paired interval.
 
-Two features of the run limit what this null result can show. First, both
-arms sit near the floor of the 0--1 success scale. An AUC of about 0.03 means
-that, averaged over the sweep, steering occasionally produced the target behavior
-for either arm, which leaves almost no room for one arm to outperform the
-other by 0.05. Second, H2 assumes that the behavior's information is spread
-across the four positions, and Stage 1 points the other way for entity
-identity, which entered Stage 2 through the registered fallback rule. A
-single position already reads it at \val{beh-entities-single} AUROC, above
-the 0.97 ceiling, and the best position is the readout itself
-(Table~\ref{tab:stage1-behaviors}). With the information concentrated at one
-position, a window of per-position directions has little extra to write, and
-the two arms should perform alike, as they do here. The matched example below fits this reading: both
-arms produce the same opening continuation and receive identical scores.
-
-A test that could support H2 would therefore need two changes. The strength
-sweep would have to reach a range where steering succeeds on a substantial
-share of prompts, so that the two arms have room to separate. The behavior
-would have to meet the Stage 1 information-gap criterion first, so that the
-per-position directions have distinct information to carry.
+Both arms had low success across the four strength settings. Entity identity
+also reached \val{beh-entities-single} AUROC from the readout position alone
+(Table~\ref{tab:stage1-behaviors}). A stronger test would use a task with a
+clear window-readout gain and a strength sweep that produces reliable
+steering.
 
 \paragraph{H3 result.}
-We computed the regeneration profile on the same test prompts, injecting only
-$w_0$ at $\alpha=11.6$. The mean alignment over later lags is 0.030
-[0.028, 0.033], against a shuffled-direction null of [0.028, 0.031]. This is
-below the registered bar of 0.20 and the two intervals overlap, so H3 is not
-supported as measured. The sanity check is informative here: at $\tau=0$,
-where the change should point almost exactly along the injected $w_0$, the
-alignment is only $R_0=0.216$. Under the registered rule, this signals that
-the profile needs revision before it can speak to regeneration in either
-direction.
+With only $w_0$ injected at $\alpha=11.6$, mean alignment over the later lags
+was 0.030 [0.028, 0.033]. The shuffled-direction interval was [0.028, 0.031].
+The mean fell below the registered threshold of 0.20 and the intervals
+overlapped. The injection-position check also failed ($R_0=0.216$, expected
+to be near one), leaving the regeneration result inconclusive.
 
-The most likely cause is where the change is measured. The directions
-$w_\tau$ are estimated in the layer-8 residual stream, but our implementation
-compares them with changes in the model's final hidden state, after the
-remaining blocks and the final layer norm. Those layers rotate and rescale the
-injected vector, so even at $\tau=0$ the change need not lie along $w_0$, and
-the low $R_0$ fits this reading. The same transformation would also hide
-alignment at later lags. A revised profile would measure changes at each
-layer after the injection and compare them with directions estimated at that
-same layer, and would require $R_0$ to pass before later lags are read. It
-needs only teacher-forced forward passes, with no new generation or judging,
-so it is a quick next step.
+We compared changes in the final hidden state with directions estimated at
+layer~8. The intervening blocks and final layer normalization can change
+the direction of an activation difference, and their effect may vary by lag.
+Small activation changes at later lags could also make the cosine unstable.
+On the existing prompts, teacher-forced passes could measure alignment using
+directions from the same layer and report the change norm at each lag. The
+injection-position check would still need to pass before interpreting the
+later lags.
 
-We show two prompts from the multi-token entity behavior where steering succeeded.
-Table~\ref{tab:stage2-examples} gives their judge-rated success and
-fluency at the clean condition and at $\alpha=17.3$; scores use the judge's
-0--1 scale.
+Table~\ref{tab:stage2-examples} gives success and fluency scores for two
+entity prompts at $\alpha=0$ and $\alpha=17.3$.
 
 \begin{table*}[t]
 \centering
@@ -192,10 +167,5 @@ effort is the Indiana Economic Development Commission. IECF and AMED are the
 project's key partners; they've.''
 
 \subsection{Limitations}
-These results are specific to the registered behaviors and
-Pythia-160M at layer 8, and they say nothing about whether the same
-interventions generalize to other models or tasks. Judge-rated fluency is an
-operational measure and does not capture every aspect of coherence.
-Both results point to specific changes, a strength sweep that reaches
-reliable success and a regeneration profile measured at matching layers, and
-the second can be run on the existing prompts without new generation.
+We tested the interventions on Pythia-160M at layer 8. Both success and
+fluency depend on the local judge's ratings.

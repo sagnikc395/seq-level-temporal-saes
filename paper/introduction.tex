@@ -14,18 +14,11 @@ readout, a window's gain could come from averaging evidence along one
 direction across positions. We therefore compare a shared-weight reader with
 a reader that fits separate weights at each position.
 
-On the archived H1 test, the registered control-adjusted gap leaves H1
-inconclusive at the 0.03 threshold. On the fresh structural sample, the
-prospective shared-minus-separate contrast in area under the ROC curve
-(AUROC) is positive. This compares two window readers and addresses a
-separate question from the archived test. Section~\ref{sec:stage1} reports
-both readings. Appendix~\ref{sec:reconstruction} reports a separate
-reconstruction diagnostic. Section~\ref{sec:stage2} reports the registered
-matched-generation steering comparison, in which position-specific and
-repeated directions reach the same success AUC, the regeneration profile and
-the measurement change its sanity check points to, and two scored examples. Section~\ref{sec:stage3} reports what the
-unsupervised stage found without labels, and Appendix~\ref{sec:pilot} the
-exploratory experiments on its trained dictionaries.
+We test whether a window helps read delimiter state
+(Section~\ref{sec:stage1}), whether position-specific directions improve
+steering (Section~\ref{sec:stage2}), and how a convolutional dictionary
+reconstructs activations at the same write budget as a token-local dictionary
+(Section~\ref{sec:stage3}).
 
 \subsection{The information gap}
 \label{sec:information-gap}

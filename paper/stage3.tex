@@ -1,40 +1,53 @@
-% Stage 3 main-text summary (H4). Details are in the two appendices.
-
-\section{Do convolutional dictionaries find multi-position features?}
+\section{Reconstruction at a matched write budget}
 \label{sec:stage3}
 
-H4 asked whether a kernel that a convolutional sparse autoencoder (Conv-SAE)
-learns without labels reaches at least half the steering AUC of the supervised
-window directions and also beats a sparse-feature baseline. We did not run the
-steering arm that uses the kernels, so H4 has no result. What we report here
-concerns reconstruction and exploratory experiments on the trained
-dictionaries, all at Pythia-160M layer 8.
+After 500M training tokens, the four-position convolutional sparse autoencoder
+(Conv-SAE) explained 0.778 of the held-out variance at layer 8 of standard
+Pythia-160M. BatchTopK explained 0.875 at the same write budget. Both scores
+are means over three seeds on 128 held-out Pile-10k documents.
 
-When both models write the same number of entries per token, a four-position
-Conv-SAE explains less variance than BatchTopK. After 500M training tokens,
-the held-out fraction of variance explained is 0.778 against 0.875, means of
-three seeds (Appendix~\ref{sec:reconstruction}). Matching the number of codes
-chosen per token instead lets the Conv-SAE write four times as many entries.
-Under that match it is ahead only at five codes per token (0.756 against 0.708
-after 50M tokens with faster feature revival), where at most 22\% of the baseline's features were live, so we
-do not attribute the lead to the kernel.
+To match writes at about 20 per token, Conv-SAE selected five codes per
+position from 4,096 four-position kernels. BatchTopK and T-SAE each selected
+20 codes per position from 16,384 single-position atoms. On cached activations
+after burn-in, BatchTopK explained more variance at all three training budgets
+(Figure~\ref{fig:reconstruction}). At 500M tokens the gap widened slightly on
+held-out documents. It persisted when we revived features sooner
+(Appendix~\ref{sec:reconstruction}).
 
-The other experiments are post hoc and change no hypothesis verdict
-(Appendix~\ref{sec:pilot}). On the open-delimiter probe with 20 features,
-Conv-SAE codes reach 0.630 AUROC and four-token BatchTopK codes reach 0.663.
-On probes for a passage's source corpus, Conv-SAE codes are ahead on two of
-five corpora, short of the three our rule required. Reconstruction does depend
-on token order: a Conv-SAE trained on shuffled tokens explains 0.733 of
-held-out variance, against 0.800 for one trained in natural order, with both
-scored on natural-order text (one seed).
-We also injected kernels from three 500M-token dictionaries over four
-positions. At a matched fluency cost, they raised the probability of their
-expected next tokens more than random kernels did, and more than their own
-slices in a different order. They never did better than their own average
-direction repeated at all four positions, and on two of the three dictionaries
-the repeated direction did better.
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\columnwidth]{../analysis/figures/assets/stage3_reconstruction.pdf}
+  \caption{Fraction of variance explained on cached activations from standard
+  Pythia-160M at a matched write budget. Lines connect seed means and points
+  show individual runs. Horizontal offsets distinguish arms and seeds within
+  each training budget.}
+  \label{fig:reconstruction}
+\end{figure}
 
-A positive control limits what these negative results mean. On synthetic
-activations with ten planted four-step patterns, the causal Conv-SAE recovered
-two to four of them per seed. Its weak results on Pythia may therefore come
-partly from training, as well as from what layer 8 contains.
+At equal codes per token, Conv-SAE writes four times as many entries as
+BatchTopK. It led only at five codes per token, explaining 0.756 of the
+variance versus 0.708 after 50M tokens with faster feature revival. At most
+22\% of the BatchTopK features were active in that setting, which makes it
+hard to attribute the lead to the convolutional kernel.
+
+In a post hoc probe using 20 features, Conv-SAE codes reached 0.630 AUROC on
+open-delimiter state and four-token BatchTopK codes reached 0.663
+(Appendix~\ref{sec:pilot}). On the source corpus probe, Conv-SAE led on two of
+five corpora, short of the three our rule required. In a single-seed run,
+shuffling tokens during Conv-SAE training reduced the fraction of held-out
+variance explained from 0.800 to 0.733. We scored both models on text in
+natural order.
+
+At the same fluency cost, injecting kernels from three 500M-token dictionaries
+across four positions raised the probability of the expected next tokens more
+than random kernels or kernels with their slices reordered. Repeating the
+kernel's mean direction did better on two dictionaries. The interval for the
+difference included zero on the third. H4 asked whether a learned kernel can
+reach at least half the steering AUC of
+supervised window directions and beat a sparse-feature baseline. We did not
+run that comparison.
+
+On synthetic activations, the causal Conv-SAE recovered two to four of ten
+planted four-step motifs per seed. Limited recovery on this control leaves
+open whether the training procedure missed similar structure in Pythia's
+layer-8 activations.

@@ -37,6 +37,7 @@ A scorer that sees only those IDs therefore has an AUROC of exactly 0.5, and we 
 We split by source document within each delimiter type, in the ratio 50/25/25 (fit, select, test).
 
 \subsection{Original sample}
+\label{sec:stage1-orig}
 \begin{table*}[t]
 \centering
 \small
@@ -57,14 +58,13 @@ Shared $-$ separate is at layer 8 with no layer-0 subtraction in every row; for 
 \label{tab:stage1-behaviors}
 \end{table*}
 
-The registered hypothesis is \emph{inconclusive}.
-Only the structural task could decide it.
-It gives $G=\val{arch-std-G}$ \val{arch-std-G-ci} on the standard model and \val{arch-dd-G} \val{arch-dd-G-ci} on the deduplicated model.
-Both estimates are below 0.03, and both intervals extend above it.
-The separate reader includes the shared reader as a special case.
-Where the shared reader scores higher, the separate score shows what could be fitted from this much data, which falls short of everything the four positions hold.
-The point estimate of shared $-$ single is above 0.03 in every sample (Table~\ref{tab:stage1-main}).
-We had registered a different statistic, so we do not re-score the hypothesis with this one.
+The structural task was the only eligible H1 test. We measured
+$G=\val{arch-std-G}$ \val{arch-std-G-ci} on standard Pythia-160M and
+\val{arch-dd-G} \val{arch-dd-G-ci} on the deduplicated model. Both point
+estimates fall below 0.03, so the registered rule gives \emph{not supported}.
+We interpret the evidence as inconclusive because both intervals include
+0.03. Table~\ref{tab:stage1-main} also reports the exploratory shared $-$
+single contrast, which exceeds 0.03 in every sample.
 
 \paragraph{Negative control.}
 The AxBench set contrasts texts on different topics, so we expect no gain from order there.
@@ -82,12 +82,13 @@ With a window of 4, it is \val{gap-L4-K4} \val{gap-L4-K4-ci} at layer 4 and \val
 The values for windows of 6 and 8 are inflated by design: those windows see further back than the single reader, which is limited to offsets 0 to 3.
 
 \subsection{Replication on fresh documents}
-We then fixed one analysis and ran it once on a new sample.
-Its primary contrast is AUROC(shared) $-$ AUROC(separate).
-We chose this contrast after seeing it on the original sample, where it went opposite to the registered secondary (separate above shared).
-We fixed it as the replication's primary before reading the fresh test split.
-The plan was pre-specified but falls short of a pre-registration:
-file times and the job log on the cluster show that it was in place before the read, but we had not committed it, and no co-author had reviewed it.
+\label{sec:stage1-fresh}
+On the original sample, the shared reader outperformed the separate reader,
+opposite to the direction of the registered secondary comparison. We chose
+shared $-$ separate as the primary contrast for the replication before reading
+the fresh test split. File timestamps and the cluster job log document when
+we fixed the plan. At that point it was uncommitted and had no co-author
+review.
 Intervals are percentile 95\% intervals from \val{fresh-B} paired resamples of source documents.
 
 \begin{table*}[t]
@@ -115,12 +116,17 @@ Original intervals resample documents; contrasts stored as separate $-$ shared a
 \end{table*}
 
 On fresh documents the primary contrast is \val{fresh-shsep} \val{fresh-shsep-ci}, compared with \val{arch-dd-shsep} \val{arch-dd-shsep-ci} on the original sample with the same model.
-Separate $-$ single agrees less well, at \val{fresh-sesin} \val{fresh-sesin-ci} on fresh documents against \val{arch-dd-G} on the original sample, and we do not know why.
-The fresh value cannot be read as the registered $G$, because the plan left the control reader out of the fresh sample.
-Its lower bound is also below 0.03.
-The selected offset is again $\tau^*=\val{fresh-tau}$, the edge of the allowed range
-(select AUROC for offsets 0 to 3: \val{sel-0}, \val{sel-1}, \val{sel-2}, \val{sel-3}).
-``Single'' therefore means the best position inside the window, which may not be the best position anywhere.
+Both samples had the same number of records, and the separate reader had four
+times as many weights as the shared reader. The repeated advantage is
+consistent with the smaller reader being easier to fit.
+Separate $-$ single increased from \val{arch-dd-G} to \val{fresh-sesin}
+\val{fresh-sesin-ci}. The fresh analysis omitted the control reader required
+to compute $G$.
+
+Selection AUROC increased from \val{sel-0} at offset 0 to \val{sel-1},
+\val{sel-2}, and \val{sel-3} at offset 3. The selected offset was again at the
+edge of the four-token window. An earlier single position could still match
+or beat the window reader.
 
 \begin{table*}[t]
 \centering
@@ -161,12 +167,24 @@ Inside the original sample, \val{nd-orig-docs} documents have a near copy, and n
 Without the \val{nd-dropped} affected test documents, the primary contrast is \val{nd-shsep} \val{nd-shsep-ci}.
 
 \subsection{Interpreting the shared-minus-separate contrast}
-A positive shared $-$ separate is not evidence of ordered structure.
-The AxBench topic control shows one too (\val{beh-axbench-shsep}), whose two classes differ in what the whole text is about.
-Entities and language switch have a negative contrast, and for both the best single position is the readout itself
-($\tau^*=\val{beh-entities-tau}$ for entities and $\val{beh-langswitch-tau}$ for language switch; Table~\ref{tab:stage1-behaviors}).
-On AxBench the window also gains at the embedding layer, so averaging token identities may account for part of its advantage.
-That cannot happen on the structural task, where both members of a pair have the same tokens inside the window.
+\label{sec:stage1-interpret}
+The shared reader also outperformed the separate reader on the AxBench topic
+control (\val{beh-axbench-shsep}). AxBench also shows a window gain at the
+embedding layer, where averaging may pick up topic-related token identities.
+In each structural pair, the tokens inside the window are identical.
+On entities and language switch, the separate reader outperformed the shared
+reader, and the readout position was the strongest single position in both
+tasks (Table~\ref{tab:stage1-behaviors}).
+
+The shared $-$ separate values in Table~\ref{tab:stage1-behaviors} use
+layer-8 AUROCs for both tasks. The structural $G$ instead adjusts for
+the unrelated-document control reader at layer 8. The layer-0 subtraction
+described in Section~\ref{sec:stage1-orig} applies to the AxBench $G$, following
+the rule originally specified for entity identity. We did not estimate the
+layer-0 contribution to shared $-$ separate on AxBench, and its stored
+contrast could not be cross-checked against the two readers' AUROCs. These
+limitations make that contrast a poor benchmark for the size of the
+structural result.
 
 To interpret the sign of the contrast, we planted label signals of known form in the layer-8 activations of the original sample.
 This calibration differs from the main analysis: the single reader is chosen by fit-split cross-validation, there is no control reader, and scores come from the select split.
@@ -174,12 +192,16 @@ With the signal at one position and no window gain, the fitted gap was already n
 We have not established why.
 For the class-mean direction, more fit data moved the gap further from zero (\val{lc-500-G}, \val{lc-1000-G} and \val{cal-avgdir-0-G} with 500, 1{,}000 and 2{,}000 fit records).
 From that negative starting point the fitted gap rose with the planted gain, by an amount that depended on the form of the plant (Figure~\ref{fig:stage1-cal}).
-We take no effect size from the calibration and do not use it to re-score the registered hypothesis.
 
-Shared $-$ separate was negative for every linear plant with signal at one position or different directions at two positions, and for the fixed class-mean direction.
-When one direction was planted at all four positions, cell means ranged from \val{cal-avg-mean-lo} to \val{cal-avg-mean-hi}, and single directions reached \val{cal-avg-dir-max}.
-The real values are above every cell mean, on the same side as the plants with one direction at all four positions.
-The calibration does not tell us how large they are.
+Shared $-$ separate was negative for every linear plant with signal at one
+position or different directions at two positions, and for the fixed
+class-mean direction. With one direction planted across all four positions,
+cell means ranged from \val{cal-avg-mean-lo} to \val{cal-avg-mean-hi}, and
+individual directions reached \val{cal-avg-dir-max}. The structural contrast
+exceeded every planted cell mean. The calibration missed its no-gain target:
+the one-position cell scored \val{cal-one-0-G}, outside the required range
+of $-0.027$ to $-0.016$. This unexplained offset makes it hard to infer the
+form or size of the structural signal from the calibration.
 
 \begin{figure*}[t]
 \centering
@@ -189,19 +211,17 @@ The nonlinear xor plant, which a linear reader cannot read, is not shown; its me
 \label{fig:stage1-cal}
 \end{figure*}
 
-\subsection{What a null gap would have meant}
-Had the window readers only matched the best single reader, we would have concluded that these linear readers, at this sample size, find nothing in four positions that one position lacks.
-We would not have concluded that the information is absent.
-A probe gives a lower bound on what can be decoded, and here the separate reader already scores below the shared reader, which it contains as a special case.
-
 \subsection{Token-order check}
+\label{sec:stage1-order}
 Before the discovery stage we tested, under a pre-registered rule, whether token order adds structure that a bounded learner can use.
 We trained Conv-SAEs with a kernel of 8 on 50M tokens, with the tokens in natural and in shuffled order, in \val{epi-seeds} seed pairs.
-We compared the areas under their loss curves as $\rho=(A_{\mathrm{nat}}-A_{\mathrm{shuf}})/A_{\mathrm{shuf}}$, where the area is the epiplexity heuristic of \citet{finzi2026epiplexity}.
+We compared the areas under their loss curves as $\rho=(A_{\mathrm{nat}}-A_{\mathrm{shuf}})/A_{\mathrm{shuf}}$, where the area is the epiplexity heuristic of \citet{finzi2026epiplexity}, so $\rho>0$ means the natural-order runs have the larger area and the bounded learner extracts more from them.
 The rule was to proceed if the mean $\rho$ was at least 0.10 and its 95\% interval excluded zero.
-The mean was \val{epi-rho} \val{epi-ci}, so we proceeded.
-We use this result to decide about compute and do not treat it as evidence of temporal structure.
-A calibration check on it failed: in shorter runs on generated data with no structure, the mean was \val{epi-null-rho}, against a pass bar of $|\rho|<0.02$.
+The mean was \val{epi-rho} \val{epi-ci}, so we proceeded with the discovery
+runs. In shorter calibration runs on generated data without structure, the
+mean was \val{epi-null-rho}, outside the required range of $|\rho|<0.02$.
+The compute decision followed the planned rule, but the failed calibration
+leaves the result inconclusive about temporal structure.
 
 \subsection{Reconstruction from past codes (descriptive)}
 \label{sec:stage1-context}
@@ -211,7 +231,8 @@ Values are the percentage of the SAE's error removed on held-out documents.
 We had defined a check beforehand on the standard model, and it passed.
 At lag 1 the same-feature correction, minus its shuffled-past control, removes \val{ctx-std-same-1}\% \val{ctx-std-same-1-ci} on the standard model
 and \val{ctx-dd-same-1}\% \val{ctx-dd-same-1-ci} on the deduplicated model, close to the 0.89\% published for the latter \citep{luo2026persistent}.
-We subtract the control because it is not near zero here (\val{ctx-std-shuf-1}\% and \val{ctx-dd-shuf-1}\%).
+The shuffled control values were negative (\val{ctx-std-shuf-1}\% and
+\val{ctx-dd-shuf-1}\%), so subtracting them increases the reported correction.
 At lag 32 the same-feature values are \val{ctx-std-same-32}\% and \val{ctx-dd-same-32}\%.
 
 We then replaced the same-feature weights with weights between ordered feature pairs (feature $i$ earlier, feature $j$ now),
@@ -247,13 +268,6 @@ Dedup. & 8 & \val{ctx-dd-n-8} & \val{ctx-dd-pd-8} \val{ctx-dd-pd-8-ci} & \val{ct
 \end{table*}
 
 \subsection{Limitations}
-The task uses constructed text and one model family, and the headline result is at one layer.
-The primary contrast is small and rests on one replication, on documents from the same corpus.
-The shared reader has a quarter as many weights as the separate reader.
-In the planted cells with signal at one or two positions this did not make it the stronger reader, but we have not ruled that out on real data.
-The selected offset is at the edge of the allowed range, so we cannot say where the information is.
-At this sample size, separate weights per position did not read the structural task better than one shared vector.
-This does not show that position-specific structure is absent, but Stage~1 offers no evidence that different weights per position are needed,
-and later stages that assume so must rest it on other grounds.
-One acceptance check of the calibration also failed as written: we required the no-gain cells to fall between $-0.027$ and $-0.016$,
-and the cell with signal at one position came out at \val{cal-one-0-G}.
+The single-position ceiling excluded entities, the behavior we expected to
+show the largest window benefit. The remaining evidence comes from one
+constructed task and a replication on documents from the same corpus.

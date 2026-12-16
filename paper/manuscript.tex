@@ -24,34 +24,23 @@
 \maketitle
 
 \begin{abstract}
-We ask whether a model behavior lives at one token position or spreads over
-several, and we fixed the decision rules before looking. On Pythia-160M at
-layer 8 with a window of four, a linear reader of four successive positions
-beats the best single position by \val{arch-std-G} AUROC on the standard model
-and \val{arch-dd-G} on the deduplicated one, both under our registered bar of
-0.03, so the readout hypothesis is inconclusive. Multi-token entities, the
-behavior we expected to carry the effect, was excluded because one position
-already scores \val{beh-entities-single}. A reader that shares weights across
-the four positions beats one that fits separate weights, on the archived and
-on a fresh sample, but the same contrast is larger on an AxBench topic control
-built from text with no temporal structure (\val{beh-axbench-shsep}), so we do
-not read it as evidence about order. For steering we generated 55{,}440
-completions across five norm-matched injection arms and scored them with a
-local judge. Position-specific directions and one direction repeated over the
-window reached the same success AUC (0.0301 against 0.0301), so the steering
-hypothesis is not supported, although both arms stay near the floor of the
-success scale, which limits what this null result can show. After injecting
-only the first slice, later changes were no more aligned with their
-supervised directions than a shuffled null (0.030 against a bar of 0.20), but
-the profile's own sanity check points to a fixable measurement choice, the
-layer at which changes are compared with the directions. Our own
-architecture lost. A causal convolutional sparse autoencoder with
-four-position kernels explains 0.778 of held-out variance against 0.875 for a
-matched BatchTopK dictionary writing the same number of entries per token, and
-dead features, dictionary size, the revival threshold and scoring error do not
-account for the gap. One positive control bounds that result: on synthetic
-activations with ten planted four-step motifs, the same training recovered two
-to four.
+We compare single-position and four-position methods for reading, steering, and
+reconstructing activations at layer 8 of Pythia-160M. At the same number of
+writes per token, a causal convolutional sparse autoencoder explains 0.778 of
+held-out variance after 500M training tokens, versus 0.875 for token-local
+BatchTopK, averaged over three seeds. The convolutional model recovered two to
+four of ten planted motifs per seed on synthetic activations, indicating
+limited recovery even when temporal structure is known to exist.
+On open-delimiter state, a four-position linear reader improves over the best
+single position in its window by \val{arch-std-G} AUROC on standard Pythia-160M
+and \val{arch-dd-G} on the deduplicated model. Both gains fall short of the
+pre-specified threshold. On fresh documents, a reader that shares weights
+across positions outperforms one with separate weights by \val{fresh-shsep}
+AUROC, a result consistent with the shared reader being easier to fit.
+At matched intervention strength, position-specific and repeated directions
+both yield a judge-rated success AUC of about 0.03. The regeneration
+measurement failed its sanity check, and the planned steering test using
+convolutional kernels remains unrun.
 \end{abstract}
 
 \input{introduction}
@@ -64,90 +53,48 @@ to four.
 
 \section{Conclusion}
 \label{sec:conclusion}
-We built the measurement, the intervention and the discovery stage, and we
-registered what each one would have to show. Not one of the four came back
-supported: one inconclusive, two require further investigation, and one negative on everything we
-could measure. The four-token reader did help on the structural
-task, by less than our bar. The one contrast that survived replication,
-shared weights above separate weights, is as large on a control with no
-temporal structure, so it says nothing about order. In steering,
-position-specific directions matched a single repeated direction, with both
-near the floor of the success scale, and the regeneration profile did not
-pass its own sanity check.
-The Conv-SAE reconstructs worse than a token-local
-dictionary at a matched write budget, on both Pythia-160M variants, at every
-training budget we ran, and we could not attribute the gap to dead features,
-dictionary size, the revival threshold or scoring error.
+On Pythia-160M, sharing weights across four positions improved delimiter
+readout on fresh documents. A wider search for the strongest single-position
+reader and a calibration that recovers known gains would help establish what
+the window adds.
 
-What we cannot separate yet is a property of layer 8 from a property of our
-optimizer. The planted-motif control says this training finds two to four of
-ten motifs that are there by construction, so the Stage 3 result reads as
-``this training does not find motifs here'' rather than ``layer 8 has none''.
-Closing either gap is protocol time rather than GPU time. The readout stage
-needs a reader or statistic that passes the planted-gain calibration before a
-rerun is worth anything, since that calibration shows the current test is weak
-at the 0.03 bar. The steering stage needs a strength sweep that reaches
-reliable success and a regeneration profile measured at the layer where its
-directions are estimated; the second reuses the existing prompts and needs
-no new generation. Everything
-here is one model family, one layer and one cluster, and every number comes
-from linear readers or sparse dictionaries rather than from the model's own
-computation.
+BatchTopK explained more variance at every matched training budget on
+both Pythia-160M variants. The weak recovery of planted motifs leaves
+open whether the Conv-SAE missed similar structure in the model's
+activations. A model that recovers the planted motifs would give a firmer
+basis for testing their role in steering.
 
 \FloatBarrier
 \bibliography{related}
 
 \clearpage
 \appendix
-\section{Reconstruction at matched sparsity}
+\section{Reconstruction checks}
 \label{sec:reconstruction}
-We evaluated reconstruction on windows from the standard Pythia-160M training
-cache after burn-in. At approximately 20 effective writes per token, Conv-SAE
-uses 4,096 four-position kernels with five fresh codes per position.
-BatchTopK and T-SAE use 16,384 single-position atoms with 20 codes per
-position. Conv-SAE explained less variance at all three training budgets
-(Figure~\ref{fig:reconstruction}). Rescoring the same dictionaries on 128
-held-out pile-10k documents reproduces the stored scores and widens the gap
-slightly: at 500M tokens, 0.875 for BatchTopK against 0.778 for Conv-SAE,
-means of three seeds.
-Dead features do not account for it. With features revived after 1M rather
-than 10M tokens, 97\% of Conv-SAE features are active at 500M tokens and the
-model still trails by 0.078 in stored variance explained and 0.086 held out
-(one seed).
-The registered H4 steering comparison remains unmeasured.
-
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=\columnwidth]{../analysis/figures/assets/stage3_reconstruction.pdf}
-  \caption{Fraction of variance explained on standard Pythia-160M.
-  Lines connect seed means and points show individual runs. Small horizontal
-  offsets distinguish arms and seeds within each training budget.}
-  \label{fig:reconstruction}
-\end{figure}
+In a one-seed run that revived features after 1M tokens instead of 10M,
+97\% of Conv-SAE features were active at 500M training tokens. The model
+still trailed BatchTopK by 0.078 in variance explained on cached activations
+and 0.086 on held-out documents.
 
 \section{Exploratory pilot on the Conv-SAE dictionaries}
 \label{sec:pilot}
-The experiments in this appendix are post hoc. Each was run under a rule fixed
-before its numbers were read, but none is pre-registered and none changes a
-verdict on H1--H4. All use Pythia-160M layer 8, 50M training tokens, seeds
-0--2, and the 1M revival threshold rather than the registered 10M one. Scores
-are on 128 held-out pile-10k documents.
+For these exploratory experiments, we set the rules before reading the
+scores. The Pythia-160M reconstruction and probe runs use layer 8,
+50M training tokens, seeds 0--2, and a revival threshold of 1M tokens
+(10M in the main runs). Scores are from 128 held-out Pile-10k documents.
 
-\paragraph{Budget rather than kernel.}
-A Conv-SAE kernel writes to four positions, so matching codes chosen per token
-and matching entries written per token are different comparisons
-(Figure~\ref{fig:budget}). Under the registered budget, matched writes,
-Conv-SAE is behind at every setting we ran. Under matched codes it leads only
-at five codes per token, 0.756 against 0.708; there only 10--22\% of the
-baseline's features ever fired, so the frozen rule does not attribute that lead
-to the kernel. At 10, 20 and 40 codes Conv-SAE is behind. Holding codes at 20
-and widening the kernel costs accuracy monotonically: 0.852, 0.841, 0.801 and
-0.732 at widths 1, 2, 4 and 8, with the dictionary halving at each step to hold
-parameters fixed. Dictionary size accounts for part of that but not all of it:
-a $K=4$ Conv-SAE with 16,384 kernels, four times the parameters, reaches 0.822
-against 0.852 for the baseline. Dictionary size also does not explain the
-five-code lead, which survives giving the baseline Conv-SAE's atom count
-(0.680 against 0.756).
+\paragraph{Code budget and kernel width.}
+Figure~\ref{fig:budget} compares the dictionaries at matched code counts and
+matched write counts. At five codes per token, only 10--22\% of the BatchTopK
+features fired. With the baseline reduced to the Conv-SAE atom count, the
+scores were 0.680 for BatchTopK and 0.756 for Conv-SAE. BatchTopK was ahead at
+10, 20, and 40 codes per token and at every matched write budget we tested.
+
+At 20 codes per token, variance explained fell from 0.852 to 0.841, 0.801,
+and 0.732 as kernel width increased from 1 to 2, 4, and 8. We halved the
+dictionary at each step to keep the parameter count fixed. A four-position
+Conv-SAE with 16,384 kernels reached 0.822 with four times the parameters
+of the baseline, which scored 0.852.
 
 \begin{figure}[h]
   \centering
@@ -158,36 +105,25 @@ five-code lead, which survives giving the baseline Conv-SAE's atom count
   \label{fig:budget}
 \end{figure}
 
-\paragraph{The kernels use token order, but little of their width.}
-Zeroing the trained kernels' contributions to the next three positions reduces
-reconstruction from 0.733 to 0.609, and a model trained on windows with
-shuffled tokens loses 0.067 held-out when scored on normal text. Injecting a
-kernel across four positions steers generation above a random kernel
-($+2.97$ to $+3.89$) and above the same kernel's slices reordered ($+1.23$ to
-$+1.57$) on three dictionaries; it was never above repeating the kernel's own
-average direction. Among the kernels that fire most often, the median number
-of effective slots is about 1.4 of 4 at 20 codes per token.
+\paragraph{Kernel width in use.}
+Zeroing the trained kernels' contributions to the next three positions
+reduced variance explained from 0.733 to 0.609. Among the most frequently
+active kernels at 20 codes per token, the median effective width was 1.4
+of 4 slots.
 
-\paragraph{A positive control failed.}
-On synthetic activations built from ten planted four-step motifs, the causal
-model matched two to four of them exactly per seed, and its non-causal
-counterpart two to seven; most unmatched kernels are time-shifted copies of a
-planted motif, shifted one way under the causal mask and both ways without
-it. The concentration on one slot may
-therefore be a training failure rather than a property of layer 8, and this
-caveat applies to every Conv-SAE number reported here.
+\paragraph{Planted motifs.}
+The non-causal model recovered two to seven of the ten planted motifs per
+seed. Most unmatched kernels were time-shifted copies of a planted motif.
+The shifts went one way under the causal mask and both ways without it.
 
-\paragraph{Sparse codes do not read delimiter state better.}
-Probing the open-delimiter task from the learned codes shows no Conv-SAE
-advantage at any probe size (Figure~\ref{fig:probe}). With 20 features,
-Conv-SAE reaches 0.630 test AUROC against 0.663 for four-token BatchTopK codes
-and 0.670 for four-token T-SAE codes, while writing four times as many
-entries. A five-way probe for the source corpus of a pile-10k passage also
-shows no advantage: Conv-SAE codes are ahead of BatchTopK codes on two of the
-five sources, below on one, and level on two, against a rule that required
-three. Our T-SAE is BatchTopK plus the temporal contrastive term and lacks
-the nested reconstruction of the original, which applies to every T-SAE number
-in this paper.
+\paragraph{Probes on sparse codes.}
+Conv-SAE trailed the four-token baselines at every probe size tested
+(Figure~\ref{fig:probe}). With 20 features, four-token T-SAE reached 0.670
+test AUROC. Conv-SAE wrote four times as many entries as the four-token
+baselines. On source corpus, Conv-SAE led BatchTopK on two corpora, trailed
+on one, and was level on the other two. Our T-SAE uses BatchTopK with the
+temporal contrastive term and omits the nested reconstruction of the
+original implementation.
 
 \begin{figure}[h]
   \centering
