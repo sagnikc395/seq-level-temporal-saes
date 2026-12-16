@@ -36,9 +36,11 @@ the four positions beats one that fits separate weights, on the archived and
 on a fresh sample, but the same contrast is larger on an AxBench topic control
 built from text with no temporal structure (\val{beh-axbench-shsep}), so we do
 not read it as evidence about order. For steering we generated 55{,}440
-completions across five norm-matched injection arms; the archive holds no
-judge scores, so the registered success AUC and the regeneration profile are
-unmeasured, and we report two scored examples in their place. Our own
+completions across five norm-matched injection arms and scored them with a
+local judge. Position-specific directions and one direction repeated over the
+window reached the same success AUC (0.0301 against 0.0301), so the steering
+hypothesis is not supported, although both arms stay near the floor of the
+success scale, which limits what this null result can show. Our own
 architecture lost. A causal convolutional sparse autoencoder with
 four-position kernels explains 0.778 of held-out variance against 0.875 for a
 matched BatchTopK dictionary writing the same number of entries per token, and
@@ -64,7 +66,7 @@ supported: one inconclusive, two require further investigation, and one negative
 could measure. The four-token reader did help on the structural
 task, by less than our bar. The one contrast that survived replication,
 shared weights above separate weights, is as large on a control with no
-temporal structure, so it says nothing about order. 
+temporal structure, so it says nothing about order.
 The Conv-SAE reconstructs worse than a token-local
 dictionary at a matched write budget, on both Pythia-160M variants, at every
 training budget we ran, and we could not attribute the gap to dead features,
@@ -77,8 +79,9 @@ ten motifs that are there by construction, so the Stage 3 result reads as
 Closing either gap is protocol time rather than GPU time. The readout stage
 needs a reader or statistic that passes the planted-gain calibration before a
 rerun is worth anything, since that calibration shows the current test is weak
-at the 0.03 bar. Everything here is one model family, one layer and one cluster, 
-and every number comes from linear readers or sparse dictionaries rather than from the model's own
+at the 0.03 bar. Everything
+here is one model family, one layer and one cluster, and every number comes
+from linear readers or sparse dictionaries rather than from the model's own
 computation.
 
 \FloatBarrier
